@@ -67,7 +67,7 @@ function renderYP() {
     <rect x="8" y="8" width="150" height="28" rx="8" fill="#2b4a3c" stroke="#231c17" stroke-width="2.5"/><text x="18" y="27" font-family="Jua, sans-serif" font-size="14" fill="#fffaf0">양평 탐험 ${done} / 11</text></svg>`;
 }
 function renderMap() {
-  const prog = progOf(G, ch), tower = ch === TOWER, n = tower ? 10 : MAX_STAGE, start = tower ? Math.max(1, prog - 4) : 1, th = MAP_THEME[((CHAPTERS[ch - 1].ak || 1) - 1) % 7 + 1] || MAP_THEME[1];
+  const prog = progOf(G, ch), tower = ch === TOWER, n = tower ? 10 : MAX_STAGE, start = tower ? Math.max(1, prog - 4) : 1, th = MAP_THEME[Math.min(7, CHAPTERS[ch - 1].ak || 1)] || MAP_THEME[1];
   const box = $('smap'), tall = box.clientHeight > box.clientWidth * .9;   // 세로로 긴 화면이면 길을 세로로
   if (n <= 5) { const W = tall ? 260 : 600, H = tall ? 620 : 230; return drawStages(prog, n, start, th, W, H, i => tall ? [130, 120 + i * 105] : [80 + i * 110, 130], tower); }
   const W = tall ? 400 : 600, H = tall ? 620 : 270, pos = i => { if (tall) { const col = Math.floor(i / 5), r = i % 5; return [col ? 285 : 115, 110 + (col ? 4 - r : r) * 110]; } const row = Math.floor(i / 5), col = i % 5, x = 70 + (row ? 4 - col : col) * 115; return [x, row ? 205 : 100]; };

@@ -387,8 +387,60 @@ function market(X) {
   };
 }
 
+
+/* ───────── 8. 양근리 주택가 · 택배 상자 대장 ───────── */
+function parcel(X) {
+  const { scene, tex, cast } = X;
+  lights(X, { sky: [['#6fa8dc', 0], ['#bfe0f0', .6], ['#ffe6c0', 1]], fog: ['#cfe0e8', 20, 46], hemi: ['#fff4e0', '#6a7a5a', 1.05], sun: ['#fff0d0', 1.8, [6, 11, 7]], fill: ['#bcd8ff', .5] });
+  floorOf(X, (g) => { g.fillStyle = '#5c6068'; g.fillRect(0, 0, 512, 512); for (let k = 0; k < 900; k++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; g.fillRect(Math.random() * 512, Math.random() * 512, 3, 3); } g.fillStyle = '#ffd23f'; for (let i = 0; i < 8; i++) g.fillRect(i * 64 + 8, 250, 40, 10); g.fillStyle = '#d9d2c2'; g.fillRect(0, 0, 512, 40); g.fillRect(0, 472, 512, 40); }, [6, 3]);
+  // 주택들: 알록달록 벽 · 지붕 · 창문
+  const WALL = ['#ffe0c4', '#dff0e0', '#dce9f6', '#f8dfe8', '#fbe9b4', '#ebe2f6'], ROOF = ['#d9604a', '#3f7fb8', '#2f8f6b', '#9a6a44', '#c9643c', '#b8434a'];
+  for (let i = 0; i < 7; i++) {
+    const x = -15 + i * 5, h = 3 + (i % 3) * 1.2, g = new THREE.Group(); g.position.set(x, 0, -10 - (i % 2) * 1.2);
+    const winT = tex(128, 128, (c, w) => { c.fillStyle = WALL[i % WALL.length]; c.fillRect(0, 0, w, w); c.fillStyle = '#5b7fa8'; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { c.fillRect(18 + a * 56, 18 + b * 56, 36, 30); } c.strokeStyle = '#fffaf0'; c.lineWidth = 4; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) c.strokeRect(18 + a * 56, 18 + b * 56, 36, 30); });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, h, 3), new THREE.MeshStandardMaterial({ map: winT })); body.position.y = h / 2; g.add(body);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.6, 4), new THREE.MeshStandardMaterial({ color: ROOF[i % ROOF.length], roughness: .7 })); roof.position.y = h + .8; roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, .75); g.add(roof);
+    scene.add(g);
+  }
+  // 전봇대 · 전깃줄
+  const poleM = new THREE.MeshStandardMaterial({ color: '#8a7a64' });
+  [-11, 1, 13].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.14, .18, 7, 8), poleM); p.position.set(x, 3.5, -6.5); scene.add(p); const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, .14, .14), poleM); bar.position.set(x, 6.4, -6.5); scene.add(bar); });
+  const wire = new THREE.Mesh(new THREE.BoxGeometry(26, .04, .04), new THREE.MeshBasicMaterial({ color: '#231c17' })); wire.position.set(1, 6.2, -6.5); scene.add(wire);
+  // 택배 오토바이 · 쌓인 상자
+  const boxM = new THREE.MeshStandardMaterial({ color: '#c8935a', roughness: .9 }), tapeM = new THREE.MeshStandardMaterial({ color: '#e9d6a0', roughness: .6 });
+  [[-8, -4.5, 1], [-7.2, -4.2, .8], [-7.6, -4.3, .6], [11, -4.8, 1.1], [12, -4.6, .9]].forEach(([x, z, sz], k) => { const b = cast(new THREE.Mesh(new THREE.BoxGeometry(sz, sz * .8, sz), boxM)); b.position.set(x, sz * .4 + (k === 2 ? .8 : 0), z); b.rotation.y = k * .5; scene.add(b); });
+  const moto = new THREE.Group(); moto.position.set(-12, 0, -3.5); [[-.6, .35], [.6, .35]].forEach(([x, y]) => { const w = new THREE.Mesh(new THREE.TorusGeometry(.32, .1, 8, 16), new THREE.MeshStandardMaterial({ color: '#23262e' })); w.position.set(x, y, 0); moto.add(w); });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, .3, .5), new THREE.MeshStandardMaterial({ color: '#e5484d' })); seat.position.y = .75; moto.add(seat); const crate = new THREE.Mesh(new THREE.BoxGeometry(.8, .7, .8), boxM); crate.position.set(-.4, 1.25, 0); moto.add(crate); scene.add(moto);
+
+  // 보스: 거대한 택배 상자 (뚜껑이 입처럼 열렸다 닫힌다)
+  const boss = new THREE.Group(); boss.position.set(...BOSS_AT); scene.add(boss);
+  const bodyM = new THREE.MeshStandardMaterial({ color: '#c8935a', roughness: .85 }), darkM = new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: .9 });
+  const body = cast(new THREE.Mesh(new THREE.BoxGeometry(3, 2.6, 2.4), bodyM)); body.position.y = 1.6; boss.add(body);
+  [[0, 1.6, 1.21, 3.02, .32, .02], [0, 1.6, 1.21, .32, 2.62, .02]].forEach(([x, y, z, w, h, d]) => { const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), tapeM); t.position.set(x, y, z); t.rotation.z = .7; boss.add(t); });
+  const lblT = tex(128, 64, (c, w, h) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w, h); c.fillStyle = '#e5484d'; c.font = '28px Jua, sans-serif'; c.textAlign = 'center'; c.fillText('취급주의', w / 2, 40); });
+  const lbl = new THREE.Mesh(new THREE.PlaneGeometry(1, .5), new THREE.MeshBasicMaterial({ map: lblT })); lbl.position.set(-.85, .75, 1.22); boss.add(lbl);
+  const flaps = [-1, 1].map(sd => { const pv = new THREE.Group(); pv.position.set(0, 2.9, sd * 1.2); const f = cast(new THREE.Mesh(new THREE.BoxGeometry(3, .08, 1.2), bodyM)); f.position.z = -sd * .6; pv.add(f); boss.add(pv); return { pv, sd }; });
+  const eyeM = glowBasic('#fff3b0', 2.6);
+  [-.6, .6].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), eyeM); e.position.set(x, 2.1, 1.22); e.scale.set(1.2, .8, .4); boss.add(e); const br = new THREE.Mesh(new THREE.BoxGeometry(.6, .12, .1), darkM); br.position.set(x, 2.45, 1.24); br.rotation.z = x > 0 ? .45 : -.45; boss.add(br); });
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(1.1, .16, .1), glowBasic('#ff8a3c', 2)); mouth.position.set(0, 1.45, 1.23); boss.add(mouth);
+  const arms = [];
+  [-1, 1].forEach(sd => makeArm(X, boss, arms, sd, [1.55, 2.2, .3], darkM, tapeM, new THREE.CylinderGeometry(.18, .22, 2.4, 8), new THREE.TorusGeometry(.42, .2, 10, 18)));
+  const aura = addAura(boss, '#ffb04a');
+  const COL = ['#c8935a', '#b8784a', '#9a5a3a'];
+  return {
+    name: () => '택배 상자 대장', boss, arms, hitColor: '#ffd9a0',
+    onLayer(l) { bodyM.color.set(COL[l]); return l === 2 ? '마지막 한 겹! 상자가 터지기 직전이다' : '한 겹 격파!'; },
+    idle(now, B) {
+      if (!B.dead) { boss.rotation.y = Math.sin(now * .9) * .06; boss.position.y = Math.abs(Math.sin(now * 2.4)) * .08; }
+      const open = .25 + Math.abs(Math.sin(now * (B.layer === 2 ? 5 : 2.5))) * .45; flaps.forEach(({ pv, sd }) => { pv.rotation.x = sd * open; });
+      bodyM.emissive.set(B.flashT > 0 ? '#5a3010' : '#000000');
+      aura.material.opacity = .22 + Math.sin(now * 3) * .06 + B.layer * .06;
+    },
+  };
+}
+
 export function buildArena(ch, X) {
-  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market][ch] || ginkgo)(X);
+  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel][ch] || ginkgo)(X);
   if (ch === 4) { X.sky = X.scene.background; X.boltSky = grad(X, [['#3a4a6a', 0], ['#8a9ac0', .6], ['#4a5a7a', 1]]); }
   return a;
 }

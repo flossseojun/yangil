@@ -152,7 +152,7 @@ let wave = 0, mobKills = 0, firstSpawn = false, combo = 0, comboT = 0, bestCombo
 // 이미 깬 스테이지는 웨이브를 건너뛰고 바로 보스전도 할 수 있다
 const CLEARED = !TRAIN && !IN_TOWER && STAGE < progOf(CAMP, CH0);
 const mobsAlive = () => MOBS.filter(m => !m.dead);
-const MOB_NAME = { 1: '은행 열매', 2: '고장 난 모니터', 3: '꼬마 유령', 4: '벽돌 졸개', 5: '졸개', 6: '표 검사 로봇', 7: '떡꼬치' };
+const MOB_NAME = { 1: '은행 열매', 2: '고장 난 모니터', 3: '꼬마 유령', 4: '벽돌 졸개', 5: '졸개', 6: '표 검사 로봇', 7: '떡꼬치', 8: '골판지 상자' };
 const mobName = () => MOB_NAME[AK] || '졸개';
 function makeMob() {
   // 카툰 느낌: 툰 재질 + 잉크 외곽선 + 큰 눈 · 볼터치 · 작은 발
@@ -162,6 +162,7 @@ function makeMob() {
   else if (AK === 3) { add(new THREE.SphereGeometry(.38, 14, 10), M('#f2f4ff', { transparent: true, opacity: .85 }), 0, .75, 0); add(new THREE.ConeGeometry(.38, .6, 14, 1, true), M('#f2f4ff', { transparent: true, opacity: .75, side: THREE.DoubleSide }), 0, .32, 0).rotation.x = Math.PI; eyeY = .8; eyeZ = .34; }
   else if (AK === 4) { add(new THREE.BoxGeometry(.8, .55, .45), M('#b8562f'), 0, .32, 0); add(new THREE.BoxGeometry(.82, .04, .47), M('#e9dcc4'), 0, .35, 0); eyeY = .45; eyeZ = .24; }
   else if (AK === 6) { add(new THREE.BoxGeometry(.6, .7, .5), M('#2f6fb8'), 0, .55, 0); add(new THREE.CylinderGeometry(.18, .18, .52, 12), M('#23262e'), 0, .18, 0).rotation.x = Math.PI / 2; add(new THREE.BoxGeometry(.4, .14, .02), M('#ffd23f'), 0, .5, .26); eyeY = .72; eyeZ = .26; }
+  else if (AK === 8) { add(new THREE.BoxGeometry(.75, .6, .6), M('#c8935a'), 0, .4, 0); add(new THREE.BoxGeometry(.77, .12, .2), M('#e9d6a0'), 0, .7, 0, 0); add(new THREE.BoxGeometry(.77, .04, .62), M('#a87848'), 0, .71, 0, 0); eyeY = .45; eyeZ = .31; }
   else if (AK === 7) { add(new THREE.CylinderGeometry(.03, .03, 1.3, 6), M('#c9a06a'), 0, .65, 0); [0, 1, 2].forEach(i => add(new THREE.CylinderGeometry(.16, .16, .32, 12), M('#fff4e0'), 0, .35 + i * .3, 0)); add(new THREE.SphereGeometry(.2, 10, 8), M('#e0321e', { roughness: .3 }), 0, .98, 0); eyeY = .66; eyeZ = .16; }
   else { add(new THREE.SphereGeometry(.42, 16, 12), M('#f2b720', { emissive: '#7a4a00', emissiveIntensity: .25 }), 0, .45, 0); add(new THREE.ConeGeometry(.14, .3, 6), M('#5fae4e'), .05, .95, 0).rotation.z = -.4; }
   [-.13, .13].forEach(x => {   // 큰 눈 + 반짝이 + 볼터치
@@ -466,6 +467,9 @@ function startBombs() {
   } else if (AK === 6) {   // 기차 돌진: 가로 줄 두 개
     randomTargets(2).forEach((u, i) => addZone({ at: u.pos, axis: 'x', w: 1.4, color: i ? '#ffd23f' : '#ff6a3a', dmg: 1050 + L * 150, dur: 1.9 + i * .4 }));
     sayBoss('기차 돌진!');
+  } else if (AK === 8) {   // 상자 폭탄: 친구 위로 상자가 떨어진다
+    randomTargets(3).forEach(u => addZone({ at: u.pos, r: 1.05, color: '#c8935a', dmg: 950 + L * 140, dur: 1.9 }));
+    sayBoss('상자 폭탄!');
   } else if (AK === 7) {   // 떡 비: 작은 원 여러 개
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: .95, color: '#ff4a3a', dmg: 820 + L * 120, dur: 2 }));
     for (let i = 0; i < 3; i++) addZone({ at: new THREE.Vector3(rnd(-5.5, 3), 0, rnd(-1.6, 1.4)), r: .9, color: '#ff8a3c', dmg: 820 + L * 120, dur: 1.7 + i * .3 });
@@ -507,6 +511,7 @@ function special() {
     return;
   }
   if (AK === 6) { B.nerf = 4; KS.fx('warn'); sayBoss('빠아앙! 경적 · 공격 -30%', 1.4); screenFlash('#ffd23f', .3); shake(.2, .4); return; }
+  if (AK === 8) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '테이프에 묶임'); sayBoss('테이프 칭칭!', 1.4); return; }
   if (AK === 7) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '매워서 기절'); sayBoss('매운맛 폭탄!', 1.4); return; }
   if (revealed()) { B.nerf = 4; KS.fx('glitch'); sayBoss('밸런스 패치 · 공격 -30%', 1.4); screenFlash('#5dff8a', .35); flash('#5dff8a', 8, bossCenter, .8); }
 }
@@ -642,7 +647,7 @@ function finish(win) {
 }
 $('go-boss').hidden = !CLEARED;
 $('go-boss').onclick = () => { skipWaves(); $('go').click(); };
-$('go').onclick = () => { KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
+$('go').onclick = () => { KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
 $('r-retry').onclick = () => location.reload();
 $('r-camp').onclick = () => { location.href = './'; };
 $('b-auto').onclick = () => { auto = !auto; $('b-auto').classList.toggle('on', auto); };
