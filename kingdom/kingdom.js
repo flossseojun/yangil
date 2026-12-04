@@ -88,7 +88,7 @@ function migrate(g) {
 }
 function load() { try { const g = JSON.parse(localStorage.getItem(SAVE)); if (g && g.res) return migrate(g); } catch (e) {} return fresh(); }
 function save() { if (window.__noSave) return; try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (e) {} }
-G = load(); if (G.res.coin == null) G.res.coin = 60; G.dist = G.dist || {}; G.zones = G.zones || {}; G.story = G.story || {}; G.stat = G.stat || {}; G.req = G.req || []; G.facAt = G.facAt || {}; G.b = G.b || [];
+G = load(); if (G.res.coin == null) G.res.coin = 60; if (typeof ypMigrate === 'function') ypMigrate(G); G.dist = G.dist || {}; G.zones = G.zones || {}; G.story = G.story || {}; G.stat = G.stat || {}; G.req = G.req || []; G.facAt = G.facAt || {}; G.b = G.b || [];
 const zoneOpen = z => !z || z === 'core' || !!G.zones[z];
 const facOpen = t => zoneOpen(FAC[t].zone);
 const lvOfFac = t => G.fac[t] || 0;
@@ -112,6 +112,9 @@ const DISTRICTS = [
   { id: 'river',     name: '남한강변',       at: [-175, 150], r: 62, need: .44, res: 'power', desc: '남한강을 따라 걷는 강변 산책길' },
 ];
 const DIST_MAX = 3;
+// 동네는 전투로 탐험(그 동네 1스테이지 클리어)해야 복구할 수 있다
+const distChap = d => (typeof CHAPTERS !== 'undefined' ? CHAPTERS.find(x => x.dist === d.id) : null);
+const distOpen = d => { const c = distChap(d); return c && typeof progOf === 'function' ? progOf(G, c.n) > 1 : false; };
 const distLv = id => ((G && G.dist) || {})[id] || 0;
 const townLv = () => DISTRICTS.reduce((a, d) => a + distLv(d.id), 0);
 const restore = () => (campusRestore() + townLv() / (DISTRICTS.length * DIST_MAX)) / 2;   // 양평 전체 재건 0~1
@@ -285,14 +288,15 @@ function refreshTown() {
 const distMarks = [];
 function distMarkDraw(d) {
   return (g, w, h) => {
-    const lv = distLv(d.id), open = campusRestore() >= d.need - 1e-9, stock = (window.__kingdom && window.__kingdom.distStock) ? window.__kingdom.distStock(d) : 0;
-    g.clearRect(0, 0, w, h); g.font = '34px Jua, sans-serif'; const label = lv ? d.name : open ? '무너진 ' + d.name : d.name;
+    const lv = distLv(d.id), open = distOpen(d), stock = (window.__kingdom && window.__kingdom.distStock) ? window.__kingdom.distStock(d) : 0;
+    g.clearRect(0, 0, w, h); g.font = '34px Jua, sans-serif'; const label = lv ? d.name : open ? '무너진 ' + d.name : '? ' + d.name;
     const tw = Math.min(w - 20, g.measureText(label).width + 56); const x0 = (w - tw) / 2;
     g.fillStyle = lv ? '#fffaf0' : open ? '#ffd23f' : '#c9c2b4'; g.strokeStyle = '#231c17'; g.lineWidth = 5;
     g.beginPath(); g.roundRect(x0, 8, tw, 56, 16); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(w / 2 - 12, 62); g.lineTo(w / 2, 84); g.lineTo(w / 2 + 12, 62); g.fill(); g.stroke();
     g.fillStyle = '#231c17'; g.textAlign = 'center'; g.fillText(label, w / 2 + (lv ? 0 : 0), 48);
     if (lv) { g.font = '22px Jua, sans-serif'; g.fillStyle = '#c98a00'; g.fillText('★'.repeat(lv) + '☆'.repeat(DIST_MAX - lv), w / 2, 112); }
+    else if (!open) { g.font = '20px Jua, sans-serif'; g.fillStyle = '#fffaf0'; g.strokeStyle = '#231c17'; g.lineWidth = 4; const c = distChap(d), t = c && progOf(G, c.n) > 0 ? '전투로 탐험하기' : '아직 못 가요'; g.strokeText(t, w / 2, 112); g.fillText(t, w / 2, 112); }
     else if (open) { g.font = '22px Jua, sans-serif'; g.fillStyle = '#fffaf0'; g.strokeStyle = '#231c17'; g.lineWidth = 4; g.strokeText('눌러서 복구', w / 2, 112); g.fillText('눌러서 복구', w / 2, 112); }
     if (stock) { g.fillStyle = '#e5484d'; g.beginPath(); g.arc(x0 + tw - 4, 12, 13, 0, 7); g.fill(); g.strokeStyle = '#231c17'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.font = '20px Jua, sans-serif'; g.fillText('!', x0 + tw - 4, 19); }
   };
@@ -647,7 +651,8 @@ function buildFence() {
   bake(fenceG);
 }
 buildFence();
-G.b = G.b.filter(b => DECO[b.t] && fits(b)); G.b.forEach(addDeco);
+// 꾸미기는 뺐다: 예전에 놓은 꾸미기는 쓴 체력을 돌려준다
+if (G.b.length) { const back = G.b.reduce((a, b) => a + (((DECO[b.t] || {}).cost || {}).power || 0), 0); G.res.power = (G.res.power || 0) + back; G.b = []; G.decoRefund = back; }
 
 /* ───────── 움직이는 것들 (연기 · 공 · 깃발 · 은행잎) ───────── */
 const puffs = [];
@@ -897,7 +902,7 @@ function hideInfo() { $('info').classList.remove('show'); }
 function zoneCheck(k) {
   const Z = ZONES[k], n = Z.need || {}, list = [];
   if (n.restore) list.push({ ok: campusRestore() >= n.restore - 1e-9, text: `양일고 재건 ${Math.round(n.restore * 100)}% (지금 ${Math.round(campusRestore() * 100)}%)` });
-  if (n.ch) list.push({ ok: typeof progOf === 'function' && progOf(G, n.ch) > 0, text: `전투 챕터 ${n.ch} 열기 (${n.ch - 1}-5 클리어)` });
+  if (n.ch) list.push({ ok: typeof progOf === 'function' && progOf(G, n.ch) > 0, text: `${CHAPTERS[n.ch - 1].place} 탐험 열기 (${n.ch - 1}-${CHAP_UNLOCK} 클리어)` });
   return { list, ready: list.every(x => x.ok), pay: canPay(Z.cost) };
 }
 function showZone(k) {
@@ -937,7 +942,7 @@ function recruit(pick, at = 'club', why = '동아리실 뽑기', quiet = false) 
 }
 
 /* ───────── 친구 의뢰 게시판 ───────── */
-const REQ_KINDS = ['col_know', 'col_snack', 'col_power', 'up', 'talk', 'deco', 'win', 'gift'];
+const REQ_KINDS = ['col_know', 'col_snack', 'col_power', 'up', 'talk', 'win', 'gift'];
 function makeReq() {
   const who = G.friends[Math.floor(Math.random() * G.friends.length)], L = campusLv();
   let kind = REQ_KINDS[Math.floor(Math.random() * REQ_KINDS.length)];
@@ -963,6 +968,7 @@ function reqText(r) {
   const n = r.n;
   return ({ col_know: `지식 ${n}개만 모아 줄래? 같이 시험공부 하자.`, col_snack: `간식 ${n}개 모아 줘… 배고파.`, col_power: `체력 ${n} 모아서 같이 운동하자!`, up: `${FAC[r.t] ? FAC[r.t].name : ''} ${n === 1 ? '지어' : `Lv.${n} 만들어`} 주면 좋겠다!`, talk: `친구들이랑 ${n}번 이야기해 봐. 다들 심심하대.`, deco: `캠퍼스에 꾸미기 ${n}개 놓아 줘!`, win: `보스 한 번만 이기고 와 줘!`, gift: `친구 머리 위에 '!' 뜨면 눌러서 선물 받아 봐.` })[r.kind];
 }
+G.req = (G.req || []).filter(r => r.kind !== 'deco');
 function fillReqs() { while (G.req.length < 3) G.req.push(makeReq()); G.req.forEach(r => { if (!G.friends.includes(r.who)) r.who = G.friends[0]; }); }
 fillReqs();
 const faceCache = {};
@@ -1038,14 +1044,14 @@ hud(); loop();
 setInterval(() => { save(); refreshReqBadge(); }, 5000);
 $('loading').remove();
 /* ───────── 이야기: 망한 양일고를 다시 세운다 ───────── */
-const BOSS_LIST = ['은행나무길의 <b>은행왕</b>', '다목적관의 <b>LED 스크린</b>', '밤의 교실의 <b>야자의 유령</b>', '그리고 본관 옥상의… <b>?</b>'];
+const BOSS_LIST = ['학교 앞 골목의 <b>은행왕</b>', '양평역의 <b>폭주 기관차</b>', '물맑은시장의 <b>떡볶이 대왕</b>', '그리고 양일고 본관 옥상의… <b>?</b>'];
 function storyPages() {
   const team = G.friends.slice(0, 5);
   return [
     { t: '그날, 양평이 무너졌다', p: '어느 날 양평에 이상한 것들이 나타났다.<br>양평역의 기차가 멈추고, 물맑은시장은 문을 닫고, 거리는 무너졌다.', art: 'ruin' },
     { t: '양평을 차지한 녀석들', p: BOSS_LIST.join('<br>'), art: 'boss' },
     { t: '그때, 양일고 친구들이 돌아왔다', p: '“학교부터 다시 세우자. 양일고가 살아나면 양평도 살아날 거야!”', art: 'team', team },
-    { t: '양평 재건 시작', p: '먼저 무너진 <b>양일고 본관</b>을 눌러 복구해 보자.<br>학교를 다시 세울수록 <b>학교 가까운 동네부터</b> 하나씩 살아난다.<br><b>전투</b>로 양평을 차지한 녀석들을 몰아내자!', art: 'go' },
+    { t: '양평 재건 시작', p: '먼저 무너진 <b>양일고 본관</b>을 눌러 복구해 보자.<br>그다음 <b>전투</b>로 학교 앞 골목부터 양평을 하나씩 <b>탐험</b>하자.<br>탐험한 동네는 다시 세울 수 있다. 마지막엔 양일고 본관 옥상에서…!', art: 'go' },
   ];
 }
 const MILES = [
@@ -1088,4 +1094,4 @@ if (!G.story.intro2) { G.story.intro = 1; G.story.intro2 = 1; save(); setTimeout
 if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() => toast('은행왕을 물리쳐서 은행나무길이 다시 노랗게 물들었어요!'), 1500); }
 checkMilestone();
 save();
-window.__kingdom = { townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, LANDMARK, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
+window.__kingdom = { distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, LANDMARK, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };

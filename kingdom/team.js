@@ -30,9 +30,46 @@ function layout(ids) {
 function teamTagCount(s) { const tags = teamTags(team); return Object.keys(tags).some(t => ({ invent: ['chem', 'eng'], code: ['sona'], city: ['zec'], cheer: ['bcast'], sprout: ['seed'], squid: ['squid'], sport: ['sport'] })[s.id].includes(t)); }
 // 양평 지도 스테이지: 스테이지를 지도 위 길로 보여 준다 (깬 곳은 깃발)
 const MAP_THEME = { 1: ['#f7e7b0', '#e9b949', '#c98a00'], 2: ['#e2dcf7', '#9d86f0', '#6c4fd1'], 3: ['#d3dbef', '#7f90c8', '#3a4a8a'], 4: ['#e9e1d0', '#8fbf8a', '#2b4a3c'], 5: ['#fff0c8', '#ffd23f', '#c98a00'], 6: ['#dceaf7', '#8ab8e8', '#2f6fb8'], 7: ['#ffe4d6', '#ff9a7a', '#e0573b'] };
+function drawStages(prog, n, start, th, W, H, pos, tower) {
+  const pts = Array.from({ length: n }, (_, i) => pos(i)), road = 'M' + pts.map(p => p.join(',')).join(' L');
+  const nodes = pts.map(([x, y], i) => { const st = start + i, done = st < prog, cur = st === prog, lock = st > prog, sel = st === stage, sn = starsOf(G, ch, st), key = !tower && st === CHAP_UNLOCK;
+    return `<g class="nd${lock ? ' lock' : ''}${cur ? ' cur' : ''}" data-st="${st}">${sel ? `<circle cx="${x}" cy="${y}" r="38" fill="none" stroke="#231c17" stroke-width="4" stroke-dasharray="6 5"/>` : ''}
+      <circle class="c" cx="${x}" cy="${y}" r="30" fill="${lock ? '#d9d0bd' : cur ? '#ffd23f' : '#fffaf0'}" stroke="#231c17" stroke-width="4"/>
+      <text x="${x}" y="${y + 9}" text-anchor="middle" font-family="Jua, sans-serif" font-size="26" fill="${lock ? '#8a7a64' : '#231c17'}">${st}</text>
+      ${done ? `<path d="M${x + 16} ${y - 26}v-30" stroke="#231c17" stroke-width="3"/><path d="M${x + 16} ${y - 56}l20 7-20 7z" fill="${th[2]}" stroke="#231c17" stroke-width="2"/>` : ''}
+      ${sn ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-size="16" fill="#c98a00">${'★'.repeat(sn)}${'☆'.repeat(3 - sn)}</text>` : key && !done ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="#2b4a3c">다음 동네</text>` : st === 1 && !done && CHAPTERS[ch - 1].dist ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="#2b4a3c">탐험!</text>` : ''}</g>`; }).join('');
+  $('smap').style.background = th[0];
+  $('smap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CHAPTERS[ch - 1].place} 스테이지"><rect width="${W}" height="${H}" fill="${th[0]}"/>
+    <path d="${road}" fill="none" stroke="#fffaf0" stroke-width="22" stroke-linecap="round"/><path d="${road}" fill="none" stroke="${th[2]}" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" opacity=".6"/>
+    <text x="${W / 2}" y="36" text-anchor="middle" font-family="Jua, sans-serif" font-size="22" fill="#231c17">${CHAPTERS[ch - 1].place} · ${CHAPTERS[ch - 1].boss}</text>${nodes}</svg>`;
+}
+// 양평 지도: 학교에서 출발해 동네를 하나씩 탐험한다
+function renderYP() {
+  const D = CHAPTERS.filter(c => c.dist || c.final), W = 450, H = 340, CX = 225, CY = 165;
+  // 학교 가까운 동네가 겹치지 않게: 거리는 √로 줄이고 방향은 그대로
+  const P = ([x, z]) => { const dx = x - 12, dz = z - 12, r = Math.hypot(dx, dz) || 1, k = 12.5 * Math.sqrt(r) / r; return [Math.round(CX + dx * k), Math.round(CY + dz * k)]; };
+  const trail = CHAPTERS.filter(c => c.dist && progOf(G, c.n) > 0), route = trail.length ? 'M' + [[12, 12], ...trail.map(c => c.at)].map(a => P(a).join(',')).join(' L') : '';   // 탐험한 곳까지만 길
+  const school = P([12, 12]);
+  const pins = D.map(c => { const [x, y] = c.final ? [school[0], school[1]] : P(c.at), open = progOf(G, c.n) > 0, done = !c.final && progOf(G, c.n) > CHAP_UNLOCK, sel = c.n === ch;
+    const fill = !open ? '#d9d0bd' : done ? '#8fd06a' : '#ffd23f', label = c.final ? '본관 옥상' : c.place;
+    return `<g class="yp${open ? '' : ' lock'}${open && !done ? ' cur' : ''}" data-ch="${c.n}">${sel ? `<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#231c17" stroke-width="3" stroke-dasharray="5 4"/>` : ''}
+      <circle class="c" cx="${x}" cy="${y}" r="${c.final ? 15 : 13}" fill="${c.final ? (open ? '#e5484d' : '#d9d0bd') : fill}" stroke="#231c17" stroke-width="3"/>
+      <text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Jua, sans-serif" font-size="12" fill="${open ? '#231c17' : '#8a7a64'}">${c.final ? '★' : open ? (done ? '✓' : c.n) : '?'}</text>
+      <text x="${x}" y="${y + 29}" text-anchor="middle" font-family="Jua, sans-serif" font-size="11" fill="${open ? '#231c17' : '#8a7a64'}" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${label}</text></g>`; }).join('');
+  const tw = CHAPTERS[TOWER - 1], twOpen = progOf(G, TOWER) > 0, tx = CX + 34, ty = CY - 26;
+  const tower = `<g class="yp${twOpen ? '' : ' lock'}" data-ch="${TOWER}">${ch === TOWER ? `<circle cx="${tx}" cy="${ty}" r="19" fill="none" stroke="#231c17" stroke-width="3" stroke-dasharray="5 4"/>` : ''}<rect x="${tx - 11}" y="${ty - 13}" width="22" height="26" rx="4" fill="${twOpen ? '#c86bff' : '#d9d0bd'}" stroke="#231c17" stroke-width="3"/><text x="${tx}" y="${ty + 30}" text-anchor="middle" font-family="Jua, sans-serif" font-size="11" fill="#231c17" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${tw.place}</text></g>`;
+  const done = CHAPTERS.filter(c => c.dist && progOf(G, c.n) > CHAP_UNLOCK).length;
+  $('chaps').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="양평 탐험 지도"><rect width="${W}" height="${H}" rx="10" fill="#cfe8b8"/>
+    <path d="M0 ${H - 40} C 90 ${H - 70}, 160 ${H - 20}, 260 ${H - 46} S 400 ${H - 10}, ${W} ${H - 34}" fill="none" stroke="#7fc4e8" stroke-width="22" opacity=".8"/><text x="18" y="${H - 52}" font-family="Jua, sans-serif" font-size="11" fill="#3f7fb8">남한강</text>
+    <path d="${route}" fill="none" stroke="#fffaf0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="${route}" fill="none" stroke="#c98a00" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="${school[0] - 14}" y="${school[1] - 12}" width="28" height="24" rx="4" fill="#2b4a3c" stroke="#231c17" stroke-width="3"/>
+    ${tower}${pins}
+    <rect x="8" y="8" width="150" height="28" rx="8" fill="#2b4a3c" stroke="#231c17" stroke-width="2.5"/><text x="18" y="27" font-family="Jua, sans-serif" font-size="14" fill="#fffaf0">양평 탐험 ${done} / 11</text></svg>`;
+}
 function renderMap() {
-  const prog = progOf(G, ch), tower = ch === TOWER, n = 10, start = tower ? Math.max(1, prog - 4) : 1, th = MAP_THEME[ch] || MAP_THEME[1];
+  const prog = progOf(G, ch), tower = ch === TOWER, n = tower ? 10 : MAX_STAGE, start = tower ? Math.max(1, prog - 4) : 1, th = MAP_THEME[((CHAPTERS[ch - 1].ak || 1) - 1) % 7 + 1] || MAP_THEME[1];
   const box = $('smap'), tall = box.clientHeight > box.clientWidth * .9;   // 세로로 긴 화면이면 길을 세로로
+  if (n <= 5) { const W = tall ? 260 : 600, H = tall ? 620 : 230; return drawStages(prog, n, start, th, W, H, i => tall ? [130, 120 + i * 105] : [80 + i * 110, 130], tower); }
   const W = tall ? 400 : 600, H = tall ? 620 : 270, pos = i => { if (tall) { const col = Math.floor(i / 5), r = i % 5; return [col ? 285 : 115, 110 + (col ? 4 - r : r) * 110]; } const row = Math.floor(i / 5), col = i % 5, x = 70 + (row ? 4 - col : col) * 115; return [x, row ? 205 : 100]; };
   let sd = ch * 7 + 3; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
   const deco = Array.from({ length: 18 }, () => { const x = rnd() * W, y = rnd() * H; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(6 + rnd() * 10).toFixed(0)}" fill="${th[1]}" opacity=".35"/>`; }).join('');
@@ -57,7 +94,7 @@ function renderTop() {
   const sm = stageMulOf(ch, stage), sn = starsOf(G, ch, stage);
   $('st-n').innerHTML = stageName(ch, stage) + `<span class="st-stars">${[0, 1, 2].map(i => drawIcon(i < sn ? 'star' : 'starOff', 12)).join('')}</span>`; $('st-rec').textContent = `추천 ${fmt(sm.rec)}`;
   $('st-prev').disabled = stage <= 1; $('st-next').disabled = stage >= Math.min(maxStageOf(ch), progOf(G, ch));
-  $('chaps').innerHTML = CH_SHOW.map(n => CHAPTERS[n - 1]).map(c => { const open = progOf(G, c.n) > 0; return `<button class="ch${c.tower ? ' tower' : ''}${c.n === ch ? ' on' : ''}${open ? '' : ' lock'}" data-ch="${c.n}" ${open ? '' : 'aria-disabled="true"'}><small>챕터 ${c.n}</small><b>${open ? '' : drawIcon('lock', 16)}${c.place}</b><span>${open ? '보스 · ' + c.boss : `${prevOf(c.n)}-${CHAP_UNLOCK} 클리어 시 열림`}</span></button>`; }).join('');
+  renderYP(); if (0) $('chaps').innerHTML = CH_SHOW.map(n => CHAPTERS[n - 1]).map(c => { const open = progOf(G, c.n) > 0; return `<button class="ch${c.tower ? ' tower' : ''}${c.n === ch ? ' on' : ''}${open ? '' : ' lock'}" data-ch="${c.n}" ${open ? '' : 'aria-disabled="true"'}><small>챕터 ${c.n}</small><b>${open ? '' : drawIcon('lock', 16)}${c.place}</b><span>${open ? '보스 · ' + c.boss : `${prevOf(c.n)}-${CHAP_UNLOCK} 클리어 시 열림`}</span></button>`; }).join('');
 }
 function renderField() {
   const L = layout(team);
@@ -87,7 +124,7 @@ function render() { renderTop(); renderField(); renderTabs(); renderList(); page
 // 스크롤 대신 페이지 (보이는 화면만)
 let view = 'stage';
 function pages() {
-  if (view === 'stage') { paginate($('chaps'), 'chaps'); const on = $('chaps').querySelector('.ch.on'), nav = $('chaps').nextElementSibling; for (let k = 0; k < 8 && on && on.style.display === 'none' && nav; k++) { const nx = nav.querySelector('[data-pg="1"]'); if (!nx || nx.disabled) break; nx.click(); } }
+  if (view === 'stage') { if (0) paginate($('chaps'), 'chaps'); const on = $('chaps').querySelector('.ch.on'), nav = $('chaps').nextElementSibling; for (let k = 0; k < 8 && on && on.style.display === 'none' && nav; k++) { const nx = nav.querySelector('[data-pg="1"]'); if (!nx || nx.disabled) break; nx.click(); } }
   else paginate($('list'), 'list-' + tab);
 }
 function setView(v) { view = v; document.querySelectorAll('#ttabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('v-stage').classList.toggle('on', v === 'stage'); $('v-team').classList.toggle('on', v === 'team'); if (v === 'stage') renderMap(); pages(); }
@@ -144,7 +181,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { $('pf').hidden = tr
 $('list').addEventListener('click', e => { const i = e.target.closest('[data-pf]'); if (i) { openProfile(i.dataset.pf); return; } const c = e.target.closest('.card'); if (c) toggle(c.dataset.id); });
 $('field').addEventListener('click', e => { const s = e.target.closest('.slot[data-id]'); if (s) openProfile(s.dataset.id); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; render(); } });
-$('chaps').addEventListener('click', e => { const b = e.target.closest('.ch'); if (!b) return; const n = +b.dataset.ch; if (!progOf(G, n)) { const c = CHAPTERS[n - 1]; flash(`${prevOf(n)}-${CHAP_UNLOCK} 스테이지를 깨면 「${c.place}」${josa(c.place, '이', '가').slice(c.place.length)} 열려요`); return; } ch = n; stage = progOf(G, n); save(); render(); });
+$('chaps').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; const n = +b.dataset.ch; if (!progOf(G, n)) { const c = CHAPTERS[n - 1]; flash(n === TOWER ? '최종 보스를 깨면 도전의 탑이 열려요' : `${CHAPTERS[prevOf(n) - 1].place} ${CHAP_UNLOCK}스테이지를 깨면 「${c.place}」${josa(c.place, '이', '가').slice(c.place.length)} 열려요`); return; } ch = n; stage = progOf(G, n); save(); render(); });
 $('smap').addEventListener('click', e => { const g = e.target.closest('[data-st]'); if (!g) return; const st = +g.dataset.st; if (st > progOf(G, ch)) { flash('앞 스테이지를 먼저 깨야 열려요'); return; } stage = st; save(); render(); flash(`${stageName(ch, st)} 골랐어요 · 이제 ② 팀 짜기`); });
 $('st-prev').onclick = () => { stage = Math.max(1, stage - 1); save(); render(); };
 $('st-next').onclick = () => { stage = Math.min(Math.min(maxStageOf(ch), progOf(G, ch)), stage + 1); save(); render(); };

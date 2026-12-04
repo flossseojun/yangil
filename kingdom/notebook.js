@@ -84,7 +84,6 @@ const MISSIONS = {
   talk:  { n: 5, text: n => `친구와 ${n}번 이야기하기`, cur: () => G.stat.talk || 0 },
   gift:  { n: 1, text: () => '친구 선물(!) 받기', cur: () => G.stat.gift || 0 },
   up:    { n: 1, text: () => '시설 1번 복구 · 레벨업', cur: () => G.stat.up || 0 },
-  deco:  { n: 1, text: () => '꾸미기 1개 놓기', cur: () => G.stat.deco || 0 },
   reqs:  { n: 1, text: () => '친구 의뢰 1개 들어주기', cur: () => G.stat.reqs || 0 },
   win:   { n: 1, text: () => '전투 1번 이기기', cur: () => G.wins || 0 },
   lvup:  { n: 1, text: () => '친구 1번 강화하기', cur: () => G.stat.lvup || 0 },
@@ -103,6 +102,7 @@ function daily() {
   }
   return D;
 }
+if (G.daily && G.daily.ms) G.daily.ms = G.daily.ms.filter(m => MISSIONS[m.k]);   // 없어진 미션(꾸미기)은 뺀다
 const msProg = m => Math.min(m.n, MISSIONS[m.k].cur() - m.base);
 function claimAtt() {
   const D = daily(); if (D.att) return;
@@ -123,20 +123,19 @@ const ACH = [
   ['f10', '친구 10명', '캠퍼스 친구 10명 모으기', () => G.friends.length, 10, { know: 40, snack: 30 }],
   ['f30', '친구 30명', '캠퍼스 친구 30명 모으기', () => G.friends.length, 30, { know: 120, snack: 80, power: 30 }],
   ['fall', '모두 모였다', `친구 ${ROSTER.length}명 모두 모으기`, () => G.friends.length, ROSTER.length, { know: 300, snack: 200, power: 100 }],
-  ['deco10', '꾸미기 장인', '꾸미기 10개 놓기', () => G.b.length, 10, { snack: 50 }],
   ['req10', '부탁 해결사', '친구 의뢰 10개 들어주기', () => G.stat.reqs || 0, 10, { know: 60, snack: 40 }],
   ['gift20', '선물 부자', '친구 선물 20번 받기', () => G.stat.gift || 0, 20, { know: 50, snack: 50 }],
   ['win1', '첫 승리', '전투에서 이기기', () => G.wins || 0, 1, { know: 30, power: 10 }],
   ['win30', '전투 베테랑', '전투 30번 이기기', () => G.wins || 0, 30, { know: 150, snack: 80, power: 60 }],
-  ['ch4', '본관 옥상으로', '챕터 4 열기', () => typeof progOf === 'function' && progOf(G, 4) > 0 ? 1 : 0, 1, { know: 100, power: 40 }],
-  ['tower', '도전의 탑', '4-5를 깨고 도전의 탑 열기', () => typeof progOf === 'function' && progOf(G, 5) > 0 ? 1 : 0, 1, { know: 150, snack: 80, power: 60 }],
+  ['ch4', '본관 옥상으로', '양일고 본관 옥상(최종 보스) 열기', () => typeof progOf === 'function' && progOf(G, 12) > 0 ? 1 : 0, 1, { know: 100, power: 40 }],
+  ['tower', '도전의 탑', '최종 보스를 깨고 도전의 탑 열기', () => typeof progOf === 'function' && progOf(G, TOWER) > 0 ? 1 : 0, 1, { know: 150, snack: 80, power: 60 }],
   ['tower10', '탑 10층', '도전의 탑 10층 깨기', () => G.towerBest || 0, 10, { know: 300, snack: 150, power: 100 }],
   ['star30', '별 모으기', '전투 별 30개 모으기', () => typeof totalStars === 'function' ? totalStars(G) : 0, 30, { know: 120, snack: 60, power: 40 }],
   ['pull10', '뽑기 마니아', '친구 뽑기 10번 하기', () => G.stat.pulls || 0, 10, { know: 80, snack: 60 }],
   ['gear5', '문구 부자', '친구 5명에게 장비 끼우기', () => Object.keys(G.gear || {}).length, 5, { know: 100, snack: 60, power: 30 }],
   ['awake1', '첫 각성', '친구 한 명 각성시키기', () => G.stat.awake || 0, 1, { know: 200, snack: 120, power: 60 }],
-  ['evdeco', '행사 개근', '학교 행사 한정 꾸미기 받기', () => Object.keys(G.decoUnlock || {}).length, 1, { know: 120, snack: 80 }],
-  ['ch7', '시장까지 지켰다', '물맑은시장 챕터 열기', () => typeof progOf === 'function' && progOf(G, 7) > 0 ? 1 : 0, 1, { know: 150, snack: 100, power: 50 }],
+  ['evdeco', '행사 개근', '학교 행사 100점 모으기', () => G.evDone || 0, 1, { know: 120, snack: 80 }],
+  ['ch7', '시장까지 탐험', '물맑은시장 탐험 열기', () => typeof progOf === 'function' && progOf(G, 4) > 0 ? 1 : 0, 1, { know: 150, snack: 100, power: 50 }],
   ['dist1', '동네 살리기', '양평 동네 하나 복구하기', () => K.DISTRICTS.filter(d => K.distLv(d.id)).length, 1, { know: 60, coin: 30 }],
   ['distall', '양평 지킴이', '양평 동네 11곳 모두 복구하기', () => K.DISTRICTS.filter(d => K.distLv(d.id)).length, 11, { know: 400, coin: 200, power: 100 }],
   ['att7', '개근상', '7일 연속 출석', () => (G.daily && G.daily.best) || 0, 7, { know: 150, snack: 100, power: 50 }],
@@ -284,15 +283,17 @@ const DIST_LINE = ['여기 오랜만에 와 본다!', '골목에 다시 불이 �
 const dsheet = document.createElement('div'); dsheet.className = 'modal'; dsheet.id = 'dist'; dsheet.hidden = true; document.body.appendChild(dsheet);
 function openDist(id) {
   const d = K.DISTRICTS.find(x => x.id === id); if (!d) return;
-  const lv = K.distLv(id), open = K.campusRestore() >= d.need - 1e-9, cost = lv < K.DIST_MAX ? distCost(d, lv) : null, st = distStock(d), I = RES_INFO[d.res];
+  const lv = K.distLv(id), open = K.distOpen(d), cost = lv < K.DIST_MAX ? distCost(d, lv) : null, st = distStock(d), I = RES_INFO[d.res];
   const stars = Array.from({ length: K.DIST_MAX }, (_, i) => drawIcon(i < lv ? 'star' : 'starOff', 18)).join('');
   let body;
-  if (!open) body = `<div class="req"><div class="rq"><b>아직 갈 수 없어요</b><p>양일고 재건 <b>${Math.round(d.need * 100)}%</b>가 되면 열려요 (지금 ${Math.round(K.campusRestore() * 100)}%). 학교 시설을 복구 · 레벨업해 보세요.</p></div></div>`;
+  const ch = K.distChap(d), chOpen = ch && progOf(G, ch.n) > 0, chProg = ch ? progOf(G, ch.n) : 0;
+  const go = chOpen ? `<button class="claim wide ${open ? 'alt' : ''}" data-dgo>${drawIcon('fight', 16)} ${open ? `탐험 계속하기 (스테이지 ${Math.min(chProg, maxStageOf(ch.n))}/${maxStageOf(ch.n)})` : '탐험하러 가기 (전투)'}</button>` : '';
+  if (!open) body = `<div class="req"><div class="rq"><b>아직 탐험 전이에요</b><p>${chOpen ? `<b>${ch.boss}</b>이(가) 이 동네를 차지하고 있어요. 전투로 1스테이지를 깨면 동네를 복구할 수 있어요.` : '앞 동네를 먼저 탐험해야 갈 수 있어요.'}</p></div></div>` + go;
   else {
     const prod = lv ? `<div class="req${st ? ' done' : ''}"><div class="rq"><b>${drawIcon(d.res, 16)} ${I.name} 생산 · 1시간에 ${distRate(d)}</b><p>모인 것 ${st} (최대 ${DIST_CAP_H}시간치)</p></div><button class="claim" data-dget ${st ? '' : 'disabled'}>모으기</button></div>` : '';
     const up = cost ? `<div class="req"><div class="rq"><b>${lv ? `Lv.${lv + 1}로 키우기` : '동네 복구하기'}</b><p>${lv ? `생산이 늘고 동네가 더 활기차져요` : `무너진 건물이 다시 서고, ${I.name}을(를) 만들어요`}</p><div class="rw">${resText(cost, 13)}</div></div><button class="claim${canPay(cost) ? '' : ' lack'}" data-dup>${lv ? '키우기' : '복구!'}</button></div>` : `<div class="req done"><div class="rq"><b>완전히 복구됐어요!</b><p>이 동네는 다시 예전 모습이 됐어요.</p></div></div>`;
     const lmBtn = d.lm && lv ? `<button class="claim alt wide" data-dlm>${d.name} 둘러보기 (선물 · 교환)</button>` : '';
-    body = prod + up + lmBtn;
+    body = prod + up + lmBtn + go;
   }
   dsheet.innerHTML = `<div class="sheet" role="dialog" aria-label="${d.name}"><div class="sh-top"><b>${d.name}</b><span class="stars">${stars}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <p class="lm-st">${d.desc}${lv ? '' : ' · 지금은 무너져 있어요.'}</p>${body}</div>`;
@@ -303,6 +304,7 @@ dsheet.addEventListener('click', e => {
   const d = K.DISTRICTS.find(x => x.id === dsheet.dataset.id), b = e.target.closest('button'); if (!d || !b || b.disabled) return;
   if (b.dataset.dget != null) { const st = distStock(d); if (!st) return; give({ [d.res]: st }); G.distAt[d.id] = Date.now(); KS.fx('coin'); K.refreshTown(); openDist(d.id); return; }
   if (b.dataset.dlm != null) { dsheet.hidden = true; openLM(d.lm, d.name); return; }
+  if (b.dataset.dgo != null) { const ch = K.distChap(d); try { localStorage.setItem('yangil.kingdom.chap', ch.n); localStorage.setItem('yangil.kingdom.stage', Math.min(progOf(G, ch.n), maxStageOf(ch.n))); localStorage.removeItem('yangil.kingdom.train'); } catch (er) {} K.save(); location.href = 'team.html'; return; }
   if (b.dataset.dup != null) {
     const lv = K.distLv(d.id); if (lv >= K.DIST_MAX) return; const cost = distCost(d, lv);
     if (!canPay(cost)) { lackHint(cost); return; }
@@ -332,8 +334,8 @@ function openTown() {
   const D = K.DISTRICTS, done = D.filter(d => K.distLv(d.id)).length, lvSum = D.reduce((a, d) => a + K.distLv(d.id), 0);
   town.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="양평 재건"><div class="sh-top"><b>양평 재건 ${Math.round(K.restore() * 100)}%</b><small>양일고 ${Math.round(K.campusRestore() * 100)}% · 동네 ${done}/${D.length}곳 · 별 ${lvSum}/${D.length * K.DIST_MAX}</small><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <div class="town-bar"><i style="width:${K.campusRestore() * 50}%"></i><u style="width:${lvSum / (D.length * K.DIST_MAX) * 50}%"></u><span>양일고</span><span>양평 동네</span></div>
-    <div class="town-grid pg" data-pg="town">${D.map(d => { const lv = K.distLv(d.id), open = K.campusRestore() >= d.need - 1e-9, st = K.distStock(d);
-      return `<button class="tw${lv ? ' on' : open ? ' open' : ' lock'}" data-tw="${d.id}">${st ? '<i class="tw-dot">!</i>' : ''}<b>${d.name}</b><span>${lv ? '★'.repeat(lv) + '☆'.repeat(K.DIST_MAX - lv) : open ? '무너짐 · 복구하기' : `양일고 ${Math.round(d.need * 100)}%에 열림`}</span><small>${drawIcon(d.res, 12)} ${RES_INFO[d.res].name}</small></button>`; }).join('')}</div>
+    <div class="town-grid pg" data-pg="town">${D.map(d => { const lv = K.distLv(d.id), open = K.distOpen(d), st = K.distStock(d);
+      return `<button class="tw${lv ? ' on' : open ? ' open' : ' lock'}" data-tw="${d.id}">${st ? '<i class="tw-dot">!</i>' : ''}<b>${d.name}</b><span>${lv ? '★'.repeat(lv) + '☆'.repeat(K.DIST_MAX - lv) : open ? '탐험 완료 · 복구하기' : (K.distChap(d) && progOf(G, K.distChap(d).n) > 0) ? '탐험하러 가기' : '앞 동네 먼저'}</span><small>${drawIcon(d.res, 12)} ${RES_INFO[d.res].name}</small></button>`; }).join('')}</div>
     <div class="sv-row"><button class="claim alt" data-twall>양평 전체 보기</button><button class="claim alt" data-twhome>학교로 돌아가기</button></div></div>`;
   town.hidden = false; paginateIn(town, 'town-');
 }
@@ -938,7 +940,7 @@ K.HOOK.tick.push(dt => { if ((skyT += dt) > 20) { skyT = 0; applySky(); } if ((l
 buildLights(); applySky();
 const setHour = h => { hourOverride = h; applySky(); };
 
-/* ───────── 10. 학교 행사: 달마다 바뀌는 행사 미션 · 포인트 · 한정 꾸미기 ───────── */
+/* ───────── 10. 학교 행사: 달마다 바뀌는 행사 미션 · 포인트 · 뽑기권 ───────── */
 const EVENTS = [
   { months: [1, 2], id: 'winter', name: '겨울방학 눈 축제', deco: 'snowman', color: '#5b8def', desc: '눈 쌓인 캠퍼스에서 친구들과 눈싸움!', fx: 'snow' },
   { months: [3, 4], id: 'spring', name: '새 학기 벚꽃 주간', deco: 'cherry', color: '#ff8fb3', desc: '새 교실, 새 친구, 꽃잎 날리는 은행나무길', fx: 'petal' },
@@ -958,7 +960,7 @@ const EV_M = {
   pulls: { n: 3, text: '친구 뽑기 3번 하기', cur: () => G.stat.pulls || 0 },
   lvup:  { n: 5, text: '친구 5번 강화하기', cur: () => G.stat.lvup || 0 },
 };
-const EV_STEPS = [[20, { know: 80, coin: 40 }], [40, { ticket: 1 }], [60, { know: 150, snack: 100, coin: 80 }], [80, { ticket: 2 }], [100, { deco: 1 }]];
+const EV_STEPS = [[20, { know: 80, coin: 40 }], [40, { ticket: 1 }], [60, { know: 150, snack: 100, coin: 80 }], [80, { ticket: 2 }], [100, { ticket: 3, coin: 150, big: 1 }]];
 G.decoUnlock = G.decoUnlock || {};
 function curEvent() {
   const d = new Date(), m = d.getMonth() + 1, E = EVENTS.find(e => e.months.includes(m)), last = E.months[E.months.length - 1];
@@ -976,17 +978,17 @@ function evState() {
 }
 const evProg = (S, k) => Math.min(EV_M[k].n, EV_M[k].cur() - (S.base[k] || 0));
 const evPts = S => Object.keys(S.got).length * 20;
-const evRwText = (r, E) => r.deco ? `${drawIcon(E.deco, 16)} ${K.DECO[E.deco].name}` : r.ticket ? `${drawIcon('star', 14)} 뽑기권 ${r.ticket}` : `${drawIcon('know', 13)} 자원 묶음`;
+const evRwText = (r, E) => r.big ? `${drawIcon('star', 14)} 뽑기권 3 · 용돈` : r.ticket ? `${drawIcon('star', 14)} 뽑기권 ${r.ticket}` : `${drawIcon('know', 13)} 자원 묶음`;
 function evCount() { const { S } = evState(); return S.ms.filter(k => !S.got[k] && evProg(S, k) >= EV_M[k].n).length + EV_STEPS.filter(([p]) => evPts(S) >= p && !S.rw[p]).length; }
 const ev = document.createElement('div'); ev.className = 'modal'; ev.id = 'ev'; ev.hidden = true; document.body.appendChild(ev);
 function openEV() {
   const { E, S } = evState(), { left } = curEvent(), pts = evPts(S);
   ev.innerHTML = `<div class="sheet nbs ev-sheet" role="dialog" aria-label="${E.name}" style="--ec:${E.color}"><div class="sh-top"><b>${E.name}</b><small>${left ? `${left}일 남음` : '오늘 마지막 날!'}</small><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
-    <div class="ev-hero"><span class="ev-ic">${drawIcon(E.deco, 54)}</span><div><p>${E.desc}</p><small>미션을 하면 행사 포인트를 받아요. <b>100점</b>을 모으면 한정 꾸미기 <b>${K.DECO[E.deco].name}</b>을(를) 받아요!</small></div></div>
+    <div class="ev-hero"><span class="ev-ic">${drawIcon(E.deco, 54)}</span><div><p>${E.desc}</p><small>미션을 하면 행사 포인트를 받아요. <b>100점</b>을 모으면 <b>뽑기권 3장</b>과 용돈을 받아요!</small></div></div>
     <div class="ev-bar"><i style="width:${pts}%"></i>${EV_STEPS.map(([p, r]) => `<button class="ev-step${pts >= p ? ' on' : ''}${S.rw[p] ? ' got' : ''}" style="left:${p}%" data-evrw="${p}" ${pts >= p && !S.rw[p] ? '' : 'disabled'}><b>${p}</b><span>${evRwText(r, E)}</span></button>`).join('')}</div>
     <h3 class="ga-h">행사 포인트 <b>${pts}</b> / 100</h3>
     <div class="pg" data-pg="ev">${S.ms.map(k => { const p = evProg(S, k), ok = p >= EV_M[k].n; return `<div class="req${ok && !S.got[k] ? ' done' : ''}"><div class="rq"><b>${EV_M[k].text}</b>${bar(p, EV_M[k].n)}<div class="rw">행사 포인트 +20</div></div><button class="claim" data-evm="${k}" ${ok && !S.got[k] ? '' : 'disabled'}>${S.got[k] ? '받음' : '받기'}</button></div>`; }).join('')}</div>
-    ${G.decoUnlock[E.deco] ? `<p class="sv">${K.DECO[E.deco].name}은(는) 아래 꾸미기 줄 끝에 있어요.</p>` : ''}</div>`;
+    </div>`;
   ev.hidden = false; paginateIn(ev, 'ev-');
 }
 ev.addEventListener('click', e => {
@@ -994,7 +996,7 @@ ev.addEventListener('click', e => {
   const { E, S } = evState(), b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.evm) { const k = b.dataset.evm; if (S.got[k] || evProg(S, k) < EV_M[k].n) return; S.got[k] = 1; KS.fx('coin'); K.save(); openEV(); return; }
   if (b.dataset.evrw) { const p = +b.dataset.evrw, r = (EV_STEPS.find(x => x[0] === p) || [])[1]; if (!r || S.rw[p] || evPts(S) < p) return; S.rw[p] = 1;
-    if (r.deco) { G.decoUnlock[E.deco] = 1; K.syncEventCards(); K.toast(`한정 꾸미기 · ${K.DECO[E.deco].name}을(를) 받았어요!`); KS.fx('fanfare'); }
+    if (r.big) { G.ticket = (G.ticket || 0) + r.ticket; give({ coin: r.coin }); G.evDone = 1; K.toast(`행사 완주! 뽑기권 ${r.ticket}장과 용돈을 받았어요`); KS.fx('fanfare'); }
     else if (r.ticket) { G.ticket = (G.ticket || 0) + r.ticket; K.toast(`뽑기권 ${r.ticket}장!`); KS.fx('fanfare'); }
     else { give(r); KS.fx('coin'); }
     K.save(); openEV(); }
@@ -1017,5 +1019,6 @@ let evT = 0; K.HOOK.tick.push(dt => { if ((evT += dt) > 2) { evT = 0; syncEV(); 
   document.body.appendChild(dock);
 }
 
+if (G.decoRefund) { setTimeout(() => K.toast(`꾸미기가 없어져서 쓴 체력 ${G.decoRefund}을 돌려받았어요`), 2500); delete G.decoRefund; }
 K.save();
 Object.assign(K, { openTown, openDist, openADV, openEV, evState, setHour, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });
