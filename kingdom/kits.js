@@ -310,7 +310,7 @@ const gearOf = (g, id) => STATIONERY[((g && g.gear) || {})[id]] || null;
 function boostOf(g, id) { const a = awakeOf(g, id) ? 1.1 : 1, q = gearOf(g, id) || {}; return { hp: a * (1 + (q.hp || 0)), atk: a * (1 + (q.atk || 0)), skill: awakeOf(g, id) ? 1.3 : 1, charge: 1 + (q.charge || 0) }; }
 function powerOf(g, id) { const r = ROLES[kitOf(id).role], m = lvMult(lvOf(g, id)), b = boostOf(g, id); return Math.round((r.hp / 4 * b.hp + r.atk * 4 * b.atk) * m * (b.skill > 1 ? 1.05 : 1) * b.charge); }
 // 챕터 = 양평 동네: 학교 앞에서 출발해 양평을 탐험한다. 동네마다 스테이지 5개, 3을 깨면 다음 동네가 열린다.
-// ak = 전투 무대 종류(bosses.js): 1 은행나무 · 2 전광판 · 3 유령 · 4 본관(최종) · 6 기차 · 7 시장 · 8 택배 상자
+// ak = 전투 무대 종류(bosses.js): 1 은행나무 · 2 전광판 · 3 유령 · 4 본관(최종) · 6 기차 · 7 시장 · 8 택배 상자 · 9 축구공
 const CHAPTERS = [
   { n: 1,  dist: 'gate',      place: '학교 앞 골목',   at: [33, 42],    boss: '은행왕',        ak: 1, desc: '가로수 은행나무를 차지한 은행왕 · 은행 폭탄을 조심!' },
   { n: 2,  dist: 'station',   place: '양평역 앞',      at: [-9, 60],    boss: '폭주 기관차',   ak: 6, desc: '기차 돌진(가로 줄) · 경적(팀 공격 -30%)' },
@@ -318,7 +318,7 @@ const CHAPTERS = [
   { n: 4,  dist: 'market',    place: '물맑은시장',     at: [30, 112],   boss: '떡볶이 대왕',   ak: 7, desc: '떡 비(작은 원 여러 개) · 매운맛(친구 기절)' },
   { n: 5,  dist: 'hall',      place: '군청 광장',      at: [-65, 127],  boss: '광장 전광판',   ak: 2, desc: '레이저 줄 공격 · 눈부신 화면(평타 빗나감)' },
   { n: 6,  dist: 'middle',    place: '중학교 언덕',    at: [3, -110],   boss: '야자의 유령',   ak: 3, desc: '사라지기 · 가위눌림' },
-  { n: 7,  dist: 'west',      place: '서쪽 초등학교 길', at: [-112, 98], boss: '거대 은행왕',   ak: 1, desc: '더 커진 은행왕 · 은행 폭탄 주의' },
+  { n: 7,  dist: 'west',      place: '서쪽 초등학교 길', at: [-112, 98], boss: '운동장 축구공 대장', ak: 9, desc: '강슛(세로 줄 · 튕기는 공) · 옐로카드(친구 멈춤)' },
   { n: 8,  dist: 'gongheung', place: '공흥리',         at: [161, 51],   boss: '탈선 화물차',   ak: 6, desc: '기차 돌진 · 경적' },
   { n: 9,  dist: 'high',      place: '양평고 동네',    at: [154, 162],  boss: '고장 난 전광판', ak: 2, desc: '레이저 줄 · 눈부신 화면' },
   { n: 10, dist: 'east',      place: '동쪽 병원길',    at: [210, -55],  boss: '병원길 유령',   ak: 3, desc: '사라지기 · 가위눌림' },
