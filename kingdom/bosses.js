@@ -501,8 +501,70 @@ function soccer(X) {
   };
 }
 
+/* ───────── 10. 공흥리 · 트랙터 대장 ───────── */
+function tractor(X) {
+  const { scene, tex, cast } = X;
+  lights(X, { sky: [['#7ab8e8', 0], ['#cfe8f5', .6], ['#fff2cf', 1]], fog: ['#dfeedd', 22, 50], hemi: ['#fffbe8', '#6a8a3a', 1.1], sun: ['#fff2d0', 1.9, [8, 12, 5]], fill: ['#d0f0c0', .45] });
+  // 논: 초록 모 · 물 비친 칸 · 흙 둑
+  floorOf(X, (g) => { g.fillStyle = '#8a6a40'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = i * 128 + 8, y = j * 128 + 8; g.fillStyle = (i + j) % 3 ? '#7fbf5a' : '#9ac9c8'; g.fillRect(x, y, 112, 112); g.fillStyle = (i + j) % 3 ? '#5f9f3e' : '#b8e0e0'; for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) g.fillRect(x + 6 + c * 16, y + 6 + r * 16, 5, 7); } }, [4, 2]);
+  // 뒤쪽 새 아파트
+  const aptT = tex(128, 256, (c, w, h) => { c.fillStyle = '#f2efe8'; c.fillRect(0, 0, w, h); for (let a = 0; a < 4; a++) for (let b = 0; b < 12; b++) { c.fillStyle = Math.random() < .3 ? '#ffe9a8' : '#8fb0cf'; c.fillRect(10 + a * 29, 10 + b * 20, 20, 12); } c.fillStyle = '#5b8def'; c.fillRect(0, 0, w, 6); });
+  [-14, -5, 4, 13].forEach((x, i) => { const h = 12 + (i % 2) * 3; const m = new THREE.Mesh(new THREE.BoxGeometry(6, h, 3.5), new THREE.MeshStandardMaterial({ map: aptT })); m.position.set(x, h / 2, -17 - (i % 2) * 2); scene.add(m); });
+  // 논두렁 울타리 · 허수아비 · 곤포 사일리지(하얀 볏짚 덩어리)
+  const fenceM = new THREE.MeshStandardMaterial({ color: '#a5774b' });
+  for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(.14, 1, .14), fenceM); p.position.set(-13 + i * 2, .5, -7); scene.add(p); }
+  [.35, .75].forEach(y => { const r = new THREE.Mesh(new THREE.BoxGeometry(27, .1, .08), fenceM); r.position.set(0, y, -7); scene.add(r); });
+  const scare = new THREE.Group(); scare.position.set(-10, 0, -5);
+  const stk = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 2.6, 6), fenceM); stk.position.y = 1.3; scare.add(stk);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2, 6), fenceM); arm.rotation.z = Math.PI / 2; arm.position.y = 2; scare.add(arm);
+  const shirt = new THREE.Mesh(new THREE.BoxGeometry(.9, .8, .3), new THREE.MeshStandardMaterial({ color: '#5b8def' })); shirt.position.y = 1.8; scare.add(shirt);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.32, 12, 10), new THREE.MeshStandardMaterial({ color: '#f4e2b8' })); head.position.y = 2.5; scare.add(head);
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(.55, .35, 16), new THREE.MeshStandardMaterial({ color: '#e9c46a' })); hat.position.y = 2.8; scare.add(hat);
+  scene.add(scare);
+  const wrapM = new THREE.MeshStandardMaterial({ color: '#f7f7f2', roughness: .35 });
+  [[9, -5], [10.8, -5.4], [12.6, -4.8], [-7.5, -8.5]].forEach(([x, z]) => { const b = cast(new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, 1.3, 20), wrapM)); b.rotation.z = Math.PI / 2; b.position.set(x, .75, z); scene.add(b); });
+  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fffaf0'; g.font = '64px Jua, sans-serif'; g.textAlign = 'center'; g.fillText(X.place || '공흥리', w / 2, 88); });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: signT })); sign.position.set(5, 1.6, -6.9); scene.add(sign);
+
+  // 보스: 빨간 트랙터 (앞 그릴이 얼굴, 앞 삽이 주먹)
+  const boss = new THREE.Group(); boss.position.set(...BOSS_AT); boss.scale.setScalar(1.2); scene.add(boss);
+  const redM = new THREE.MeshStandardMaterial({ color: '#d93a2b', roughness: .45, metalness: .2 }), tireM = new THREE.MeshStandardMaterial({ color: '#23262e', roughness: .9 }), hubM = new THREE.MeshStandardMaterial({ color: '#ffd23f', roughness: .4 }), steelM = new THREE.MeshStandardMaterial({ color: '#8a929c', metalness: .6, roughness: .35 });
+  const body = new THREE.Group(); boss.add(body);
+  const chassis = cast(new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 3.4), redM)); chassis.position.set(0, 1.5, -.2); body.add(chassis);
+  const hood = cast(new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 1.6), redM)); hood.position.set(0, 1.55, 1.6); body.add(hood);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2, 1.6, 1.7), new THREE.MeshStandardMaterial({ color: '#bfe3f5', transparent: true, opacity: .45, roughness: .1 })); cab.position.set(0, 2.9, -.8); body.add(cab);
+  const roof = cast(new THREE.Mesh(new THREE.BoxGeometry(2.3, .15, 2), redM)); roof.position.set(0, 3.75, -.8); body.add(roof);
+  [[-.95, .05], [.95, .05], [-.95, -1.65], [.95, -1.65]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(.1, 1.6, .1), redM); p.position.set(x, 2.9, z - .0); body.add(p); });
+  const wheels = [];
+  [[-1.35, -1, 1.05, .6], [1.35, -1, 1.05, .6], [-1.1, 1.6, .6, .45], [1.1, 1.6, .6, .45]].forEach(([x, z, r, w]) => { const wg = new THREE.Group(); wg.position.set(x, r, z); const t = cast(new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 24), tireM)); t.rotation.z = Math.PI / 2; wg.add(t); const h = new THREE.Mesh(new THREE.CylinderGeometry(r * .5, r * .5, w + .04, 16), hubM); h.rotation.z = Math.PI / 2; wg.add(h); for (let k = 0; k < 8; k++) { const lug = new THREE.Mesh(new THREE.BoxGeometry(w + .06, .14, .22), tireM); const a = k / 8 * Math.PI * 2; lug.position.set(0, Math.cos(a) * r, Math.sin(a) * r); lug.rotation.x = -a; wg.add(lug); } body.add(wg); wheels.push(wg); });
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, 1.4, 8), steelM); pipe.position.set(.6, 2.6, 1.5); body.add(pipe);
+  // 얼굴: 헤드라이트 눈 · 그릴 입
+  const eyeM = glowBasic('#fff6c0', 2.8), inkM = new THREE.MeshBasicMaterial({ color: '#231c17' });
+  [-.5, .5].forEach(x => { const e = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .1, 16), eyeM); e.rotation.x = Math.PI / 2; e.position.set(x, 1.85, 2.42); body.add(e); const br = new THREE.Mesh(new THREE.BoxGeometry(.5, .1, .08), inkM); br.position.set(x, 2.2, 2.42); br.rotation.z = x > 0 ? .4 : -.4; body.add(br); });
+  const grill = new THREE.Mesh(new THREE.BoxGeometry(1.1, .45, .06), steelM); grill.position.set(0, 1.25, 2.42); body.add(grill);
+  for (let k = 0; k < 5; k++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(.06, .4, .08), inkM); bar.position.set(-.4 + k * .2, 1.25, 2.45); body.add(bar); }
+  // 팔: 앞 삽(로더)
+  const arms = [];
+  [-1, 1].forEach(sd => makeArm(X, boss, arms, sd, [1.5, 2.0, 1.2], steelM, hubM, new THREE.BoxGeometry(.22, 2.4, .22), new THREE.BoxGeometry(.9, .55, .7)));
+  const smokeT = tex(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(90,90,90,.8)'); gr.addColorStop(1, 'rgba(90,90,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
+  const smoke = floatPoints(X, 14, '#ffffff', 1.1, [.6, 1.6, .6], smokeT); smoke.position.set(BOSS_AT[0] + .6, 3.6, BOSS_AT[2] + 1.5);
+  const aura = addAura(boss, '#ff6a3a');
+  const COL = ['#d93a2b', '#e85a1b', '#a81a2a'];
+  return {
+    name: () => '트랙터 대장', boss, arms, hitColor: '#ffd0a0',
+    onLayer(l) { redM.color.set(COL[l]); redM.emissive.set(l === 2 ? '#401008' : '#000000'); return l === 2 ? '마지막 한 겹! 엔진이 부릉부릉 과열됐다' : '한 겹 격파!'; },
+    idle(now, B) {
+      const rev = B.layer === 2 ? 2 : 1;
+      if (!B.dead) { body.position.y = Math.abs(Math.sin(now * 14 * rev)) * .05; boss.rotation.y = Math.sin(now * .7) * .07; wheels.forEach(w => { w.rotation.x = now * 1.5 * rev; }); }
+      smoke.position.y = 3.6 + (now * 1.4 * rev) % 1.2; smoke.material.opacity = .8 - ((now * 1.4 * rev) % 1.2) * .55;
+      redM.emissive.set(B.flashT > 0 ? '#602010' : B.layer === 2 ? '#401008' : '#000000');
+      aura.material.opacity = .22 + Math.sin(now * 3) * .06 + B.layer * .06;
+    },
+  };
+}
+
 export function buildArena(ch, X) {
-  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel, soccer][ch] || ginkgo)(X);
+  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel, soccer, tractor][ch] || ginkgo)(X);
   if (ch === 4) { X.sky = X.scene.background; X.boltSky = grad(X, [['#3a4a6a', 0], ['#8a9ac0', .6], ['#4a5a7a', 1]]); }
   return a;
 }
