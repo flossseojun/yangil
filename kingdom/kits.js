@@ -235,7 +235,7 @@ function skillDesc(id) {
 
 /* ───────── 키우기: 친구 레벨 · 친밀도 · 건물 보너스 · 스테이지 ───────── */
 const CAMPUS_KEY = 'yangil.kingdom.v1';
-const loadCampus = () => { try { const g = JSON.parse(localStorage.getItem(CAMPUS_KEY)); if (g && g.res) { if (g.res.coin == null) g.res.coin = 60; return g; } } catch (e) {} return null; };   // 용돈이 없던 저장은 60을 준다
+const loadCampus = () => { try { const g = JSON.parse(localStorage.getItem(CAMPUS_KEY)); if (g && g.res) { if (g.res.coin == null) g.res.coin = 60; if (typeof ypMigrate === 'function') ypMigrate(g); return g; } } catch (e) {} return null; };   // 용돈이 없던 저장은 60을 준다
 const saveCampus = g => { try { localStorage.setItem(CAMPUS_KEY, JSON.stringify(g)); } catch (e) {} };
 const MAX_LV = 10;
 const lvOf = (g, id) => Math.max(1, ((g && g.lv) || {})[id] || 1);
@@ -285,12 +285,12 @@ function grantTreasure(g) { const left = TREASURE_ORDER.filter(t => !((g.treasur
 // 요일 훈련: 요일마다 다른 자원 (일요일은 골라서)
 const todayNum = () => { const t = Date.now(); return Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5); };
 const TRAIN_DAYS = { 1: 'know', 2: 'snack', 3: 'power', 4: 'coin', 5: 'gear', 6: 'xp' };
-const TRAIN_KINDS = { know: { name: '지식', ch: 1 }, snack: { name: '간식', ch: 7 }, power: { name: '체력', ch: 2 }, coin: { name: '용돈', ch: 6 }, gear: { name: '장비', ch: 3 }, xp: { name: '경험치', ch: 1 } };
+const TRAIN_KINDS = { know: { name: '지식', ch: 1 }, snack: { name: '간식', ch: 4 }, power: { name: '체력', ch: 5 }, coin: { name: '용돈', ch: 2 }, gear: { name: '장비', ch: 3 }, xp: { name: '경험치', ch: 1 } };
 const TRAIN_MAX = 3, SWEEP_MAX = 10;
 function trainStage(g) { let best = 1; CHAPTERS.forEach(c => { if (c.tower) return; const p = progOf(g, c.n); if (p > 1) best = Math.max(best, effStage(c.n, p - 1)); }); return Math.max(1, best - 2); }
 function trainActive(g) { try { const t = JSON.parse(localStorage.getItem('yangil.kingdom.train')); const tr = (g && g.train) || {}; if (t && t.day === todayNum() && TRAIN_KINDS[t.kind] && !(tr.day === t.day && tr.n >= TRAIN_MAX)) return t; } catch (e) {} return null; }
 // 스테이지: 갈수록 은행왕이 강해진다
-const MAX_STAGE = 10;
+const MAX_STAGE = 5;
 const stageMul = st => ({ hp: 1 + (st - 1) * .4, dmg: 1 + (st - 1) * .18, reward: 1 + (st - 1) * .35, rec: Math.round((4200 + (st - 1) * 900) / 10) * 10 });
 // 문구 장비 (친구마다 1칸) · 각성 (Lv.10에서 한 번)
 const STATIONERY = {
@@ -309,30 +309,47 @@ const awakeOf = (g, id) => !!((g && g.awake) || {})[id];
 const gearOf = (g, id) => STATIONERY[((g && g.gear) || {})[id]] || null;
 function boostOf(g, id) { const a = awakeOf(g, id) ? 1.1 : 1, q = gearOf(g, id) || {}; return { hp: a * (1 + (q.hp || 0)), atk: a * (1 + (q.atk || 0)), skill: awakeOf(g, id) ? 1.3 : 1, charge: 1 + (q.charge || 0) }; }
 function powerOf(g, id) { const r = ROLES[kitOf(id).role], m = lvMult(lvOf(g, id)), b = boostOf(g, id); return Math.round((r.hp / 4 * b.hp + r.atk * 4 * b.atk) * m * (b.skill > 1 ? 1.05 : 1) * b.charge); }
-// 챕터: 각 챕터 1-5를 깨면 다음 챕터가 열린다
+// 챕터 = 양평 동네: 학교 앞에서 출발해 양평을 탐험한다. 동네마다 스테이지 5개, 3을 깨면 다음 동네가 열린다.
+// ak = 전투 무대 종류(bosses.js): 1 은행나무 · 2 전광판 · 3 유령 · 4 본관(최종) · 6 기차 · 7 시장 · 8 택배 상자 · 9 축구공
 const CHAPTERS = [
-  { n: 1, place: '은행나무길', boss: '은행왕', desc: '은행 폭탄을 조심!' },
-  { n: 2, place: '다목적관', boss: 'LED 스크린', desc: '레이저 줄 공격 · 눈부신 화면(평타 빗나감)' },
-  { n: 3, place: '밤의 교실', boss: '야자의 유령', desc: '사라지기(받는 피해 절반) · 가위눌림(친구 잠듦)' },
-  { n: 4, place: '본관 옥상', boss: '본관', desc: '마지막 한 겹에서 누군가 나타난다…' },
-  { n: 5, place: '도전의 탑', boss: '역대 보스', desc: '층마다 보스가 바뀌고 점점 강해져요. 끝이 없어요!', tower: true, after: 4 },
-  { n: 6, place: '양평역', boss: '폭주 기관차', desc: '기차 돌진(가로 줄) · 경적(팀 공격 -30%)', after: 4, tier: 5 },
-  { n: 7, place: '물맑은시장', boss: '떡볶이 대왕', desc: '떡 비(작은 원 여러 개) · 매운맛(친구 기절)', after: 6, tier: 6 },
+  { n: 1,  dist: 'gate',      place: '학교 앞 골목',   at: [33, 42],    boss: '은행왕',        ak: 1, desc: '가로수 은행나무를 차지한 은행왕 · 은행 폭탄을 조심!' },
+  { n: 2,  dist: 'station',   place: '양평역 앞',      at: [-9, 60],    boss: '폭주 기관차',   ak: 6, desc: '기차 돌진(가로 줄) · 경적(팀 공격 -30%)' },
+  { n: 3,  dist: 'yanggeun',  place: '양근리 주택가',  at: [81, 48],    boss: '택배 상자 대장', ak: 8, desc: '상자 폭탄(원 3개) · 테이프 칭칭(친구 묶임)' },
+  { n: 4,  dist: 'market',    place: '물맑은시장',     at: [30, 112],   boss: '떡볶이 대왕',   ak: 7, desc: '떡 비(작은 원 여러 개) · 매운맛(친구 기절)' },
+  { n: 5,  dist: 'hall',      place: '군청 광장',      at: [-65, 127],  boss: '광장 전광판',   ak: 2, desc: '레이저 줄 공격 · 눈부신 화면(평타 빗나감)' },
+  { n: 6,  dist: 'middle',    place: '중학교 언덕',    at: [3, -110],   boss: '야자의 유령',   ak: 3, desc: '사라지기 · 가위눌림' },
+  { n: 7,  dist: 'west',      place: '서쪽 초등학교 길', at: [-112, 98], boss: '운동장 축구공 대장', ak: 9, desc: '강슛(세로 줄 · 튕기는 공) · 옐로카드(친구 멈춤)' },
+  { n: 8,  dist: 'gongheung', place: '공흥리',         at: [161, 51],   boss: '탈선 화물차',   ak: 6, desc: '기차 돌진 · 경적' },
+  { n: 9,  dist: 'high',      place: '양평고 동네',    at: [154, 162],  boss: '고장 난 전광판', ak: 2, desc: '레이저 줄 · 눈부신 화면' },
+  { n: 10, dist: 'east',      place: '동쪽 병원길',    at: [210, -55],  boss: '병원길 유령',   ak: 3, desc: '사라지기 · 가위눌림' },
+  { n: 11, dist: 'river',     place: '남한강 철교',    at: [-175, 150], boss: '철교 위 기관차', ak: 6, desc: '기차 돌진 · 경적' },
+  { n: 12, place: '양일고 본관 옥상', at: [12, 12], boss: '본관', ak: 4, final: true, desc: '마지막 한 겹에서 누군가 나타난다…' },
+  { n: 13, place: '도전의 탑', at: [12, 12], boss: '역대 보스', ak: 1, tower: true, after: 12, desc: '층마다 보스가 바뀌고 점점 강해져요. 끝이 없어요!' },
 ];
-const CH_SHOW = [1, 2, 3, 4, 6, 7, 5];   // 팀 편성 화면에 보이는 순서 (탑은 맨 끝)
+const CH_SHOW = CHAPTERS.map(c => c.n);
+const akOf = ch => (CHAPTERS[ch - 1] || CHAPTERS[0]).ak;
+// 예전 저장(학교 챕터 1~7)을 양평 탐험으로 옮긴다: 열려 있던 챕터 수만큼 동네를 열어 준다
+function ypMigrate(g) {
+  if (!g || g.ypv) return g;
+  const oc = g.chs || {}, n = Math.min(11, 1 + [2, 3, 4, 6, 7].filter(k => (oc[k] || 0) > 0).length);
+  g.chs = {}; g.stage = Math.min(6, Math.max(1, g.stage || 1));
+  for (let c = 2; c <= n; c++) { g.chs[c] = c < n ? 4 : 1; } if (n > 1) g.stage = Math.max(g.stage, 4);
+  const st = g.star || {}; g.star = {}; Object.keys(st).forEach(k => { const [c, x] = k.split('-').map(Number); if (c === 1 && x <= 5) g.star[k] = st[k]; });
+  g.ypv = 1; return g;
+}
 const prevOf = ch => (CHAPTERS[ch - 1] && CHAPTERS[ch - 1].after) || ch - 1;
-const CHAP_UNLOCK = 5;
+const CHAP_UNLOCK = 3;
 const progOf = (g, ch) => ch === 1 ? Math.max(1, (g && g.stage) || 1) : Math.max(((g && g.chs) || {})[ch] || 0, progOf(g, prevOf(ch)) > CHAP_UNLOCK ? 1 : 0);   // 이미 앞 챕터 1-5를 깬 저장도 열린다
 function setProg(g, ch, v) { if (ch === 1) g.stage = v; else { g.chs = g.chs || {}; g.chs[ch] = v; } }
-const effStage = (ch, st) => st + (((CHAPTERS[ch - 1] && CHAPTERS[ch - 1].tier) || ch) - 1) * 4;          // 2-1은 1-5와 비슷한 세기
+const effStage = (ch, st) => st + (Math.min(ch, 12) - 1) * 2.5;          // 다음 동네 1스테이지는 앞 동네 3~4스테이지쯤 세기
 // 챕터 2~4는 특수 공격이 있는 대신 수치는 완만하게 오른다
-const chapMul = (ch, st) => { if (ch === 1) return stageMul(st); const e = effStage(ch, st); return { hp: 1 + (e - 1) * .26, dmg: 1 + (e - 1) * .11, reward: 1 + (e - 1) * .35, rec: Math.round((4200 + (e - 1) * 650) / 10) * 10 }; };
+const chapMul = (ch, st) => { if (ch === 1 && st <= 5) return stageMul(st); const e = effStage(ch, st); return { hp: 1 + (e - 1) * .26, dmg: 1 + (e - 1) * .11, reward: 1 + (e - 1) * .35, rec: Math.round((4200 + (e - 1) * 650) / 10) * 10 }; };
 // 도전의 탑(챕터 5): 4-5를 깨면 열리는 끝없는 층. 층마다 보스가 1→2→3→4 차례로 바뀐다
-const TOWER = 5;
+const TOWER = 13;
 const maxStageOf = ch => ch === TOWER ? 9999 : MAX_STAGE;
-const TOWER_BOSSES = [1, 2, 3, 4, 6, 7];
+const TOWER_BOSSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];   // 최종 보스(본관)는 탑에 안 나온다
 const bossChOf = (ch, st) => ch === TOWER ? TOWER_BOSSES[(st - 1) % TOWER_BOSSES.length] : ch;
-const stageMulOf = (ch, st) => ch === TOWER ? chapMul(4, 4 + st) : chapMul(ch, st);
+const stageMulOf = (ch, st) => ch === TOWER ? chapMul(12, 2 + st) : chapMul(ch, st);
 const stageName = (ch, st) => ch === TOWER ? `탑 ${st}층` : ch + '-' + st;
 // 별: 스테이지마다 가장 좋았던 별 수를 저장한다 (g.star['1-3'] = 2)
 const starsOf = (g, ch, st) => ((g && g.star) || {})[ch + '-' + st] || 0;

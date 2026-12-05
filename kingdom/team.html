@@ -217,6 +217,14 @@
     .pf { height: 94vh; grid-template-columns: 150px minmax(0, 1fr) !important; padding: 10px !important; } .pf h2 { font-size: 22px; } .pf .art { max-width: none !important; }
     .pager { height: 30px; } .pager button { height: 26px; }
   }
+  /* ── 양평 탐험 지도 ── */
+  #v-stage { flex-direction: row; gap: 10px; }
+  .chapcol { flex: 1 1 58% !important; min-width: 0; }
+  #chaps { display: block !important; height: 100% !important; padding: 0 !important; margin: 0; border: 2.5px solid var(--ink); border-radius: 14px; overflow: hidden; box-shadow: 0 3px 0 var(--ink); background: #cfe8b8; }
+  #chaps svg { display: block; width: 100%; height: 100%; }
+  .smap { flex: 1 1 42% !important; min-width: 0; }
+  .yp { cursor: pointer; } .yp.lock { cursor: default; } .yp.cur circle.c { animation: ndp 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  @media (prefers-reduced-motion: reduce) { .yp.cur circle.c { animation: none; } }
 </style>
 </head>
 <body>
@@ -244,17 +252,17 @@
 </div>
 <div class="foot bottom"><span class="pow" id="pow"></span><button class="btn sub" id="auto">자동 편성</button><button class="btn go" id="go">전투 시작</button></div>
 <div class="modal" id="pf" hidden></div>
-<script src="../avatar.js?v=1795235617"></script>
-<script src="../avatar2.js?v=1795235617"></script>
-<script src="../avatar3.js?v=1795235617"></script>
-<script src="../scene.js?v=1795235617"></script>
-<script src="../fullbody.js?v=1795235617"></script>
-<script src="roster.js?v=1795235617"></script>
-<script src="kits.js?v=1795235617"></script>
-<script src="ui.js?v=1795235617"></script>
-<script src="audio.js?v=1795235617"></script>
-<script src="profiles.js?v=1795235617"></script>
-<script src="team.js?v=1795235617"></script>
+<script src="../avatar.js?v=1796364436"></script>
+<script src="../avatar2.js?v=1796364436"></script>
+<script src="../avatar3.js?v=1796364436"></script>
+<script src="../scene.js?v=1796364436"></script>
+<script src="../fullbody.js?v=1796364436"></script>
+<script src="roster.js?v=1796364436"></script>
+<script src="kits.js?v=1796364436"></script>
+<script src="ui.js?v=1796364436"></script>
+<script src="audio.js?v=1796364436"></script>
+<script src="profiles.js?v=1796364436"></script>
+<script src="team.js?v=1796364436"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import { shootAll, openViewer, closeViewer } from './chibishot.js';

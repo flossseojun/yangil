@@ -38,6 +38,7 @@ const TUT = [
   { text: '무너진 <b>본관</b>을 눌러서 복구해 보자!', fac: 'main', done: () => K.lvOfFac('main') >= 1 },
   { text: '본관 위에 <b>말풍선</b>이 뜨면 눌러서 지식을 모아요.<br><small>20초쯤 기다리면 떠요</small>', bubble: 'main', start: () => { TUT[1].c0 = colSum(); }, done: () => colSum() > (TUT[1].c0 || 0) },
   { text: '<b>매점</b>도 복구하면 간식이 나와요.', fac: 'store', done: () => K.lvOfFac('store') >= 1 },
+  { text: '위의 <b>양평 재건</b>을 누르면 양평 동네 지도가 나와요. 학교 앞 골목부터 다시 세워 보자!', el: 'lv', done: () => flags.town },
   { text: '친구들 부탁을 들어주면 보상을 받아요.<br><b>의뢰</b> 버튼을 눌러 보자!', el: 'b-req', done: () => flags.req },
   { text: '<b>수첩</b>에는 출석 · 오늘의 미션 · 친구 도감 · 업적이 있어요.', el: 'b-note', done: () => flags.note },
   { text: '<b>친구들</b>에서 친구를 강화하고 문구 장비를 끼워요.', el: 'b-friends', done: () => flags.fr },
@@ -57,7 +58,7 @@ function stepTut() {
   if (G.tut == null) G.tut = 0;
   if (G.tut >= TUT.length) return;
   const s = TUT[G.tut];
-  if (storyOpen() || !$('reqs').hidden || !$('nb').hidden || [...document.querySelectorAll('#fr, #ga, #ev, #adv, #dist, #set, .modal.join')].some(m => !m.hidden)) { tutEl.hidden = arrow.hidden = true; if (s.done()) nextTut(); return; }
+  if (storyOpen() || !$('reqs').hidden || !$('nb').hidden || [...document.querySelectorAll('#fr, #ga, #ev, #adv, #dist, #set, #town, .modal.join')].some(m => !m.hidden)) { tutEl.hidden = arrow.hidden = true; if (s.done()) nextTut(); return; }
   if (tutStarted !== G.tut) { tutStarted = G.tut; s.start && s.start(); tutEl.querySelector('p').innerHTML = `<b class="n">${G.tut + 1}/${TUT.length}</b> ${s.text}`; }
   tutEl.hidden = false;
   if (s.done()) { nextTut(); return; }
@@ -66,7 +67,7 @@ function stepTut() {
   let v = null;
   if (s.fac) v = facTop(s.fac); else if (s.bubble) v = K.bubbles.has(s.bubble) ? K.bubbles.get(s.bubble).position.clone().add(new THREE.Vector3(0, .9, 0)) : null;
   if (v) { const [x, y] = K.toScreen(v); pointAt(x, y, 'down'); return; }
-  if (s.el) { const r = $(s.el).getBoundingClientRect(); if (r.width) { pointAt(r.left - 6, r.top + r.height / 2, 'right'); return; } }
+  if (s.el) { const el = $(s.el), r = el.getBoundingClientRect(); if (r.width) { if (s.el === 'lv') pointAt(r.left + r.width / 2, r.bottom + 50, 'up'); else if (el.closest('.dock')) pointAt(r.left + r.width / 2, r.top - 4, 'down'); else pointAt(r.left - 6, r.top + r.height / 2, 'right'); return; } }
   arrow.hidden = true;
 }
 function nextTut() {
@@ -83,7 +84,6 @@ const MISSIONS = {
   talk:  { n: 5, text: n => `친구와 ${n}번 이야기하기`, cur: () => G.stat.talk || 0 },
   gift:  { n: 1, text: () => '친구 선물(!) 받기', cur: () => G.stat.gift || 0 },
   up:    { n: 1, text: () => '시설 1번 복구 · 레벨업', cur: () => G.stat.up || 0 },
-  deco:  { n: 1, text: () => '꾸미기 1개 놓기', cur: () => G.stat.deco || 0 },
   reqs:  { n: 1, text: () => '친구 의뢰 1개 들어주기', cur: () => G.stat.reqs || 0 },
   win:   { n: 1, text: () => '전투 1번 이기기', cur: () => G.wins || 0 },
   lvup:  { n: 1, text: () => '친구 1번 강화하기', cur: () => G.stat.lvup || 0 },
@@ -102,6 +102,7 @@ function daily() {
   }
   return D;
 }
+if (G.daily && G.daily.ms) G.daily.ms = G.daily.ms.filter(m => MISSIONS[m.k]);   // 없어진 미션(꾸미기)은 뺀다
 const msProg = m => Math.min(m.n, MISSIONS[m.k].cur() - m.base);
 function claimAtt() {
   const D = daily(); if (D.att) return;
@@ -122,20 +123,19 @@ const ACH = [
   ['f10', '친구 10명', '캠퍼스 친구 10명 모으기', () => G.friends.length, 10, { know: 40, snack: 30 }],
   ['f30', '친구 30명', '캠퍼스 친구 30명 모으기', () => G.friends.length, 30, { know: 120, snack: 80, power: 30 }],
   ['fall', '모두 모였다', `친구 ${ROSTER.length}명 모두 모으기`, () => G.friends.length, ROSTER.length, { know: 300, snack: 200, power: 100 }],
-  ['deco10', '꾸미기 장인', '꾸미기 10개 놓기', () => G.b.length, 10, { snack: 50 }],
   ['req10', '부탁 해결사', '친구 의뢰 10개 들어주기', () => G.stat.reqs || 0, 10, { know: 60, snack: 40 }],
   ['gift20', '선물 부자', '친구 선물 20번 받기', () => G.stat.gift || 0, 20, { know: 50, snack: 50 }],
   ['win1', '첫 승리', '전투에서 이기기', () => G.wins || 0, 1, { know: 30, power: 10 }],
   ['win30', '전투 베테랑', '전투 30번 이기기', () => G.wins || 0, 30, { know: 150, snack: 80, power: 60 }],
-  ['ch4', '본관 옥상으로', '챕터 4 열기', () => typeof progOf === 'function' && progOf(G, 4) > 0 ? 1 : 0, 1, { know: 100, power: 40 }],
-  ['tower', '도전의 탑', '4-5를 깨고 도전의 탑 열기', () => typeof progOf === 'function' && progOf(G, 5) > 0 ? 1 : 0, 1, { know: 150, snack: 80, power: 60 }],
+  ['ch4', '본관 옥상으로', '양일고 본관 옥상(최종 보스) 열기', () => typeof progOf === 'function' && progOf(G, 12) > 0 ? 1 : 0, 1, { know: 100, power: 40 }],
+  ['tower', '도전의 탑', '최종 보스를 깨고 도전의 탑 열기', () => typeof progOf === 'function' && progOf(G, TOWER) > 0 ? 1 : 0, 1, { know: 150, snack: 80, power: 60 }],
   ['tower10', '탑 10층', '도전의 탑 10층 깨기', () => G.towerBest || 0, 10, { know: 300, snack: 150, power: 100 }],
   ['star30', '별 모으기', '전투 별 30개 모으기', () => typeof totalStars === 'function' ? totalStars(G) : 0, 30, { know: 120, snack: 60, power: 40 }],
   ['pull10', '뽑기 마니아', '친구 뽑기 10번 하기', () => G.stat.pulls || 0, 10, { know: 80, snack: 60 }],
   ['gear5', '문구 부자', '친구 5명에게 장비 끼우기', () => Object.keys(G.gear || {}).length, 5, { know: 100, snack: 60, power: 30 }],
   ['awake1', '첫 각성', '친구 한 명 각성시키기', () => G.stat.awake || 0, 1, { know: 200, snack: 120, power: 60 }],
-  ['evdeco', '행사 개근', '학교 행사 한정 꾸미기 받기', () => Object.keys(G.decoUnlock || {}).length, 1, { know: 120, snack: 80 }],
-  ['ch7', '시장까지 지켰다', '물맑은시장 챕터 열기', () => typeof progOf === 'function' && progOf(G, 7) > 0 ? 1 : 0, 1, { know: 150, snack: 100, power: 50 }],
+  ['evdeco', '행사 개근', '학교 행사 100점 모으기', () => G.evDone || 0, 1, { know: 120, snack: 80 }],
+  ['ch7', '시장까지 탐험', '물맑은시장 탐험 열기', () => typeof progOf === 'function' && progOf(G, 4) > 0 ? 1 : 0, 1, { know: 150, snack: 100, power: 50 }],
   ['dist1', '동네 살리기', '양평 동네 하나 복구하기', () => K.DISTRICTS.filter(d => K.distLv(d.id)).length, 1, { know: 60, coin: 30 }],
   ['distall', '양평 지킴이', '양평 동네 11곳 모두 복구하기', () => K.DISTRICTS.filter(d => K.distLv(d.id)).length, 11, { know: 400, coin: 200, power: 100 }],
   ['att7', '개근상', '7일 연속 출석', () => (G.daily && G.daily.best) || 0, 7, { know: 150, snack: 100, power: 50 }],
@@ -283,15 +283,17 @@ const DIST_LINE = ['여기 오랜만에 와 본다!', '골목에 다시 불이 �
 const dsheet = document.createElement('div'); dsheet.className = 'modal'; dsheet.id = 'dist'; dsheet.hidden = true; document.body.appendChild(dsheet);
 function openDist(id) {
   const d = K.DISTRICTS.find(x => x.id === id); if (!d) return;
-  const lv = K.distLv(id), open = K.campusRestore() >= d.need - 1e-9, cost = lv < K.DIST_MAX ? distCost(d, lv) : null, st = distStock(d), I = RES_INFO[d.res];
+  const lv = K.distLv(id), open = K.distOpen(d), cost = lv < K.DIST_MAX ? distCost(d, lv) : null, st = distStock(d), I = RES_INFO[d.res];
   const stars = Array.from({ length: K.DIST_MAX }, (_, i) => drawIcon(i < lv ? 'star' : 'starOff', 18)).join('');
   let body;
-  if (!open) body = `<div class="req"><div class="rq"><b>아직 갈 수 없어요</b><p>양일고 재건 <b>${Math.round(d.need * 100)}%</b>가 되면 열려요 (지금 ${Math.round(K.campusRestore() * 100)}%). 학교 시설을 복구 · 레벨업해 보세요.</p></div></div>`;
+  const ch = K.distChap(d), chOpen = ch && progOf(G, ch.n) > 0, chProg = ch ? progOf(G, ch.n) : 0;
+  const go = chOpen ? `<button class="claim wide ${open ? 'alt' : ''}" data-dgo>${drawIcon('fight', 16)} ${open ? `탐험 계속하기 (스테이지 ${Math.min(chProg, maxStageOf(ch.n))}/${maxStageOf(ch.n)})` : '탐험하러 가기 (전투)'}</button>` : '';
+  if (!open) body = `<div class="req"><div class="rq"><b>아직 탐험 전이에요</b><p>${chOpen ? `<b>${ch.boss}</b>이(가) 이 동네를 차지하고 있어요. 전투로 1스테이지를 깨면 동네를 복구할 수 있어요.` : '앞 동네를 먼저 탐험해야 갈 수 있어요.'}</p></div></div>` + go;
   else {
     const prod = lv ? `<div class="req${st ? ' done' : ''}"><div class="rq"><b>${drawIcon(d.res, 16)} ${I.name} 생산 · 1시간에 ${distRate(d)}</b><p>모인 것 ${st} (최대 ${DIST_CAP_H}시간치)</p></div><button class="claim" data-dget ${st ? '' : 'disabled'}>모으기</button></div>` : '';
     const up = cost ? `<div class="req"><div class="rq"><b>${lv ? `Lv.${lv + 1}로 키우기` : '동네 복구하기'}</b><p>${lv ? `생산이 늘고 동네가 더 활기차져요` : `무너진 건물이 다시 서고, ${I.name}을(를) 만들어요`}</p><div class="rw">${resText(cost, 13)}</div></div><button class="claim${canPay(cost) ? '' : ' lack'}" data-dup>${lv ? '키우기' : '복구!'}</button></div>` : `<div class="req done"><div class="rq"><b>완전히 복구됐어요!</b><p>이 동네는 다시 예전 모습이 됐어요.</p></div></div>`;
     const lmBtn = d.lm && lv ? `<button class="claim alt wide" data-dlm>${d.name} 둘러보기 (선물 · 교환)</button>` : '';
-    body = prod + up + lmBtn;
+    body = prod + up + lmBtn + go;
   }
   dsheet.innerHTML = `<div class="sheet" role="dialog" aria-label="${d.name}"><div class="sh-top"><b>${d.name}</b><span class="stars">${stars}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <p class="lm-st">${d.desc}${lv ? '' : ' · 지금은 무너져 있어요.'}</p>${body}</div>`;
@@ -302,15 +304,16 @@ dsheet.addEventListener('click', e => {
   const d = K.DISTRICTS.find(x => x.id === dsheet.dataset.id), b = e.target.closest('button'); if (!d || !b || b.disabled) return;
   if (b.dataset.dget != null) { const st = distStock(d); if (!st) return; give({ [d.res]: st }); G.distAt[d.id] = Date.now(); KS.fx('coin'); K.refreshTown(); openDist(d.id); return; }
   if (b.dataset.dlm != null) { dsheet.hidden = true; openLM(d.lm, d.name); return; }
+  if (b.dataset.dgo != null) { const ch = K.distChap(d); try { localStorage.setItem('yangil.kingdom.chap', ch.n); localStorage.setItem('yangil.kingdom.stage', Math.min(progOf(G, ch.n), maxStageOf(ch.n))); localStorage.removeItem('yangil.kingdom.train'); } catch (er) {} K.save(); location.href = 'team.html'; return; }
   if (b.dataset.dup != null) {
     const lv = K.distLv(d.id); if (lv >= K.DIST_MAX) return; const cost = distCost(d, lv);
     if (!canPay(cost)) { lackHint(cost); return; }
     if (lv) { const st = distStock(d); if (st) give({ [d.res]: st }); }
     Object.entries(cost).forEach(([k, n]) => { G.res[k] -= n; }); G.dist[d.id] = lv + 1; G.distAt[d.id] = Date.now(); G.stat.dist = (G.stat.dist || 0) + 1;
     K.save(); K.refreshTown(); K.hud(); KS.fx(lv ? 'levelup' : 'build');
-    K.dust(d.at[0], d.at[1], 14, 14); K.sparkle(d.at[0], 6, d.at[1], 30);
-    if (!lv) { dsheet.hidden = true; const who = G.friends[Math.floor(Math.random() * G.friends.length)]; showQ([{ t: `${d.name}에 다시 불이 켜졌다`, p: `${d.desc}.<br>무너졌던 건물들이 다시 섰다.<br><b>${K.rosterOf(who).name}</b> “${DIST_LINE[Math.floor(Math.random() * DIST_LINE.length)]}”`, art: 'mile', btn: '좋아!' }]); }
-    else { K.toast(`${d.name} Lv.${lv + 1}!`); openDist(d.id); }
+    dsheet.hidden = true; K.flyTo(d.at[0], d.at[1], .55, 1); setTimeout(() => { K.dust(d.at[0], d.at[1], d.r * .8, d.r * .8); K.sparkle(d.at[0], 6, d.at[1], 40); [0, 300, 600].forEach(t => setTimeout(() => KS.fx('build'), t)); }, 900);   // 카메라가 날아가서 동네가 솟아오르는 걸 보여 준다
+    if (!lv) { setTimeout(() => { const who = G.friends[Math.floor(Math.random() * G.friends.length)]; showQ([{ t: `${d.name}에 다시 불이 켜졌다`, p: `${d.desc}.<br>무너졌던 건물들이 다시 섰다.<br><b>${K.rosterOf(who).name}</b> “${DIST_LINE[Math.floor(Math.random() * DIST_LINE.length)]}”`, art: 'mile', btn: '좋아!' }]); }, 3200); }
+    else { K.toast(`${d.name} Lv.${lv + 1}! 동네가 더 활기차졌어요`); setTimeout(() => openDist(d.id), 2600); }
   }
 });
 // 지도에서 동네 누르기 (표지 또는 그 동네 땅)
@@ -324,6 +327,26 @@ K.HOOK.tap.push(ray => {
   KS.fx('click'); openDist(K.DISTRICTS[i].id); return true;
 });
 let dmT = 0; K.HOOK.tick.push(dt => { if ((dmT += dt) > 20) { dmT = 0; K.refreshTown(); } });
+// 양평 전체 지도 창: 위의 "양평 재건 %"를 누르면 동네 11곳이 한눈에
+const town = document.createElement('div'); town.className = 'modal'; town.id = 'town'; town.hidden = true; document.body.appendChild(town);
+function openTown() {
+  flags.town = true;
+  const D = K.DISTRICTS, done = D.filter(d => K.distLv(d.id)).length, lvSum = D.reduce((a, d) => a + K.distLv(d.id), 0);
+  town.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="양평 재건"><div class="sh-top"><b>양평 재건 ${Math.round(K.restore() * 100)}%</b><small>양일고 ${Math.round(K.campusRestore() * 100)}% · 동네 ${done}/${D.length}곳 · 별 ${lvSum}/${D.length * K.DIST_MAX}</small><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
+    <div class="town-bar"><i style="width:${K.campusRestore() * 50}%"></i><u style="width:${lvSum / (D.length * K.DIST_MAX) * 50}%"></u><span>양일고</span><span>양평 동네</span></div>
+    <div class="town-grid pg" data-pg="town">${D.map(d => { const lv = K.distLv(d.id), open = K.distOpen(d), st = K.distStock(d);
+      return `<button class="tw${lv ? ' on' : open ? ' open' : ' lock'}" data-tw="${d.id}">${st ? '<i class="tw-dot">!</i>' : ''}<b>${d.name}</b><span>${lv ? '★'.repeat(lv) + '☆'.repeat(K.DIST_MAX - lv) : open ? '탐험 완료 · 복구하기' : (K.distChap(d) && progOf(G, K.distChap(d).n) > 0) ? '탐험하러 가기' : '앞 동네 먼저'}</span><small>${drawIcon(d.res, 12)} ${RES_INFO[d.res].name}</small></button>`; }).join('')}</div>
+    <div class="sv-row"><button class="claim alt" data-twall>양평 전체 보기</button><button class="claim alt" data-twhome>학교로 돌아가기</button></div></div>`;
+  town.hidden = false; paginateIn(town, 'town-');
+}
+town.addEventListener('click', e => {
+  if (e.target === town || e.target.closest('[data-close]')) { town.hidden = true; return; }
+  const t = e.target.closest('[data-tw]'); if (t) { const d = K.DISTRICTS.find(x => x.id === t.dataset.tw); town.hidden = true; KS.fx('click'); K.flyTo(d.at[0], d.at[1], .55, 1, () => openDist(d.id)); return; }
+  if (e.target.closest('[data-twall]')) { town.hidden = true; K.flyTo(20, 30, .16, 1.2); return; }
+  if (e.target.closest('[data-twhome]')) { town.hidden = true; K.flyTo(12, 13, 1.05, 1); }
+});
+$('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.fx('click'); openTown(); });
+
 
 /* ───────── 6. 살아나는 동네: 재건될수록 차와 사람이 늘어난다 ───────── */
 {
@@ -519,7 +542,7 @@ fr.addEventListener('click', e => {
   const c = e.target.closest('[data-fr]'); if (c && !frOpen) { KS.fx('pop'); frOpen = c.dataset.fr; openFR(); }
 });
 const frBtn = document.createElement('button'); frBtn.className = 'rbtn'; frBtn.id = 'b-friends'; frBtn.setAttribute('aria-label', '친구들');
-frBtn.innerHTML = drawIcon('club', 24); nbBtn.after(frBtn);
+frBtn.innerHTML = drawIcon('friends', 24); nbBtn.after(frBtn);
 frBtn.onclick = () => { KS.fx('click'); openFR(); };
 frBtn.insertAdjacentHTML('beforeend', '<i class="badge" id="fr-n" hidden>0</i>');
 // 키울 수 있는 팀 친구 수 (빨간 점)
@@ -693,7 +716,7 @@ sm.addEventListener('click', e => {
   if (SQ.phase === 'card') { if (SQ.i < SQ.list.length - 1) { SQ.i++; nextCap(); } else if (SQ.list.length > 1) summary(); }
 });
 const gaBtn = document.createElement('button'); gaBtn.className = 'rbtn'; gaBtn.id = 'b-gacha'; gaBtn.setAttribute('aria-label', '친구 뽑기');
-gaBtn.innerHTML = drawIcon('star', 24) + '<i class="badge" id="ga-n" hidden>!</i>'; frBtn.after(gaBtn);
+gaBtn.innerHTML = drawIcon('capsule', 24) + '<i class="badge" id="ga-n" hidden>!</i>'; frBtn.after(gaBtn);
 gaBtn.onclick = () => { KS.fx('click'); G.gachaSeen = 1; openGacha(); };
 // 동아리실이 생기면 뽑기 버튼이 나타나고 알려 준다
 let gaT = 0;
@@ -908,6 +931,7 @@ function applySky() {
   nightN = lerp(a[5], b[5]);
   if (hemi) { hemi.intensity = lerp(a[2], b[2]); hemi.color.copy(cA.set('#fff7e0').lerp(cB.set('#8fa0d8'), nightN)); }
   K.sun.intensity = lerp(a[3], b[3]); K.sun.color.copy(cA.set(a[4]).lerp(cB.set(b[4]), k));
+  if (K.townU) K.townU.uNight.value = Math.max(0, Math.min(1, (nightN - .2) * 1.4));
   winMat.opacity = Math.max(0, Math.min(1, (nightN - .25) * 1.6)); lampMat.opacity = winMat.opacity * .95;
   document.body.classList.toggle('night', nightN > .5);
 }
@@ -916,7 +940,7 @@ K.HOOK.tick.push(dt => { if ((skyT += dt) > 20) { skyT = 0; applySky(); } if ((l
 buildLights(); applySky();
 const setHour = h => { hourOverride = h; applySky(); };
 
-/* ───────── 10. 학교 행사: 달마다 바뀌는 행사 미션 · 포인트 · 한정 꾸미기 ───────── */
+/* ───────── 10. 학교 행사: 달마다 바뀌는 행사 미션 · 포인트 · 뽑기권 ───────── */
 const EVENTS = [
   { months: [1, 2], id: 'winter', name: '겨울방학 눈 축제', deco: 'snowman', color: '#5b8def', desc: '눈 쌓인 캠퍼스에서 친구들과 눈싸움!', fx: 'snow' },
   { months: [3, 4], id: 'spring', name: '새 학기 벚꽃 주간', deco: 'cherry', color: '#ff8fb3', desc: '새 교실, 새 친구, 꽃잎 날리는 은행나무길', fx: 'petal' },
@@ -936,7 +960,7 @@ const EV_M = {
   pulls: { n: 3, text: '친구 뽑기 3번 하기', cur: () => G.stat.pulls || 0 },
   lvup:  { n: 5, text: '친구 5번 강화하기', cur: () => G.stat.lvup || 0 },
 };
-const EV_STEPS = [[20, { know: 80, coin: 40 }], [40, { ticket: 1 }], [60, { know: 150, snack: 100, coin: 80 }], [80, { ticket: 2 }], [100, { deco: 1 }]];
+const EV_STEPS = [[20, { know: 80, coin: 40 }], [40, { ticket: 1 }], [60, { know: 150, snack: 100, coin: 80 }], [80, { ticket: 2 }], [100, { ticket: 3, coin: 150, big: 1 }]];
 G.decoUnlock = G.decoUnlock || {};
 function curEvent() {
   const d = new Date(), m = d.getMonth() + 1, E = EVENTS.find(e => e.months.includes(m)), last = E.months[E.months.length - 1];
@@ -954,17 +978,17 @@ function evState() {
 }
 const evProg = (S, k) => Math.min(EV_M[k].n, EV_M[k].cur() - (S.base[k] || 0));
 const evPts = S => Object.keys(S.got).length * 20;
-const evRwText = (r, E) => r.deco ? `${drawIcon(E.deco, 16)} ${K.DECO[E.deco].name}` : r.ticket ? `${drawIcon('star', 14)} 뽑기권 ${r.ticket}` : `${drawIcon('know', 13)} 자원 묶음`;
+const evRwText = (r, E) => r.big ? `${drawIcon('star', 14)} 뽑기권 3 · 용돈` : r.ticket ? `${drawIcon('star', 14)} 뽑기권 ${r.ticket}` : `${drawIcon('know', 13)} 자원 묶음`;
 function evCount() { const { S } = evState(); return S.ms.filter(k => !S.got[k] && evProg(S, k) >= EV_M[k].n).length + EV_STEPS.filter(([p]) => evPts(S) >= p && !S.rw[p]).length; }
 const ev = document.createElement('div'); ev.className = 'modal'; ev.id = 'ev'; ev.hidden = true; document.body.appendChild(ev);
 function openEV() {
   const { E, S } = evState(), { left } = curEvent(), pts = evPts(S);
   ev.innerHTML = `<div class="sheet nbs ev-sheet" role="dialog" aria-label="${E.name}" style="--ec:${E.color}"><div class="sh-top"><b>${E.name}</b><small>${left ? `${left}일 남음` : '오늘 마지막 날!'}</small><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
-    <div class="ev-hero"><span class="ev-ic">${drawIcon(E.deco, 54)}</span><div><p>${E.desc}</p><small>미션을 하면 행사 포인트를 받아요. <b>100점</b>을 모으면 한정 꾸미기 <b>${K.DECO[E.deco].name}</b>을(를) 받아요!</small></div></div>
+    <div class="ev-hero"><span class="ev-ic">${drawIcon(E.deco, 54)}</span><div><p>${E.desc}</p><small>미션을 하면 행사 포인트를 받아요. <b>100점</b>을 모으면 <b>뽑기권 3장</b>과 용돈을 받아요!</small></div></div>
     <div class="ev-bar"><i style="width:${pts}%"></i>${EV_STEPS.map(([p, r]) => `<button class="ev-step${pts >= p ? ' on' : ''}${S.rw[p] ? ' got' : ''}" style="left:${p}%" data-evrw="${p}" ${pts >= p && !S.rw[p] ? '' : 'disabled'}><b>${p}</b><span>${evRwText(r, E)}</span></button>`).join('')}</div>
     <h3 class="ga-h">행사 포인트 <b>${pts}</b> / 100</h3>
     <div class="pg" data-pg="ev">${S.ms.map(k => { const p = evProg(S, k), ok = p >= EV_M[k].n; return `<div class="req${ok && !S.got[k] ? ' done' : ''}"><div class="rq"><b>${EV_M[k].text}</b>${bar(p, EV_M[k].n)}<div class="rw">행사 포인트 +20</div></div><button class="claim" data-evm="${k}" ${ok && !S.got[k] ? '' : 'disabled'}>${S.got[k] ? '받음' : '받기'}</button></div>`; }).join('')}</div>
-    ${G.decoUnlock[E.deco] ? `<p class="sv">${K.DECO[E.deco].name}은(는) 아래 꾸미기 줄 끝에 있어요.</p>` : ''}</div>`;
+    </div>`;
   ev.hidden = false; paginateIn(ev, 'ev-');
 }
 ev.addEventListener('click', e => {
@@ -972,7 +996,7 @@ ev.addEventListener('click', e => {
   const { E, S } = evState(), b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.evm) { const k = b.dataset.evm; if (S.got[k] || evProg(S, k) < EV_M[k].n) return; S.got[k] = 1; KS.fx('coin'); K.save(); openEV(); return; }
   if (b.dataset.evrw) { const p = +b.dataset.evrw, r = (EV_STEPS.find(x => x[0] === p) || [])[1]; if (!r || S.rw[p] || evPts(S) < p) return; S.rw[p] = 1;
-    if (r.deco) { G.decoUnlock[E.deco] = 1; K.syncEventCards(); K.toast(`한정 꾸미기 · ${K.DECO[E.deco].name}을(를) 받았어요!`); KS.fx('fanfare'); }
+    if (r.big) { G.ticket = (G.ticket || 0) + r.ticket; give({ coin: r.coin }); G.evDone = 1; K.toast(`행사 완주! 뽑기권 ${r.ticket}장과 용돈을 받았어요`); KS.fx('fanfare'); }
     else if (r.ticket) { G.ticket = (G.ticket || 0) + r.ticket; K.toast(`뽑기권 ${r.ticket}장!`); KS.fx('fanfare'); }
     else { give(r); KS.fx('coin'); }
     K.save(); openEV(); }
@@ -985,5 +1009,16 @@ let evT = 0; K.HOOK.tick.push(dt => { if ((evT += dt) > 2) { evT = 0; syncEV(); 
 // 행사 날씨: 눈 · 꽃잎
 { const fx = curEvent().E.fx; if (fx) { const box = document.createElement('div'); box.className = 'evfx ' + fx; box.innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 4.6 + (i % 3) * 7) % 100}%;animation-delay:${-(i * .83) % 9}s;animation-duration:${7 + (i % 5) * 1.3}s"></i>`).join(''); document.body.appendChild(box); } }
 
+/* ───────── 아래 이름 달린 바: 자주 쓰는 버튼을 한 줄로 ───────── */
+{
+  const dock = document.createElement('nav'); dock.className = 'dock'; dock.setAttribute('aria-label', '주요 메뉴');
+  const DOCK = [['b-req', '의뢰'], ['b-note', '수첩'], ['b-friends', '친구들'], ['b-gacha', '뽑기'], ['b-adv', '모험'], ['b-fight', '전투']];
+  DOCK.forEach(([id, label]) => { const b = $(id); if (!b) return; b.querySelectorAll(':scope > span').forEach(x => x.remove()); b.insertAdjacentHTML('beforeend', `<span class="dk">${label}</span>`); dock.appendChild(b); });
+  const fb = $('b-friends'); if (fb) { const ic = fb.querySelector('svg'); if (ic) { ic.insertAdjacentHTML('beforebegin', drawIcon('friends', 24)); ic.remove(); } }
+  const gb = $('b-gacha'); if (gb) { const ic = gb.querySelector('svg'); if (ic) { ic.insertAdjacentHTML('beforebegin', drawIcon('capsule', 24)); ic.remove(); } }
+  document.body.appendChild(dock);
+}
+
+if (G.decoRefund) { setTimeout(() => K.toast(`꾸미기가 없어져서 쓴 체력 ${G.decoRefund}을 돌려받았어요`), 2500); delete G.decoRefund; }
 K.save();
-Object.assign(K, { openDist, openADV, openEV, evState, setHour, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });
+Object.assign(K, { openTown, openDist, openADV, openEV, evState, setHour, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });

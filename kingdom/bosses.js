@@ -302,7 +302,7 @@ function station(X) {
   const bld = new THREE.Mesh(new THREE.BoxGeometry(22, 6, 3), [0, 0, 0, 0, 1, 0].map(k => new THREE.MeshStandardMaterial(k ? { map: winT, emissive: '#ffffff', emissiveMap: winT, emissiveIntensity: .5 } : { color: '#4a5a7a' })));
   bld.position.set(1, 3, -11); scene.add(bld);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(23, .5, 4), new THREE.MeshStandardMaterial({ color: '#2b4a3c' })); roof.position.set(1, 6.2, -10.8); scene.add(roof);
-  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#1d3f8a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fff'; g.font = '72px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('양평역', w / 2, 92); });
+  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#1d3f8a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fff'; g.font = '72px Jua, sans-serif'; g.textAlign = 'center'; g.fillText((X.place || '양평역').replace(' 앞', ''), w / 2, 92); });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), new THREE.MeshBasicMaterial({ map: signT })); sign.position.set(1, 7.3, -9.4); scene.add(sign);
   [-7, 9].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, 3.4, 8), railM); p.position.set(x, 1.7, -6); scene.add(p); const l = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), glowBasic('#ffe2a0', 2.2)); l.position.set(x, 3.5, -6); scene.add(l); });
 
@@ -351,7 +351,7 @@ function market(X) {
     const counter = new THREE.Mesh(new THREE.BoxGeometry(3.6, .9, .7), new THREE.MeshStandardMaterial({ color: '#a5774b' })); counter.position.set(0, .45, 1.4); g.add(counter);
     scene.add(g);
   }
-  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#ffd23f'; g.font = '64px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('물맑은시장', w / 2, 88); });
+  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#ffd23f'; g.font = '64px Jua, sans-serif'; g.textAlign = 'center'; g.fillText(X.place || '물맑은시장', w / 2, 88); });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshBasicMaterial({ map: signT })); sign.position.set(0, 5.6, -8.4); scene.add(sign);
   floatPoints(X, 26, '#ff6a4a', .7, [24, 2, 4]).position.set(-2, 4.2, -7);   // 줄 등불
 
@@ -387,8 +387,122 @@ function market(X) {
   };
 }
 
+
+/* ───────── 8. 양근리 주택가 · 택배 상자 대장 ───────── */
+function parcel(X) {
+  const { scene, tex, cast } = X;
+  lights(X, { sky: [['#6fa8dc', 0], ['#bfe0f0', .6], ['#ffe6c0', 1]], fog: ['#cfe0e8', 20, 46], hemi: ['#fff4e0', '#6a7a5a', 1.05], sun: ['#fff0d0', 1.8, [6, 11, 7]], fill: ['#bcd8ff', .5] });
+  floorOf(X, (g) => { g.fillStyle = '#5c6068'; g.fillRect(0, 0, 512, 512); for (let k = 0; k < 900; k++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; g.fillRect(Math.random() * 512, Math.random() * 512, 3, 3); } g.fillStyle = '#ffd23f'; for (let i = 0; i < 8; i++) g.fillRect(i * 64 + 8, 250, 40, 10); g.fillStyle = '#d9d2c2'; g.fillRect(0, 0, 512, 40); g.fillRect(0, 472, 512, 40); }, [6, 3]);
+  // 주택들: 알록달록 벽 · 지붕 · 창문
+  const WALL = ['#ffe0c4', '#dff0e0', '#dce9f6', '#f8dfe8', '#fbe9b4', '#ebe2f6'], ROOF = ['#d9604a', '#3f7fb8', '#2f8f6b', '#9a6a44', '#c9643c', '#b8434a'];
+  for (let i = 0; i < 7; i++) {
+    const x = -15 + i * 5, h = 3 + (i % 3) * 1.2, g = new THREE.Group(); g.position.set(x, 0, -10 - (i % 2) * 1.2);
+    const winT = tex(128, 128, (c, w) => { c.fillStyle = WALL[i % WALL.length]; c.fillRect(0, 0, w, w); c.fillStyle = '#5b7fa8'; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { c.fillRect(18 + a * 56, 18 + b * 56, 36, 30); } c.strokeStyle = '#fffaf0'; c.lineWidth = 4; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) c.strokeRect(18 + a * 56, 18 + b * 56, 36, 30); });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, h, 3), new THREE.MeshStandardMaterial({ map: winT })); body.position.y = h / 2; g.add(body);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.6, 4), new THREE.MeshStandardMaterial({ color: ROOF[i % ROOF.length], roughness: .7 })); roof.position.y = h + .8; roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, .75); g.add(roof);
+    scene.add(g);
+  }
+  // 전봇대 · 전깃줄
+  const poleM = new THREE.MeshStandardMaterial({ color: '#8a7a64' });
+  [-11, 1, 13].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.14, .18, 7, 8), poleM); p.position.set(x, 3.5, -6.5); scene.add(p); const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, .14, .14), poleM); bar.position.set(x, 6.4, -6.5); scene.add(bar); });
+  const wire = new THREE.Mesh(new THREE.BoxGeometry(26, .04, .04), new THREE.MeshBasicMaterial({ color: '#231c17' })); wire.position.set(1, 6.2, -6.5); scene.add(wire);
+  // 택배 오토바이 · 쌓인 상자
+  const boxM = new THREE.MeshStandardMaterial({ color: '#c8935a', roughness: .9 }), tapeM = new THREE.MeshStandardMaterial({ color: '#e9d6a0', roughness: .6 });
+  [[-8, -4.5, 1], [-7.2, -4.2, .8], [-7.6, -4.3, .6], [11, -4.8, 1.1], [12, -4.6, .9]].forEach(([x, z, sz], k) => { const b = cast(new THREE.Mesh(new THREE.BoxGeometry(sz, sz * .8, sz), boxM)); b.position.set(x, sz * .4 + (k === 2 ? .8 : 0), z); b.rotation.y = k * .5; scene.add(b); });
+  const moto = new THREE.Group(); moto.position.set(-12, 0, -3.5); [[-.6, .35], [.6, .35]].forEach(([x, y]) => { const w = new THREE.Mesh(new THREE.TorusGeometry(.32, .1, 8, 16), new THREE.MeshStandardMaterial({ color: '#23262e' })); w.position.set(x, y, 0); moto.add(w); });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, .3, .5), new THREE.MeshStandardMaterial({ color: '#e5484d' })); seat.position.y = .75; moto.add(seat); const crate = new THREE.Mesh(new THREE.BoxGeometry(.8, .7, .8), boxM); crate.position.set(-.4, 1.25, 0); moto.add(crate); scene.add(moto);
+
+  // 보스: 거대한 택배 상자 (뚜껑이 입처럼 열렸다 닫힌다)
+  const boss = new THREE.Group(); boss.position.set(...BOSS_AT); scene.add(boss);
+  const bodyM = new THREE.MeshStandardMaterial({ color: '#c8935a', roughness: .85 }), darkM = new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: .9 });
+  const body = cast(new THREE.Mesh(new THREE.BoxGeometry(3, 2.6, 2.4), bodyM)); body.position.y = 1.6; boss.add(body);
+  [[0, 1.6, 1.21, 3.02, .32, .02], [0, 1.6, 1.21, .32, 2.62, .02]].forEach(([x, y, z, w, h, d]) => { const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), tapeM); t.position.set(x, y, z); t.rotation.z = .7; boss.add(t); });
+  const lblT = tex(128, 64, (c, w, h) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w, h); c.fillStyle = '#e5484d'; c.font = '28px Jua, sans-serif'; c.textAlign = 'center'; c.fillText('취급주의', w / 2, 40); });
+  const lbl = new THREE.Mesh(new THREE.PlaneGeometry(1, .5), new THREE.MeshBasicMaterial({ map: lblT })); lbl.position.set(-.85, .75, 1.22); boss.add(lbl);
+  const flaps = [-1, 1].map(sd => { const pv = new THREE.Group(); pv.position.set(0, 2.9, sd * 1.2); const f = cast(new THREE.Mesh(new THREE.BoxGeometry(3, .08, 1.2), bodyM)); f.position.z = -sd * .6; pv.add(f); boss.add(pv); return { pv, sd }; });
+  const eyeM = glowBasic('#fff3b0', 2.6);
+  [-.6, .6].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), eyeM); e.position.set(x, 2.1, 1.22); e.scale.set(1.2, .8, .4); boss.add(e); const br = new THREE.Mesh(new THREE.BoxGeometry(.6, .12, .1), darkM); br.position.set(x, 2.45, 1.24); br.rotation.z = x > 0 ? .45 : -.45; boss.add(br); });
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(1.1, .16, .1), glowBasic('#ff8a3c', 2)); mouth.position.set(0, 1.45, 1.23); boss.add(mouth);
+  const arms = [];
+  [-1, 1].forEach(sd => makeArm(X, boss, arms, sd, [1.55, 2.2, .3], darkM, tapeM, new THREE.CylinderGeometry(.18, .22, 2.4, 8), new THREE.TorusGeometry(.42, .2, 10, 18)));
+  const aura = addAura(boss, '#ffb04a');
+  const COL = ['#c8935a', '#b8784a', '#9a5a3a'];
+  return {
+    name: () => '택배 상자 대장', boss, arms, hitColor: '#ffd9a0',
+    onLayer(l) { bodyM.color.set(COL[l]); return l === 2 ? '마지막 한 겹! 상자가 터지기 직전이다' : '한 겹 격파!'; },
+    idle(now, B) {
+      if (!B.dead) { boss.rotation.y = Math.sin(now * .9) * .06; boss.position.y = Math.abs(Math.sin(now * 2.4)) * .08; }
+      const open = .25 + Math.abs(Math.sin(now * (B.layer === 2 ? 5 : 2.5))) * .45; flaps.forEach(({ pv, sd }) => { pv.rotation.x = sd * open; });
+      bodyM.emissive.set(B.flashT > 0 ? '#5a3010' : '#000000');
+      aura.material.opacity = .22 + Math.sin(now * 3) * .06 + B.layer * .06;
+    },
+  };
+}
+
+/* ───────── 9. 서쪽 초등학교 길 · 운동장 축구공 대장 ───────── */
+function soccer(X) {
+  const { scene, tex, cast } = X;
+  lights(X, { sky: [['#5aa0e6', 0], ['#a8d8f5', .6], ['#e8f6ff', 1]], fog: ['#cfe8f0', 22, 48], hemi: ['#ffffff', '#5a8a4a', 1.1], sun: ['#fff6e0', 1.9, [7, 12, 6]], fill: ['#c0e0ff', .5] });
+  // 운동장: 흙 바닥 + 흰 선 + 트랙
+  floorOf(X, (g) => { g.fillStyle = '#c99a62'; g.fillRect(0, 0, 512, 512); for (let k = 0; k < 1200; k++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,240,210,.12)' : 'rgba(90,60,30,.12)'; g.fillRect(Math.random() * 512, Math.random() * 512, 3, 3); } g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 6; g.beginPath(); g.arc(256, 256, 70, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.stroke(); }, [4, 2]);
+  // 초등학교 건물 (낮고 알록달록)
+  const schT = tex(256, 128, (c, w, h) => { c.fillStyle = '#ffe9b0'; c.fillRect(0, 0, w, h); for (let a = 0; a < 7; a++) for (let b = 0; b < 2; b++) { c.fillStyle = '#6fa8dc'; c.fillRect(10 + a * 35, 16 + b * 56, 24, 34); c.strokeStyle = '#fffaf0'; c.lineWidth = 3; c.strokeRect(10 + a * 35, 16 + b * 56, 24, 34); } });
+  const sch = new THREE.Mesh(new THREE.BoxGeometry(24, 6, 3), new THREE.MeshStandardMaterial({ map: schT })); sch.position.set(0, 3, -13); scene.add(sch);
+  const sroof = new THREE.Mesh(new THREE.BoxGeometry(25, .5, 3.6), new THREE.MeshStandardMaterial({ color: '#e5484d' })); sroof.position.set(0, 6.25, -13); scene.add(sroof);
+  const clockT = tex(64, 64, (c) => { c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(32, 32, 30, 0, 7); c.fill(); c.strokeStyle = '#231c17'; c.lineWidth = 4; c.stroke(); c.beginPath(); c.moveTo(32, 32); c.lineTo(32, 12); c.moveTo(32, 32); c.lineTo(46, 36); c.stroke(); });
+  const clock = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ map: clockT })); clock.position.set(0, 5, -11.45); scene.add(clock);
+  // 축구 골대
+  const postM = new THREE.MeshStandardMaterial({ color: '#ffffff' });
+  [[-11, -6], [11, -6]].forEach(([x, z]) => { const g = new THREE.Group(); g.position.set(x, 0, z); [-1.6, 1.6].forEach(dz => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 2.2, 8), postM); p.position.set(0, 1.1, dz); g.add(p); }); const top = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 3.3, 8), postM); top.rotation.x = Math.PI / 2; top.position.y = 2.2; g.add(top); const net = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', wireframe: true, transparent: true, opacity: .5 })); net.rotation.y = Math.PI / 2; net.position.set(x < 0 ? -.6 : .6, 1.1, 0); g.add(net); scene.add(g); });
+  // 정글짐 · 만국기
+  const gymM = ['#e5484d', '#ffd23f', '#2f8f6b', '#5b8def'];
+  const gym = new THREE.Group(); gym.position.set(13, 0, -9);
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.4, 6), new THREE.MeshStandardMaterial({ color: gymM[(a + b) % 4] })); p.position.set(a * 1.1, 1.2, b * 1.1); gym.add(p); }
+  for (let y = 1; y < 3; y++) for (let a = 0; a < 3; a++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.2, 6), new THREE.MeshStandardMaterial({ color: gymM[(a + y) % 4] })); r.rotation.z = Math.PI / 2; r.position.set(1.1, y * 1.05, a * 1.1); gym.add(r); }
+  scene.add(gym);
+  const flagCol = ['#e5484d', '#ffd23f', '#2f8f6b', '#5b8def', '#ff9a3c', '#c86bff'];
+  for (let i = 0; i < 18; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.28, .5, 3), new THREE.MeshBasicMaterial({ color: flagCol[i % 6] })); f.rotation.z = Math.PI; f.position.set(-12 + i * 1.4, 7.2 - Math.sin(i / 17 * Math.PI) * .8, -10); scene.add(f); }
+  const flagLine = new THREE.Mesh(new THREE.BoxGeometry(25, .03, .03), new THREE.MeshBasicMaterial({ color: '#231c17' })); flagLine.position.set(0, 7.45, -10); scene.add(flagLine);
+  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fffaf0'; g.font = '60px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('즐거운 운동회', w / 2, 86); });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), new THREE.MeshBasicMaterial({ map: signT })); sign.position.set(-6, 4.6, -11.4); scene.add(sign);
+
+  // 보스: 거대한 축구공 (굴러다니며 통통 튄다)
+  const boss = new THREE.Group(); boss.position.set(...BOSS_AT); scene.add(boss);
+  const ballT = tex(256, 128, (c, w, h) => { c.fillStyle = '#fbfbf6'; c.fillRect(0, 0, w, h); c.fillStyle = '#23262e'; const P = (x, y, r) => { c.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 - Math.PI / 2; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.fill(); }; for (let i = 0; i < 5; i++) { P(i * 51 + 25, 30, 14); P(i * 51 + 50, 80, 14); } P(128, 4, 30); P(128, 124, 30); });
+  const ballM = new THREE.MeshStandardMaterial({ map: ballT, roughness: .45 });
+  const roll = new THREE.Group(); roll.position.y = 1.9; boss.add(roll);
+  const ball = cast(new THREE.Mesh(new THREE.SphereGeometry(1.8, 32, 24), ballM)); roll.add(ball);
+  // 얼굴은 굴러도 앞을 본다
+  const face = new THREE.Group(); face.position.y = 1.9; boss.add(face);
+  const eyeW = new THREE.MeshBasicMaterial({ color: '#ffffff' }), eyeM = glowBasic('#231c17', 1), inkM = new THREE.MeshBasicMaterial({ color: '#231c17' });
+  [-.6, .6].forEach(x => { const w = new THREE.Mesh(new THREE.SphereGeometry(.38, 14, 10), eyeW); w.position.set(x, .35, 1.6); w.scale.set(1, 1.15, .45); face.add(w); const p = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 8), eyeM); p.position.set(x, .3, 1.78); p.scale.set(1, 1.1, .4); face.add(p); const br = new THREE.Mesh(new THREE.BoxGeometry(.55, .12, .1), inkM); br.position.set(x, .85, 1.62); br.rotation.z = x > 0 ? .4 : -.4; face.add(br); });
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(.35, .07, 8, 16, Math.PI), inkM); mouth.position.set(0, -.4, 1.72); mouth.rotation.z = Math.PI; face.add(mouth);
+  // 머리띠 (운동회 청군 · 백군)
+  const bandM = new THREE.MeshStandardMaterial({ color: '#e5484d' });
+  const band = new THREE.Mesh(new THREE.TorusGeometry(1.72, .14, 8, 32), bandM); band.position.y = 1.0; band.rotation.x = Math.PI / 2 - .15; face.add(band);
+  // 팔: 골키퍼 장갑
+  const arms = [];
+  const limbM = new THREE.MeshStandardMaterial({ color: '#fbfbf6' }), gloveM = new THREE.MeshStandardMaterial({ color: '#ffd23f', roughness: .5 });
+  [-1, 1].forEach(sd => makeArm(X, boss, arms, sd, [1.75, 2.0, .3], limbM, gloveM, new THREE.CylinderGeometry(.16, .2, 2.2, 8), new THREE.SphereGeometry(.45, 14, 10)));
+  // 축구화 발
+  [-.7, .7].forEach(x => { const s = cast(new THREE.Mesh(new THREE.BoxGeometry(.6, .3, .9), new THREE.MeshStandardMaterial({ color: '#2f6fb8' }))); s.position.set(x, .15, .2); boss.add(s); });
+  const shadowB = new THREE.Mesh(new THREE.CircleGeometry(1.7, 24), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .25 })); shadowB.rotation.x = -Math.PI / 2; shadowB.position.y = .02; boss.add(shadowB);
+  const aura = addAura(boss, '#5b8def');
+  const BAND = ['#e5484d', '#ff9a3c', '#c01a10'];
+  return {
+    name: () => '운동장 축구공 대장', boss, arms, hitColor: '#ffffff',
+    onLayer(l) { bandM.color.set(BAND[l]); bandM.emissive.set(l === 2 ? '#801010' : '#000000'); return l === 2 ? '마지막 한 겹! 공이 빵빵하게 부풀었다' : '한 겹 격파!'; },
+    idle(now, B) {
+      const sp = B.layer === 2 ? 2.6 : 1.6;
+      if (!B.dead) { const hop = Math.abs(Math.sin(now * sp * 2)); roll.position.y = face.position.y = 1.9 + hop * .35; roll.scale.set(1 + (1 - hop) * .05, 1 - (1 - hop) * .06, 1 + (1 - hop) * .05); roll.rotation.x = now * sp; boss.rotation.y = Math.sin(now * .8) * .08; shadowB.scale.setScalar(1 - hop * .2); }
+      ballM.emissive.set(B.flashT > 0 ? '#555555' : '#000000');
+      aura.material.opacity = .22 + Math.sin(now * 3) * .06 + B.layer * .06;
+    },
+  };
+}
+
 export function buildArena(ch, X) {
-  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market][ch] || ginkgo)(X);
+  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel, soccer][ch] || ginkgo)(X);
   if (ch === 4) { X.sky = X.scene.background; X.boltSky = grad(X, [['#3a4a6a', 0], ['#8a9ac0', .6], ['#4a5a7a', 1]]); }
   return a;
 }

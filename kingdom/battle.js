@@ -18,8 +18,9 @@ const CB = campusBonus(CAMP);
 const FX = teamFx(PICK); FX.heal *= CB.heal; FX.charge *= CB.charge;
 // 요일 훈련: 캠퍼스 모험 창에서 시작하면 그날 자원을 많이 주는 짧은 전투가 된다
 const TRAIN = trainActive(CAMP), TK = TRAIN && TRAIN_KINDS[TRAIN.kind];
-const SEL = TRAIN ? (() => { const ch = TK.ch, tier = (CHAPTERS[ch - 1].tier || ch); return { ch, st: Math.max(1, trainStage(CAMP) - (tier - 1) * 4) }; })() : loadSel(CAMP);
+const SEL = TRAIN ? (() => { const ch = TK.ch; return { ch, st: Math.max(1, Math.round(trainStage(CAMP) - (ch - 1) * 2.5)) }; })() : loadSel(CAMP);
 const CH0 = SEL.ch, STAGE = SEL.st, CH = bossChOf(CH0, STAGE), CHD = CHAPTERS[CH - 1], IN_TOWER = !TRAIN && CH0 === TOWER;   // CH = 나오는 보스의 챕터
+const AK = akOf(CH);   // 무대 · 보스 모습 종류 (bosses.js)
 const SM = TRAIN ? Object.assign({}, stageMulOf(CH0, STAGE), { hp: stageMulOf(CH0, STAGE).hp * .7 }) : stageMulOf(CH0, STAGE), SID = TRAIN ? '요일 훈련' : stageName(CH0, STAGE), PLACE = TRAIN ? `요일 훈련 · ${TK.name}` : IN_TOWER ? `도전의 탑 ${STAGE}층` : CHD.place;
 document.getElementById('stg').textContent = SID; document.getElementById('st-sub').textContent = TRAIN ? 'TRAINING' : 'STAGE ' + SID;
 document.getElementById('st-place').textContent = PLACE; document.getElementById('st-title').textContent = PLACE; document.getElementById('boss-name').textContent = CHD.boss;
@@ -89,8 +90,9 @@ let shakeT = 0, shakeAmp = 0; const shake = (amp, dur = .3) => { shakeAmp = Math
 
 /* ───────── 무대 · 보스 (챕터별) ───────── */
 const cast = o => { o.castShadow = true; o.receiveShadow = true; return o; };
-const ARENA = buildArena(CH, { THREE, scene, tex, cast, hemi, sun, fill, glowT, tween, reveal: () => showReveal() });
+const ARENA = buildArena(AK, { place: CHD.place, THREE, scene, tex, cast, hemi, sun, fill, glowT, tween, reveal: () => showReveal() });
 const { boss, arms } = ARENA;
+{ const an = ARENA.name; ARENA.name = () => AK === 4 ? an() : CHD.boss; }   // 보스 이름은 동네마다
 
 /* ───────── 친구들 ───────── */
 function spriteTex(id, pose, expr, cb) {
@@ -113,7 +115,7 @@ const alive = () => units.filter(u => !u.dead);
 let buffT = 0;   // 지원 스킬: 팀 공격력 +40%
 
 /* ───────── 보스 상태 ───────── */
-const B = { layer: 0, hp: LAYERS[0], trail: LAYERS[0], slamT: 3, bombT: 6.5, stun: 0, burn: 0, burnT: 0, stagger: 0, taunt: 0, dead: false, flashT: 0, spT: CH > 1 ? 7.5 : 1e9, glareT: 0, blind: 0, vanish: 0, nerf: 0 };
+const B = { layer: 0, hp: LAYERS[0], trail: LAYERS[0], slamT: 3, bombT: 6.5, stun: 0, burn: 0, burnT: 0, stagger: 0, taunt: 0, dead: false, flashT: 0, spT: AK > 1 ? 7.5 : 1e9, glareT: 0, blind: 0, vanish: 0, nerf: 0 };
 const bossCenter = new THREE.Vector3(5.2, 2.6, .4);
 const stunStars = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(additive('#ffe58a')); s.scale.set(.5, .5, 1); stunStars.add(s); } stunStars.visible = false; stunStars.position.set(5.2, 6.4, -.4); scene.add(stunStars);
 function damageBoss(n, opts = {}) {
@@ -150,18 +152,28 @@ let wave = 0, mobKills = 0, firstSpawn = false, combo = 0, comboT = 0, bestCombo
 // 이미 깬 스테이지는 웨이브를 건너뛰고 바로 보스전도 할 수 있다
 const CLEARED = !TRAIN && !IN_TOWER && STAGE < progOf(CAMP, CH0);
 const mobsAlive = () => MOBS.filter(m => !m.dead);
-const MOB_NAME = { 1: '은행 열매', 2: '고장 난 모니터', 3: '꼬마 유령', 4: '벽돌 졸개', 5: '졸개', 6: '표 검사 로봇', 7: '떡꼬치' };
-const mobName = () => MOB_NAME[CH] || '졸개';
+const MOB_NAME = { 1: '은행 열매', 2: '고장 난 모니터', 3: '꼬마 유령', 4: '벽돌 졸개', 5: '졸개', 6: '표 검사 로봇', 7: '떡꼬치', 8: '골판지 상자', 9: '탱탱볼' };
+const mobName = () => MOB_NAME[AK] || '졸개';
 function makeMob() {
-  const g = new THREE.Group(), M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .6 }, o)), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  // 카툰 느낌: 툰 재질 + 잉크 외곽선 + 큰 눈 · 볼터치 · 작은 발
+  const g = new THREE.Group(), ink = new THREE.MeshBasicMaterial({ color: '#231c17', side: THREE.BackSide }), M = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, emissive: c, emissiveIntensity: .28 }, o)), add = (geo, m, x, y, z, line = .07) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); if (line && !m.transparent) { const l = new THREE.Mesh(geo, ink); l.scale.setScalar(1 + line); o.add(l); } return o; };
   let eyeY = .55, eyeZ = .38;
-  if (CH === 2) { add(new THREE.BoxGeometry(.9, .62, .2), M('#2a2f3a'), 0, .7, 0); add(new THREE.PlaneGeometry(.76, .48), new THREE.MeshBasicMaterial({ color: '#4ff0ff' }), 0, .7, .11); add(new THREE.BoxGeometry(.1, .3, .1), M('#2a2f3a'), 0, .25, 0); add(new THREE.BoxGeometry(.5, .06, .3), M('#2a2f3a'), 0, .08, 0); eyeY = .72; eyeZ = .13; }
-  else if (CH === 3) { add(new THREE.SphereGeometry(.38, 14, 10), M('#f2f4ff', { transparent: true, opacity: .85 }), 0, .75, 0); add(new THREE.ConeGeometry(.38, .6, 14, 1, true), M('#f2f4ff', { transparent: true, opacity: .75, side: THREE.DoubleSide }), 0, .32, 0).rotation.x = Math.PI; eyeY = .8; eyeZ = .34; }
-  else if (CH === 4) { add(new THREE.BoxGeometry(.8, .55, .45), M('#b8562f'), 0, .32, 0); add(new THREE.BoxGeometry(.82, .04, .47), M('#e9dcc4'), 0, .35, 0); eyeY = .45; eyeZ = .24; }
-  else if (CH === 6) { add(new THREE.BoxGeometry(.6, .7, .5), M('#2f6fb8'), 0, .55, 0); add(new THREE.CylinderGeometry(.18, .18, .52, 12), M('#23262e'), 0, .18, 0).rotation.x = Math.PI / 2; add(new THREE.BoxGeometry(.4, .14, .02), M('#ffd23f'), 0, .5, .26); eyeY = .72; eyeZ = .26; }
-  else if (CH === 7) { add(new THREE.CylinderGeometry(.03, .03, 1.3, 6), M('#c9a06a'), 0, .65, 0); [0, 1, 2].forEach(i => add(new THREE.CylinderGeometry(.16, .16, .32, 12), M('#fff4e0'), 0, .35 + i * .3, 0)); add(new THREE.SphereGeometry(.2, 10, 8), M('#e0321e', { roughness: .3 }), 0, .98, 0); eyeY = .66; eyeZ = .16; }
+  if (AK === 2) { add(new THREE.BoxGeometry(.9, .62, .2), M('#2a2f3a'), 0, .7, 0); add(new THREE.PlaneGeometry(.76, .48), new THREE.MeshBasicMaterial({ color: '#4ff0ff' }), 0, .7, .11); add(new THREE.BoxGeometry(.1, .3, .1), M('#2a2f3a'), 0, .25, 0); add(new THREE.BoxGeometry(.5, .06, .3), M('#2a2f3a'), 0, .08, 0); eyeY = .72; eyeZ = .13; }
+  else if (AK === 3) { add(new THREE.SphereGeometry(.38, 14, 10), M('#f2f4ff', { transparent: true, opacity: .85 }), 0, .75, 0); add(new THREE.ConeGeometry(.38, .6, 14, 1, true), M('#f2f4ff', { transparent: true, opacity: .75, side: THREE.DoubleSide }), 0, .32, 0).rotation.x = Math.PI; eyeY = .8; eyeZ = .34; }
+  else if (AK === 4) { add(new THREE.BoxGeometry(.8, .55, .45), M('#b8562f'), 0, .32, 0); add(new THREE.BoxGeometry(.82, .04, .47), M('#e9dcc4'), 0, .35, 0); eyeY = .45; eyeZ = .24; }
+  else if (AK === 6) { add(new THREE.BoxGeometry(.6, .7, .5), M('#2f6fb8'), 0, .55, 0); add(new THREE.CylinderGeometry(.18, .18, .52, 12), M('#23262e'), 0, .18, 0).rotation.x = Math.PI / 2; add(new THREE.BoxGeometry(.4, .14, .02), M('#ffd23f'), 0, .5, .26); eyeY = .72; eyeZ = .26; }
+  else if (AK === 8) { add(new THREE.BoxGeometry(.75, .6, .6), M('#c8935a'), 0, .4, 0); add(new THREE.BoxGeometry(.77, .12, .2), M('#e9d6a0'), 0, .7, 0, 0); add(new THREE.BoxGeometry(.77, .04, .62), M('#a87848'), 0, .71, 0, 0); eyeY = .45; eyeZ = .31; }
+  else if (AK === 9) { const c = ['#e5484d', '#5b8def', '#ffd23f', '#2f8f6b'][Math.floor(Math.random() * 4)]; add(new THREE.SphereGeometry(.4, 16, 12), M(c, { roughness: .3 }), 0, .42, 0); add(new THREE.TorusGeometry(.4, .035, 6, 20), M('#ffffff'), 0, .42, 0, 0).rotation.y = Math.PI / 2; eyeY = .5; eyeZ = .36; }
+  else if (AK === 7) { add(new THREE.CylinderGeometry(.03, .03, 1.3, 6), M('#c9a06a'), 0, .65, 0); [0, 1, 2].forEach(i => add(new THREE.CylinderGeometry(.16, .16, .32, 12), M('#fff4e0'), 0, .35 + i * .3, 0)); add(new THREE.SphereGeometry(.2, 10, 8), M('#e0321e', { roughness: .3 }), 0, .98, 0); eyeY = .66; eyeZ = .16; }
   else { add(new THREE.SphereGeometry(.42, 16, 12), M('#f2b720', { emissive: '#7a4a00', emissiveIntensity: .25 }), 0, .45, 0); add(new THREE.ConeGeometry(.14, .3, 6), M('#5fae4e'), .05, .95, 0).rotation.z = -.4; }
-  [-.12, .12].forEach(x => { add(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), x, eyeY, eyeZ); add(new THREE.SphereGeometry(.035, 6, 5), new THREE.MeshBasicMaterial({ color: '#231c17' }), x, eyeY, eyeZ + .05); });
+  [-.13, .13].forEach(x => {   // 큰 눈 + 반짝이 + 볼터치
+    add(new THREE.SphereGeometry(.085, 12, 10), new THREE.MeshBasicMaterial({ color: '#ffffff' }), x, eyeY, eyeZ, .18).scale.set(1, 1.2, .5);
+    add(new THREE.SphereGeometry(.055, 10, 8), new THREE.MeshBasicMaterial({ color: '#231c17' }), x, eyeY - .01, eyeZ + .04, 0).scale.set(1, 1.15, .5);
+    add(new THREE.SphereGeometry(.02, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffffff' }), x + .02, eyeY + .03, eyeZ + .07, 0);
+    add(new THREE.CircleGeometry(.05, 12), new THREE.MeshBasicMaterial({ color: '#ff8fa8', transparent: true, opacity: .75 }), x * 1.7, eyeY - .1, eyeZ + .01, 0);
+  });
+  if (AK !== 3) [-.14, .14].forEach(x => add(new THREE.SphereGeometry(.09, 8, 6), M('#3a2f2a'), x, .05, .05, .1).scale.set(1, .6, 1.3));   // 작은 발
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(.42, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .02; g.add(sh);
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(.8, .1), new THREE.MeshBasicMaterial({ color: '#231c17', depthTest: false })), fill = new THREE.Mesh(new THREE.PlaneGeometry(.76, .06), new THREE.MeshBasicMaterial({ color: '#ff5a4a', depthTest: false }));
   bg.position.set(0, 1.45, 0); fill.position.set(0, 1.45, .01); bg.renderOrder = fill.renderOrder = 20; g.add(bg, fill); g.userData.fill = fill;
   return g;
@@ -181,7 +193,7 @@ function damageMob(n, opts = {}) {
 }
 function damageMob1(m, n, opts) {
   const crit = opts.crit ?? Math.random() < .15, dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * rnd(.92, 1.08));
-  m.hp -= dmg; m.flash = .12; KS.fx(crit ? 'crit' : 'hit');
+  m.hp -= dmg; m.flash = .12; m.punch = .18; KS.fx(crit ? 'crit' : 'hit');
   popText(m.pos.clone().add(new THREE.Vector3(rnd(-.3, .3), 1.7, .4)), crit ? 'big' : 'mid', fmt(dmg));
   if (m.hp <= 0) {
     m.dead = true; mobKills++; flash(ARENA.hitColor, 3.5, m.pos.clone().add(new THREE.Vector3(0, .6, 0)), .45); KS.fx('break');
@@ -207,7 +219,8 @@ function stepMobs(dt) {
     else if (!m.y && (m.atkT -= dt) <= 0) { m.atkT = rnd(1.2, 1.6); m.lunge = .25; hurt(tgt, 110 * SM.dmg); }
     m.lunge = Math.max(0, (m.lunge || 0) - dt);
     const lx = m.lunge > 0 ? -Math.sin(m.lunge / .25 * Math.PI) * .3 : 0;
-    m.g.position.set(m.pos.x + lx, m.y + Math.abs(Math.sin(m.bob)) * .12, m.pos.z); m.g.rotation.y = -.5 + Math.sin(m.bob * .5) * .1;
+    m.punch = Math.max(0, (m.punch || 0) - dt); const sq = Math.abs(Math.sin(m.bob)), pk = m.punch > 0 ? Math.sin(m.punch / .18 * Math.PI) * .25 : 0;
+    m.g.position.set(m.pos.x + lx, m.y + sq * .12, m.pos.z); m.g.rotation.y = -.5 + Math.sin(m.bob * .5) * .1; m.g.scale.set(1.45 * (1 + pk + (1 - sq) * .05), 1.45 * (1 - pk * .6 + sq * .06), 1.45 * (1 + pk));
     m.g.userData.fill.scale.x = Math.max(.01, m.hp / m.max); m.g.userData.fill.position.x = -.38 * (1 - m.hp / m.max);
   });
   if (wave < WAVES && !mobsAlive().length && firstSpawn) {
@@ -434,28 +447,35 @@ const zoneHits = (b, u) => b.axis === 'x' ? Math.abs(u.pos.z - b.at.z) < b.w / 2
 function armsUp() { arms.forEach(a => tween(.5, k => { a.rotation.z = a.userData.side * (-1.05 - k * .9); })); }
 const randomTargets = n => alive().sort(() => Math.random() - .5).slice(0, Math.min(n, alive().length));
 const sayBoss = (txt, y = 2.6) => popText(bossCenter.clone().add(new THREE.Vector3(0, y, 0)), 'info', txt);
-const revealed = () => CH === 4 && B.layer === 2;
+const revealed = () => AK === 4 && B.layer === 2;
 function startBombs() {
   const L = B.layer;
-  if (CH === 2) {   // 레이저 줄: 가로 한 줄 + 세로 한 줄
+  if (AK === 2) {   // 레이저 줄: 가로 한 줄 + 세로 한 줄
     const [a, b] = randomTargets(2);
     if (a) addZone({ at: a.pos, axis: 'x', w: 1.3, color: '#ff3ad2', dmg: 1000 + L * 150, dur: 2.0 });
     if (b) addZone({ at: b.pos, axis: 'z', w: 1.5, color: '#2df0ff', dmg: 1000 + L * 150, dur: 2.3 });
     sayBoss('레이저!');
-  } else if (CH === 3) {   // 유령 손
+  } else if (AK === 3) {   // 유령 손
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: 1.15, color: '#8a5aff', dmg: 1050 + L * 150 }));
     sayBoss('유령 손!');
   } else if (revealed()) {   // 코드 블록 비: 작은 원 여러 개
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: .9, color: '#5dff8a', dmg: 750, dur: 2 }));
     for (let i = 0; i < 3; i++) addZone({ at: new THREE.Vector3(rnd(-5.5, 3), 0, rnd(-1.6, 1.4)), r: .9, color: '#5dff8a', dmg: 750, dur: 1.7 + i * .3 });
     sayBoss('코드 블록 비!');
-  } else if (CH === 4) {
+  } else if (AK === 4) {
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: 1.2, color: '#ff8a3a', dmg: 1050 + L * 150 }));
     sayBoss('벽돌 낙하!');
-  } else if (CH === 6) {   // 기차 돌진: 가로 줄 두 개
+  } else if (AK === 6) {   // 기차 돌진: 가로 줄 두 개
     randomTargets(2).forEach((u, i) => addZone({ at: u.pos, axis: 'x', w: 1.4, color: i ? '#ffd23f' : '#ff6a3a', dmg: 1050 + L * 150, dur: 1.9 + i * .4 }));
     sayBoss('기차 돌진!');
-  } else if (CH === 7) {   // 떡 비: 작은 원 여러 개
+  } else if (AK === 8) {   // 상자 폭탄: 친구 위로 상자가 떨어진다
+    randomTargets(3).forEach(u => addZone({ at: u.pos, r: 1.05, color: '#c8935a', dmg: 950 + L * 140, dur: 1.9 }));
+    sayBoss('상자 폭탄!');
+  } else if (AK === 9) {   // 슛! 세로 줄 두 개 + 튕기는 공 하나
+    randomTargets(2).forEach((u, i) => addZone({ at: u.pos, axis: 'z', w: 1.3, color: i ? '#5b8def' : '#ffffff', dmg: 1000 + L * 150, dur: 1.8 + i * .4 }));
+    const [c] = randomTargets(1); if (c) addZone({ at: c.pos, r: 1, color: '#ffd23f', dmg: 850 + L * 120, dur: 2.4 });
+    sayBoss('강슛!');
+  } else if (AK === 7) {   // 떡 비: 작은 원 여러 개
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: .95, color: '#ff4a3a', dmg: 820 + L * 120, dur: 2 }));
     for (let i = 0; i < 3; i++) addZone({ at: new THREE.Vector3(rnd(-5.5, 3), 0, rnd(-1.6, 1.4)), r: .9, color: '#ff8a3c', dmg: 820 + L * 120, dur: 1.7 + i * .3 });
     sayBoss('떡 비!');
@@ -489,14 +509,16 @@ function stepBombs(dt) {
 }
 // 챕터 특수 공격: 보스가 기절하면 끊긴다
 function special() {
-  if (CH === 2) { B.glareT = 1.5; KS.fx('charge'); sayBoss('번쩍 준비…', 1.4); return; }
-  if (CH === 3) {
+  if (AK === 2) { B.glareT = 1.5; KS.fx('charge'); sayBoss('번쩍 준비…', 1.4); return; }
+  if (AK === 3) {
     if ((B.spN = (B.spN || 0) + 1) % 2) { B.vanish = 4.5; KS.fx('vanish'); sayBoss('사라졌다…', 1.4); flash('#8aa0ff', 6, bossCenter, .6); }
     else { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 4.5); }
     return;
   }
-  if (CH === 6) { B.nerf = 4; KS.fx('warn'); sayBoss('빠아앙! 경적 · 공격 -30%', 1.4); screenFlash('#ffd23f', .3); shake(.2, .4); return; }
-  if (CH === 7) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '매워서 기절'); sayBoss('매운맛 폭탄!', 1.4); return; }
+  if (AK === 6) { B.nerf = 4; KS.fx('warn'); sayBoss('빠아앙! 경적 · 공격 -30%', 1.4); screenFlash('#ffd23f', .3); shake(.2, .4); return; }
+  if (AK === 8) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '테이프에 묶임'); sayBoss('테이프 칭칭!', 1.4); return; }
+  if (AK === 9) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3, '옐로카드'); KS.fx('warn'); sayBoss('삐익! 옐로카드!', 1.4); screenFlash('#ffd23f', .25); return; }
+  if (AK === 7) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '매워서 기절'); sayBoss('매운맛 폭탄!', 1.4); return; }
   if (revealed()) { B.nerf = 4; KS.fx('glitch'); sayBoss('밸런스 패치 · 공격 -30%', 1.4); screenFlash('#5dff8a', .35); flash('#5dff8a', 8, bossCenter, .8); }
 }
 function fireGlare() { KS.fx('flash'); ARENA.glare && ARENA.glare(0); B.blind = 3; screenFlash('#ffffff', .95); shake(.15, .3); sayBoss('눈부셔!', 1.4); }
@@ -605,6 +627,7 @@ function finish(win) {
     // 그림으로 보여 주는 결과: 기록 칩 · 친구 경험치 바 · 획득 카드 · 보상 숫자
     const chips = [];
     if (win && newStars) chips.push(['star', `새 별 ${newStars}개`, '#ffe58a']);
+    if (unlocked && STAGE === 1 && CHD.dist && !IN_TOWER && !TRAIN) chips.push(['school', `${CHD.place} 탐험 완료 · 캠퍼스에서 복구하기`, '#ffe58a']);
     if (unlocked) chips.push(['next', IN_TOWER ? `탑 ${STAGE + 1}층 열림` : `${CH0}-${STAGE + 1} 열림`, '#c8f5d2']);
     [].concat(chapOpen || []).filter(Boolean).forEach(n => chips.push(['lock', `${CHAPTERS[n - 1].place} 열림`, '#c8f5d2']));
     if (tickets) chips.push(['star', `뽑기권 ×${tickets}`, '#ffe58a']);
@@ -630,7 +653,7 @@ function finish(win) {
 }
 $('go-boss').hidden = !CLEARED;
 $('go-boss').onclick = () => { skipWaves(); $('go').click(); };
-$('go').onclick = () => { KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo'][CH]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
+$('go').onclick = () => { KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
 $('r-retry').onclick = () => location.reload();
 $('r-camp').onclick = () => { location.href = './'; };
 $('b-auto').onclick = () => { auto = !auto; $('b-auto').classList.toggle('on', auto); };
@@ -657,7 +680,7 @@ function step(dt) {
     }
     if (B.bombT <= 0 && !bombs.length) { B.bombT = rnd(8.5, 10.5); startBombs(); KS.fx('warn'); }
     if (B.glareT > 0) { B.glareT -= dt; ARENA.glare(1 - B.glareT / 1.5); if (B.glareT <= 0) fireGlare(); }
-    else if ((CH !== 4 || revealed()) && (B.spT -= dt * haste) <= 0) { B.spT = rnd(11, 13.5); special(); }
+    else if ((AK !== 4 || revealed()) && (B.spT -= dt * haste) <= 0) { B.spT = rnd(11, 13.5); special(); }
   }
   stepBombs(B.stun > 0 ? 0 : dt);
   stepMobs(dt);
