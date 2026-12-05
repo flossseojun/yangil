@@ -306,6 +306,65 @@ DISTRICTS.forEach(d => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); sp.renderOrder = 14; sp.position.set(d.at[0], 9, d.at[1]); sp.userData.base = 1.6; sp.userData.dist = d.id; sp.userData.w = 400 / 124;
   outside.add(sp); mapLabels.push(sp); distMarks.push(sp);
 });
+// 아직 탐험 안 한 동네는 구름으로 덮인다. 전투로 탐험하면 구름이 걷히며 "잠금 해제"
+const fogs = DISTRICTS.map(() => null);
+let nextRing = null;
+function nextDist() { return DISTRICTS.find(d => !distOpen(d)); }
+function buildFog(i) {
+  const d = DISTRICTS[i], g = new THREE.Group(); let sd = i * 131 + 7; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  const n = Math.round(10 + d.r / 5), isNext = nextDist() === d;
+  for (let k = 0; k < n; k++) {
+    const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * d.r * .85, sc = d.r * (.35 + R() * .3);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: isNext ? '#eef2f6' : '#b9bec8', transparent: true, opacity: .92, depthWrite: false }));
+    sp.position.set(d.at[0] + Math.cos(a) * rr, 3 + R() * 5, d.at[1] + Math.sin(a) * rr); sp.scale.setScalar(sc); sp.userData = { y: sp.position.y, ph: R() * 6, sc }; sp.renderOrder = 3; g.add(sp);
+  }
+  const shade = new THREE.Mesh(new THREE.CircleGeometry(d.r, 40), new THREE.MeshBasicMaterial({ color: '#3a3f4a', transparent: true, opacity: .32, depthWrite: false }));
+  shade.rotation.x = -Math.PI / 2; shade.position.set(d.at[0], -.38, d.at[1]); g.add(shade); g.userData.shade = shade;
+  outside.add(g); fogs[i] = g;
+}
+function syncFog() {
+  DISTRICTS.forEach((d, i) => { const open = distOpen(d); if (!open && !fogs[i]) buildFog(i); else if (open && fogs[i] && !fogs[i].userData.going) { outside.remove(fogs[i]); fogs[i] = null; } });
+  const nd = nextDist();
+  if (nextRing) { outside.remove(nextRing); nextRing = null; }
+  if (nd) {   // 다음 탐험지: 노란 고리가 깜빡인다
+    nextRing = new THREE.Mesh(new THREE.RingGeometry(nd.r * .92, nd.r, 48), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .7, depthWrite: false, side: THREE.DoubleSide }));
+    nextRing.rotation.x = -Math.PI / 2; nextRing.position.set(nd.at[0], -.3, nd.at[1]); outside.add(nextRing);
+  }
+}
+function stepFog(dt, t) {
+  fogs.forEach(g => { if (!g || g.userData.going) return; g.children.forEach(sp => { if (sp.isSprite) sp.position.y = sp.userData.y + Math.sin(t * .6 + sp.userData.ph) * .5; }); });
+  if (nextRing) nextRing.material.opacity = .45 + Math.sin(t * 3) * .3;
+}
+function clearFog(i, done) {
+  const g = fogs[i]; if (!g) return done && done(); g.userData.going = true; const d = DISTRICTS[i];
+  g.children.forEach(sp => { if (!sp.isSprite) return; const p0 = sp.position.clone(), dx = p0.x - d.at[0], dz = p0.z - d.at[1], L = Math.hypot(dx, dz) || 1; tween(1.6, k => { const e = 1 - Math.pow(1 - k, 2); sp.position.set(p0.x + dx / L * d.r * .9 * e, p0.y + e * 6, p0.z + dz / L * d.r * .9 * e); sp.scale.setScalar(sp.userData.sc * (1 + e * .6)); sp.material.opacity = .92 * (1 - e); }); });
+  const sh = g.userData.shade; tween(1.6, k => { sh.material.opacity = .32 * (1 - k); }, () => { outside.remove(g); fogs[i] = null; done && done(); });
+}
+function unlockBanner(d) {
+  const el = document.createElement('div'); el.className = 'unlock-bn';
+  el.innerHTML = `<small>탐험 완료!</small><b>${d.name}</b><span>동네가 열렸어요 · 눌러서 복구해 보세요</span>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show'));
+  const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); };
+  el.onclick = close; setTimeout(close, 3200);
+}
+// 새로 탐험한 동네를 차례로 열어 준다 (처음 보는 저장은 지금 상태를 본 것으로)
+function playUnlocks() {
+  if (!G.seenOpen) { G.seenOpen = DISTRICTS.filter(distOpen).map(d => d.id); save(); return; }
+  const fresh = DISTRICTS.filter(d => distOpen(d) && !G.seenOpen.includes(d.id)); if (!fresh.length) return;
+  // 창(수첩 · 이야기 등)이 떠 있으면 닫힌 뒤에 보여 준다
+  const busy = () => [...document.querySelectorAll('.modal, .story, .tut')].some(m => !m.hidden && m.offsetParent !== null);
+  if (busy()) return setTimeout(playUnlocks, 700);
+  const one = k => {
+    if (k >= fresh.length) { const nd = nextDist(); if (nd) setTimeout(() => toast('다음 탐험지: ' + nd.name + ' · 전투로 가 보자!'), 600); return; }
+    const d = fresh[k], i = DISTRICTS.indexOf(d);
+    flyTo(d.at[0], d.at[1], .55, 1.2, () => {
+      KS.fx('reveal'); clearFog(i); setTimeout(() => { sparkle(d.at[0], 3, d.at[1], 34); KS.fx('fanfare'); typeof buzz === 'function' && buzz([30, 40, 60]); unlockBanner(d); }, 700);
+      G.seenOpen.push(d.id); save(); refreshDistMarks();
+      setTimeout(() => one(k + 1), 3600);
+    });
+  };
+  one(0);
+}
 function refreshDistMarks() { distMarks.forEach(s => { const t = s.material.map, c = t.image, g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); t.userData.draw(g); t.needsUpdate = true; }); }
 function stepLabels() { const k = 1 / camera.zoom; mapLabels.forEach(s => { const b = s.userData.base * 5.2 * k; s.scale.set(b, b / (s.userData.w || 3.75), 1); s.visible = camera.zoom < 1.4 || s.userData.base > 1; }); }
 // 담장 · 산울타리 · 정문
@@ -1033,7 +1092,7 @@ function perfCheck() {
 }
 function loop() {
   const dt = Math.min(clock.getDelta(), .05), now = Date.now(), t = performance.now() / 1000;
-  controls.update(); stepLabels(); stepTown(dt); stepPeople(dt); stepGifts(dt); perfCheck(); stepAnimated(dt, t); stepLeaves(dt, t); stepSky(dt, t);
+  controls.update(); stepLabels(); stepTown(dt); stepFog(dt, t); stepPeople(dt); stepGifts(dt); perfCheck(); stepAnimated(dt, t); stepLeaves(dt, t); stepSky(dt, t);
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.f(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
   FAC_ORDER.forEach(f => syncBubble(f, now)); HOOK.tick.forEach(f => f(dt, t));
   if (talk) { if (performance.now() > talk.until) { talk.el.remove(); talk = null; } else { const [x, y] = toScreen(talk.p.spr.position.clone().add(new THREE.Vector3(0, 2.1, 0))); talk.el.style.left = x + 'px'; talk.el.style.top = y + 'px'; } }
@@ -1043,6 +1102,7 @@ function loop() {
 hud(); loop();
 setInterval(() => { save(); refreshReqBadge(); }, 5000);
 $('loading').remove();
+syncFog(); setTimeout(playUnlocks, 1400);
 /* ───────── 이야기: 망한 양일고를 다시 세운다 ───────── */
 const BOSS_LIST = ['학교 앞 골목의 <b>은행왕</b>', '양평역의 <b>폭주 기관차</b>', '물맑은시장의 <b>떡볶이 대왕</b>', '그리고 양일고 본관 옥상의… <b>?</b>'];
 function storyPages() {
