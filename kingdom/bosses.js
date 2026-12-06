@@ -693,8 +693,88 @@ function ambulance(X) {
   };
 }
 
+/* ───────── 13. 남한강 철교 · 거대 구름이 (염서준의 도마뱀이 남한강 밑에서 커졌다) ───────── */
+function gureum(X) {
+  const { scene, tex, cast } = X;
+  lights(X, { sky: [['#4a7ab8', 0], ['#a8cce8', .55], ['#ffe2c0', 1]], fog: ['#c8dce8', 22, 52], hemi: ['#f4f8ff', '#4a6a5a', 1.05], sun: ['#fff0d8', 1.8, [6, 11, 8]], fill: ['#a8d8ff', .55] });
+  // 강변 자갈밭
+  floorOf(X, (g) => { g.fillStyle = '#b8b0a0'; g.fillRect(0, 0, 512, 512); for (let k = 0; k < 500; k++) { g.fillStyle = `hsl(${30 + Math.random() * 20}, ${8 + Math.random() * 10}%, ${55 + Math.random() * 25}%)`; g.beginPath(); g.ellipse(Math.random() * 512, Math.random() * 512, 4 + Math.random() * 7, 3 + Math.random() * 5, Math.random() * 3, 0, 7); g.fill(); } }, [4, 2]);
+  // 남한강: 뒤쪽 넓은 강 + 보스 주위 물웅덩이
+  const waterT = tex(256, 256, (g, w, h) => { g.fillStyle = '#3f86b8'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; for (let k = 0; k < 40; k++) { const x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 10, y - 5, x + 22, y); g.stroke(); } });
+  waterT.wrapS = waterT.wrapT = THREE.RepeatWrapping; waterT.repeat.set(6, 2);
+  const waterM = new THREE.MeshStandardMaterial({ map: waterT, roughness: .15, metalness: .2, transparent: true, opacity: .92 });
+  const river = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), waterM); river.rotation.x = -Math.PI / 2; river.position.set(0, .02, -11); scene.add(river);
+  const poolT = waterT.clone(); poolT.repeat.set(2, 2); poolT.needsUpdate = true;
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(3.6, 40), new THREE.MeshStandardMaterial({ map: poolT, roughness: .15, metalness: .2, transparent: true, opacity: .9 })); pool.rotation.x = -Math.PI / 2; pool.position.set(BOSS_AT[0], .03, BOSS_AT[2]); scene.add(pool);
+  // 철교: 빨간 트러스 다리 · 교각
+  const steelM = new THREE.MeshStandardMaterial({ color: '#c8443a', roughness: .5, metalness: .3 }), pierM = new THREE.MeshStandardMaterial({ color: '#b8b4aa' });
+  const bridge = new THREE.Group(); bridge.position.set(0, 0, -14);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(60, .5, 2.4), pierM); deck.position.y = 4.2; bridge.add(deck);
+  [-24, -12, 0, 12, 24].forEach(x => { const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, 4.4, 2), pierM); p.position.set(x, 2, 0); bridge.add(p); });
+  [-1, 1].forEach(sd => { const top = new THREE.Mesh(new THREE.BoxGeometry(60, .25, .25), steelM); top.position.set(0, 7, sd * 1.1); bridge.add(top); const bot = new THREE.Mesh(new THREE.BoxGeometry(60, .25, .25), steelM); bot.position.set(0, 4.5, sd * 1.1); bridge.add(bot); for (let i = 0; i < 20; i++) { const x = -28.5 + i * 3; const v = new THREE.Mesh(new THREE.BoxGeometry(.2, 2.5, .2), steelM); v.position.set(x, 5.75, sd * 1.1); bridge.add(v); const d = new THREE.Mesh(new THREE.BoxGeometry(.18, 3.8, .18), steelM); d.position.set(x + 1.5, 5.75, sd * 1.1); d.rotation.z = (i % 2 ? 1 : -1) * .87; bridge.add(d); } });
+  scene.add(bridge);
+  // 지나가는 기차 · 먼 산
+  const train = new THREE.Group(); train.position.set(-40, 5.1, -14);
+  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(5, 1.4, 1.6), new THREE.MeshStandardMaterial({ color: i ? '#e9e4d8' : '#2f6fb8' })); c.position.x = i * -5.3; train.add(c); const st = new THREE.Mesh(new THREE.BoxGeometry(5.02, .25, 1.62), new THREE.MeshStandardMaterial({ color: '#2f6fb8' })); st.position.set(i * -5.3, -.2, 0); train.add(st); }
+  scene.add(train);
+  [[-18, '#6a8a7a', 9], [0, '#7a9a8a', 11], [18, '#6a8a7a', 8]].forEach(([x, c, h]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(12, h, 6), new THREE.MeshStandardMaterial({ color: c, roughness: 1 })); m.position.set(x, h / 2 - .5, -26); scene.add(m); });
+  // 갈대
+  const reedM = new THREE.MeshStandardMaterial({ color: '#c9b070' });
+  for (let i = 0; i < 26; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, 1.2 + Math.random() * .6, 4), reedM); r.position.set(-15 + Math.random() * 30, .5, -4.6 - Math.random() * 1.2); r.rotation.z = (Math.random() - .5) * .3; scene.add(r); }
+
+  // 보스: 거대 구름이 (크림색 도마뱀 · 머리 위에 작은 구름)
+  const boss = new THREE.Group(); boss.position.set(...BOSS_AT); boss.scale.setScalar(1.35); scene.add(boss);
+  const skinT = tex(128, 128, (g, w, h) => { g.fillStyle = '#f1dc9a'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a5038'; for (let k = 0; k < 34; k++) { g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 4, 0, 7); g.fill(); } });
+  const skinM = new THREE.MeshStandardMaterial({ map: skinT, roughness: .55 }), bellyM = new THREE.MeshStandardMaterial({ color: '#fff4dc', roughness: .6 }), inkM = new THREE.MeshBasicMaterial({ color: '#231c17' });
+  const rig = new THREE.Group(); boss.add(rig);
+  const body = cast(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), skinM)); body.scale.set(1.5, .95, 2.1); body.position.set(0, .8, -.4); rig.add(body);
+  const neck = new THREE.Group(); neck.position.set(0, 1.5, 1.1); rig.add(neck);
+  const head = cast(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), skinM)); head.scale.set(1.25, .85, 1.15); head.position.set(0, .6, .6); neck.add(head);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), bellyM); jaw.scale.set(1.05, .45, .95); jaw.position.set(0, .2, .75); neck.add(jaw);
+  // 도마뱀 눈: 금빛 눈알 + 세로 눈동자 + 반짝
+  const goldM = new THREE.MeshStandardMaterial({ color: '#e8b040', emissive: '#6a4010', emissiveIntensity: .4, roughness: .2 });
+  [-.68, .68].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(.34, 16, 12), goldM); e.position.set(x, 1, .95); neck.add(e); const p = new THREE.Mesh(new THREE.BoxGeometry(.08, .4, .05), inkM); p.position.set(x * 1.06, 1, 1.27); neck.add(p); const sh = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); sh.position.set(x * 1.06 + .1, 1.12, 1.29); neck.add(sh); });
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(.55, .045, 6, 20, Math.PI), inkM); smile.rotation.z = Math.PI; smile.position.set(0, .45, 1.6); neck.add(smile);
+  const tongue = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, 1, 8), new THREE.MeshStandardMaterial({ color: '#ff6b8b' })); tongue.rotation.x = Math.PI / 2; tongue.position.set(0, .35, 1.6); tongue.scale.y = .01; neck.add(tongue);
+  [-.4, .4].forEach(x => { const c = new THREE.Mesh(new THREE.CircleGeometry(.14, 12), new THREE.MeshBasicMaterial({ color: '#ff9aa8', transparent: true, opacity: .7 })); c.position.set(x * 2.2, .55, 1.32); c.rotation.y = x * 1.2; neck.add(c); });
+  // 머리 위 작은 구름 (이름이 구름이!)
+  const cloud = new THREE.Group(); cloud.position.set(0, 2.2, .5); neck.add(cloud);
+  const cloudM = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .9, emissive: '#ffffff', emissiveIntensity: .15 });
+  [[0, 0, .45], [-.45, -.08, .32], [.45, -.08, .34], [.2, .2, .3], [-.2, .18, .28]].forEach(([x, y, r]) => { const c = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), cloudM); c.position.set(x, y, 0); cloud.add(c); });
+  // 꼬리 (마디가 이어져 살랑살랑)
+  const tail = []; let prev = rig;
+  for (let i = 0; i < 6; i++) { const seg = new THREE.Group(); seg.position.set(0, i ? -.05 : .7, i ? -.55 : -2.3); const m = cast(new THREE.Mesh(new THREE.SphereGeometry(.5 - i * .07, 14, 10), skinM)); m.scale.set(1, .8, 1.3); seg.add(m); prev.add(seg); tail.push(seg); prev = seg; }
+  // 앞발: 끈끈이 발가락 주먹
+  const arms = [];
+  const padM = new THREE.MeshStandardMaterial({ color: '#f7c9a0', roughness: .5 });
+  [-1, 1].forEach(sd => makeArm(X, boss, arms, sd, [1.5, 1.4, 1.1], skinM, padM, new THREE.CylinderGeometry(.22, .28, 2, 10), new THREE.DodecahedronGeometry(.45, 0)));
+  const ripple = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.5, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5, depthWrite: false })); ripple.rotation.x = -Math.PI / 2; ripple.position.set(BOSS_AT[0], .05, BOSS_AT[2]); scene.add(ripple);
+  const aura = addAura(boss, '#5ad8ff');
+  const EYE = ['#e8b040', '#ff9a3c', '#ff4a3a'];
+  let sink = 0;
+  return {
+    name: () => '거대 구름이', boss, arms, hitColor: '#c8f0ff',
+    onLayer(l) { goldM.color.set(EYE[l]); goldM.emissiveIntensity = .4 + l * .4; return l === 2 ? '마지막 한 겹! 구름이가 신이 났다' : '한 겹 격파!'; },
+    idle(now, B) {
+      waterT.offset.x = now * .03; poolT.offset.y = now * .05;
+      const rk = (now * .9) % 1.6; ripple.scale.setScalar(1 + rk * .6); ripple.material.opacity = .5 * (1 - rk / 1.6);
+      train.position.x = -40 + ((now * 6) % 120);
+      sink += ((B.vanish > 0 ? 1 : 0) - sink) * .08; rig.position.y = -sink * 1.6; arms.forEach(m => { m.visible = sink < .5; });
+      if (!B.dead) {
+        neck.rotation.y = Math.sin(now * .9) * .15; neck.rotation.x = Math.sin(now * 1.7) * .05;
+        tail.forEach((t, i) => { t.rotation.y = Math.sin(now * 2.4 - i * .6) * (.25 + B.layer * .08); });
+        const fl = (now * (B.layer === 2 ? 1.4 : .8)) % 3; tongue.scale.y = fl < .25 ? Math.sin(fl / .25 * Math.PI) * 1.4 + .01 : .01; tongue.position.z = 1.6 + tongue.scale.y * .5;
+        body.scale.y = .95 + Math.sin(now * 2) * .03;
+      }
+      cloud.position.y = 2.2 + Math.sin(now * 1.6) * .12;
+      skinM.emissive.set(B.flashT > 0 ? '#5a4a30' : '#000000');
+      aura.material.opacity = .22 + Math.sin(now * 3) * .06 + B.layer * .06;
+    },
+  };
+}
+
 export function buildArena(ch, X) {
-  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel, soccer, tractor, dohwaji, ambulance][ch] || ginkgo)(X);
+  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel, soccer, tractor, dohwaji, ambulance, gureum][ch] || ginkgo)(X);
   if (ch === 4) { X.sky = X.scene.background; X.boltSky = grad(X, [['#3a4a6a', 0], ['#8a9ac0', .6], ['#4a5a7a', 1]]); }
   return a;
 }
