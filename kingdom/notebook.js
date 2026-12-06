@@ -32,6 +32,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { G.s
 /* ───────── 2. 처음 안내 (튜토리얼) ───────── */
 if (G.tut == null && (K.lvOfFac('main') >= 1 || G.wins)) G.tut = 99;   // 이미 하던 친구는 건너뛴다
 if (G.tut == null) G.tut = 0;
+// 보스 도감: 예전 저장은 이미 깬 동네 보스를 등록해 둔다
+if (!G.boss) { G.boss = {}; CHAPTERS.forEach(c => { if (!c.tower && progOf(G, c.n) > 1) G.boss[c.n] = 1; }); }
 const colSum = () => G.stat.col || 0;
 const flags = { req: false, fight: false };
 const TUT = [
@@ -145,7 +147,7 @@ const achReady = a => !G.ach[a[0]] && a[3]() >= a[4];
 
 /* ───────── 수첩 창 ───────── */
 const nb = document.createElement('div'); nb.className = 'modal'; nb.id = 'nb'; nb.hidden = true; document.body.appendChild(nb);
-let tab = 'today', pick = null;
+let tab = 'today', pick = null, bpick = 0;
 const faceCache = {};
 const faceSVG = id => faceCache[id] || (faceCache[id] = svgURL(kitHeadSVG(id)));
 const hearts = n => Array.from({ length: 5 }, (_, i) => drawIcon(i < n ? 'heart' : 'heartOff', 13)).join('');
@@ -171,6 +173,14 @@ function tabDex() {
   return `<h3>친구 도감 <small>${own.size} / ${ROSTER.length}명 · 동아리실에서 모집해요</small></h3>${bar(own.size, ROSTER.length)}${det}
     <div class="dex pg" data-pg="dex">${ROSTER.map(f => own.has(f.id) ? `<button class="dx${pick === f.id ? ' on' : ''}" data-dx="${f.id}"><img src="${faceSVG(f.id)}" alt="" loading="lazy"><span>${f.name}</span></button>` : `<div class="dx no"><i>?</i><span>???</span></div>`).join('')}</div>`;
 }
+// 보스 도감: 잡은 보스는 사진 · 처음 잡으면 뽑기권 2장 (battle.js가 G.boss에 기록)
+function tabBoss() {
+  const got = G.boss || {}, list = CHAPTERS.filter(c => !c.tower), n = list.filter(c => got[c.n]).length;
+  const sel = list.find(c => c.n === bpick && got[c.n]) || list.slice().reverse().find(c => got[c.n]);
+  const det = sel ? `<div class="dex-d bd"><img src="img/boss${sel.n}.jpg" alt=""><div><b>${sel.boss}</b><small>${sel.place} · ${got[sel.n]}번 잡음</small><p>${sel.desc || ''}</p></div></div>` : `<p class="sv">전투에서 보스를 잡으면 여기에 사진이 붙어요. 처음 잡을 때마다 뽑기권 2장!</p>`;
+  return `<h3>보스 도감 <small>${n} / ${list.length}마리</small></h3>${bar(n, list.length)}${det}
+    <div class="bdex pg" data-pg="boss">${list.map(c => got[c.n] ? `<button class="bx${sel && sel.n === c.n ? ' on' : ''}" data-bx="${c.n}"><img src="img/boss${c.n}.jpg" alt="" loading="lazy"><span>${c.boss}</span></button>` : `<div class="bx no"><img src="img/boss${c.n}.jpg" alt="" loading="lazy"><span>${c.place}</span></div>`).join('')}</div>`;
+}
 function tabAch() {
   const n = ACH.filter(a => G.ach[a[0]]).length;
   return `<h3>업적 <small>${n} / ${ACH.length}개 달성</small></h3><div class="pg" data-pg="ach">` + ACH.map(a => { const [id, name, desc, cur, goal, rw] = a, got = !!G.ach[id], c = cur(), ok = c >= goal;
@@ -187,11 +197,11 @@ function tabSave() {
 }
 function openNB(t) {
   if (t) tab = t;
-  const tabs = [['today', '오늘'], ['dex', '도감'], ['ach', '업적'], ['save', '저장']];
+  const tabs = [['today', '오늘'], ['dex', '친구 도감'], ['boss', '보스 도감'], ['ach', '업적'], ['save', '저장']];
   const dot = k => (k === 'today' && todayCount()) || (k === 'ach' && ACH.some(achReady)) ? '<i class="dot"></i>' : '';
   nb.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="수첩"><div class="sh-top"><b>수첩</b><span class="nbres">${resText(G.res, 14)}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <div class="nbtabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${n}${dot(k)}</button>`).join('')}</div>
-    <div class="nbbody">${({ today: tabToday, dex: tabDex, ach: tabAch, save: tabSave })[tab]()}</div></div>`;
+    <div class="nbbody">${({ today: tabToday, dex: tabDex, boss: tabBoss, ach: tabAch, save: tabSave })[tab]()}</div></div>`;
   nb.hidden = false; flags.note = true; paginateIn(nb, 'nb-' + tab + '-');
 }
 const exportCode = () => { K.save(); G.seen = Date.now(); const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('yangil.kingdom')) o[k] = localStorage.getItem(k); } return 'YK1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))); };
@@ -210,6 +220,7 @@ nb.addEventListener('click', e => {
   const tb = e.target.closest('[data-tab]'); if (tb) { KS.fx('click'); tab = tb.dataset.tab; openNB(); return; }
   const D = daily(), b = e.target.closest('button');
   if (!b || b.disabled) return;
+  if (b.dataset.bx) { KS.fx('click'); bpick = +b.dataset.bx; openNB(); return; }
   if (b.dataset.att != null) { claimAtt(); openNB(); return; }
   if (b.dataset.ms != null) { const m = D.ms[+b.dataset.ms]; if (m.got || msProg(m) < m.n) return; m.got = true; give(msReward()); KS.fx('coin'); openNB(); return; }
   if (b.dataset.all != null) { if (D.all || !D.ms.every(m => m.got)) return; D.all = true; G.ticket = (G.ticket || 0) + 1; give(allReward()); K.toast('미션 완료 · 뽑기권 1장!'); KS.fx('fanfare'); openNB(); return; }
@@ -1022,3 +1033,55 @@ let evT = 0; K.HOOK.tick.push(dt => { if ((evT += dt) > 2) { evT = 0; syncEV(); 
 if (G.decoRefund) { setTimeout(() => K.toast(`꾸미기가 없어져서 쓴 체력 ${G.decoRefund}을 돌려받았어요`), 2500); delete G.decoRefund; }
 K.save();
 Object.assign(K, { openTown, openDist, openADV, openEV, evState, setHour, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });
+
+/* ───────── 구름이 펫: 남한강의 거대 구름이를 잡으면 작아진 구름이가 캠퍼스를 돌아다닌다 ───────── */
+const PET_GAP = 30 * 60 * 1000;   // 간식은 30분에 한 번
+let pet = null;
+function makePet() {
+  const T = K.THREE, g = new T.Group();
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f1dc9a'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#6a5038'; for (let k = 0; k < 18; k++) { x.beginPath(); x.arc(Math.random() * 64, Math.random() * 64, 2 + Math.random() * 2.5, 0, 7); x.fill(); }
+  const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+  const skin = new T.MeshToonMaterial({ map: tx }), belly = new T.MeshToonMaterial({ color: '#fff4dc' }), ink = new T.MeshBasicMaterial({ color: '#231c17' });
+  const add = (geo, m, px, py, pz, par = g) => { const o = new T.Mesh(geo, m); o.position.set(px, py, pz); par.add(o); return o; };
+  add(new T.SphereGeometry(.3, 16, 12), skin, 0, .22, 0).scale.set(1, .7, 1.5);
+  const head = new T.Group(); head.position.set(0, .3, .42); g.add(head);
+  add(new T.SphereGeometry(.24, 16, 12), skin, 0, 0, .05, head).scale.set(1.15, .85, 1.1);
+  add(new T.SphereGeometry(.2, 12, 10), belly, 0, -.08, .1, head).scale.set(1, .45, .9);
+  const gold = new T.MeshToonMaterial({ color: '#e8b040' });
+  [-.14, .14].forEach(e => { add(new T.SphereGeometry(.075, 12, 10), gold, e, .07, .2, head); add(new T.BoxGeometry(.02, .1, .02), ink, e * 1.06, .07, .27, head); });
+  const tongue = add(new T.CylinderGeometry(.02, .03, .3, 6), new T.MeshToonMaterial({ color: '#ff6b8b' }), 0, -.07, .3, head); tongue.rotation.x = Math.PI / 2; tongue.scale.y = .01;
+  const cloud = new T.Group(); cloud.position.set(0, .4, 0); head.add(cloud);
+  const cm = new T.MeshToonMaterial({ color: '#ffffff' }); [[0, 0, .1], [-.1, -.02, .075], [.1, -.02, .08]].forEach(([a, b, r]) => add(new T.SphereGeometry(r, 10, 8), cm, a, b, 0, cloud));
+  const tail = add(new T.ConeGeometry(.1, .55, 8), skin, 0, .18, -.6); tail.rotation.x = -Math.PI / 2 - .2;
+  const legs = [[-.22, .25], [.22, .25], [-.22, -.2], [.22, -.2]].map(([a, b]) => add(new T.SphereGeometry(.07, 8, 6), skin, a, .06, b));
+  const shade = new T.Mesh(new T.CircleGeometry(.35, 16), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .18 })); shade.rotation.x = -Math.PI / 2; shade.position.y = .01;
+  g.scale.setScalar(1.25); g.traverse(o => { if (o.isMesh) o.userData.pet = true; });
+  const [px, pz] = K.freeCell(); g.position.set(px, 0, pz);
+  K.world.add(g, shade);
+  return { g, head, tongue, tail, legs, cloud, shade, target: null, wait: 1, lick: 0, hop: 0 };
+}
+function syncPet() { if (!pet && (G.boss || {})[11]) { pet = makePet(); if (!G.petSeen) { G.petSeen = 1; K.save(); setTimeout(() => K.toast('작아진 구름이가 캠퍼스에 놀러 왔어요! 눌러 보세요'), 2500); } } }
+syncPet();
+K.HOOK.tick.push((dt, t) => {
+  if (!pet) return;
+  const p = pet, o = p.g.position;
+  if (!p.target) { p.wait -= dt; if (p.wait <= 0) { const [x, z] = K.freeCell(); p.target = new K.THREE.Vector3(x, 0, z); } }
+  else { const d = p.target.clone().sub(o); d.y = 0; const L = d.length(); if (L < .2) { p.target = null; p.wait = 2 + Math.random() * 4; } else { o.add(d.multiplyScalar(Math.min(1, dt * 1.1 / L))); p.g.rotation.y = Math.atan2(p.target.x - o.x, p.target.z - o.z); } }
+  const walk = !!p.target; p.legs.forEach((l, i) => { l.position.y = .06 + (walk ? Math.max(0, Math.sin(t * 12 + i * Math.PI / 2)) * .06 : 0); });
+  p.tail.rotation.z = Math.sin(t * (walk ? 8 : 2.5)) * .4;
+  p.head.rotation.y = walk ? 0 : Math.sin(t * .9) * .4;
+  p.cloud.position.y = .4 + Math.sin(t * 2) * .03;
+  p.lick = Math.max(0, p.lick - dt); const lk = p.lick > 0 ? Math.sin((1 - p.lick / .6) * Math.PI * 3) : (t % 4 < .2 ? Math.sin(t % 4 / .2 * Math.PI) : 0);
+  p.tongue.scale.y = Math.max(.01, Math.abs(lk) * 1.3); p.tongue.position.z = .3 + p.tongue.scale.y * .15;
+  p.hop = Math.max(0, p.hop - dt); o.y = p.hop > 0 ? Math.sin(p.hop / .5 * Math.PI) * .5 : 0;
+  p.shade.position.set(o.x, .01, o.z);
+});
+K.HOOK.tap.push(ray => {
+  if (!pet) return false;
+  const hit = ray.intersectObject(pet.g, true)[0]; if (!hit) return false;
+  pet.lick = .6; pet.hop = .5; pet.target = null; pet.wait = 2.5; KS.fx('pop');
+  const v = pet.g.position.clone().add(new K.THREE.Vector3(0, 1.2, 0)), now = Date.now();
+  if (now - (G.petAt || 0) >= PET_GAP) { G.petAt = now; const n = 20 + Math.floor(Math.random() * 15); give({ snack: n }); K.floatText(`구름이가 간식을 물어 왔어요! +${n}`, v); K.sparkle && K.sparkle(v.x, .8, v.z, 14); }
+  else { const m = Math.ceil((PET_GAP - (now - G.petAt)) / 60000); K.floatText(['낼름!', '구름이가 좋아해요', `간식은 ${m}분 뒤에`][Math.floor(Math.random() * 3)], v); }
+  return true;
+});

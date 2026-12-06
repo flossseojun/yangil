@@ -230,11 +230,21 @@ function stepMobs(dt) {
   if (wave < WAVES && !mobsAlive().length && firstSpawn) {
     wave++;
     if (wave < WAVES) { spawnMobs(WAVE_SIZE[wave]); sayBoss(`웨이브 ${wave + 1}!`, 3.4); }
-    else { KS.fx('reveal'); sayBoss(`${ARENA.name()}이(가) 깨어났다!`, 3); shake(.25, .5); flash(ARENA.hitColor, 8, bossCenter, .8); B.slamT = 2; B.bombT = 5; }
+    else { B.slamT = 2; B.bombT = 5; bossIntro(); }
   }
 }
 const bossAwake = () => wave >= WAVES;
-function skipWaves() { wave = WAVES; firstSpawn = true; B.slamT = 2.5; B.bombT = 5; }
+function skipWaves() { wave = WAVES; firstSpawn = true; B.slamT = 2.5; B.bombT = 5; setTimeout(bossIntro, 500); }
+// 보스 등장: 카메라가 보스를 당겨 보고, 이름 · 기술 카드가 쾅!
+let bossInT = 0;
+function bossIntro() {
+  if (TRAIN || over) return;
+  bossInT = 2.3; KS.fx('reveal'); shake(.3, .6); flash(ARENA.hitColor, 8, bossCenter, .8);
+  const el = $('bossin'), d = CHD.desc || '';
+  el.innerHTML = `<div class="bi-card"><em>BOSS</em><small>${IN_TOWER ? `도전의 탑 ${STAGE}층` : CHD.place}</small><b>${ARENA.name()}</b>${d ? `<p>${d}</p>` : ''}</div>`;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2300);
+}
 
 /* ───────── 날아가는 것 ───────── */
 function bolt(from, to, color, dur, done, size = .55, arc = 0) {
@@ -394,7 +404,12 @@ function useSkill(id, fromAuto) {
   pendingCast = () => { u.castT = .6; u.ch.play('cast'); castSkill(u, true); };
 }
 let bannerT = 0;
-function castBanner(id) { const el = $('cast'); el.innerHTML = `<b>${STATS[id].skill}</b><small>${STATS[id].who}</small>`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => el.classList.remove('show'), 900); }
+function castBanner(id) {   // 자동 스킬: 얼굴이 옆에서 휙 지나가는 작은 컷인
+  const el = $('cast'), img = CUT_IMG[id] || svgURL(kitHeadSVG(id));
+  el.style.setProperty('--c1', (CUT[id] || [])[2] || '#ffd23f');
+  el.innerHTML = `<i class="cf"><img src="${img}" alt=""></i><span><b>${STATS[id].skill}</b><small>${STATS[id].who}</small></span>`;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => el.classList.remove('show'), 1000);
+}
 let pendingCast = null;
 const CUT = Object.fromEntries(Object.entries(STATS).map(([id, s]) => [id, [s.skill, s.who, s.c1]]));
 function cutIn(id) {
@@ -617,7 +632,7 @@ function finish(win) {
   const left = alive().length, stars = win ? (left === 5 ? 3 : left >= 3 ? 2 : 1) : 0;
   const base = win ? { know: 20 + stars * 10, snack: 10 + stars * 8, power: 8 + stars * 6, coin: 12 + stars * 6 } : { know: 5, snack: 3, power: 0, coin: 3 };
   const rw = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.round(v * SM.reward)]));
-  const g = loadCampus(); let unlocked = false, chapOpen = 0, bondUp = [], newStars = 0, tickets = 0, gearGot = null, lvUps = [], xpGain = 0, trainMsg = '', treasureGot = null, xpRows = [], trainGear = [];
+  const g = loadCampus(); let bossNew = false, unlocked = false, chapOpen = 0, bondUp = [], newStars = 0, tickets = 0, gearGot = null, lvUps = [], xpGain = 0, trainMsg = '', treasureGot = null, xpRows = [], trainGear = [];
   if (g && TRAIN) {   // 요일 훈련 결과: 그날 자원만 많이
     const k = TRAIN.kind, m = win ? 1 : .25, R = SM.reward;
     Object.keys(rw).forEach(r => { rw[r] = 0; });
@@ -632,6 +647,7 @@ function finish(win) {
     if (g.train.n >= TRAIN_MAX) try { localStorage.removeItem('yangil.kingdom.train'); } catch (e) {}
     saveCampus(g);
   } else if (g) {
+    if (!g.boss) { g.boss = {}; CHAPTERS.forEach(c => { if (!c.tower && progOf(g, c.n) > 1) g.boss[c.n] = 1; }); }
     Object.keys(rw).forEach(r => { g.res[r] = (g.res[r] || 0) + rw[r]; });
     if (win) g.wins = (g.wins || 0) + 1;
     // 경험치: 함께 싸운 친구들이 받는다 (지면 조금)
@@ -643,7 +659,8 @@ function finish(win) {
     if (chapOpen) { const k = [].concat(chapOpen).length * 2; g.ticket = (g.ticket || 0) + k; tickets += k; }   // 챕터를 처음 깨면 뽑기권 2장
     // 장비: 처음 깬 스테이지는 꼭, 다시 깨면 30% (탑은 40%)
     if (win && (unlocked || chapOpen || Math.random() < (IN_TOWER ? .4 : .3))) { gearGot = rollGear(effStage(CH, IN_TOWER ? 5 + STAGE : STAGE) / 2); g.items = g.items || {}; g.items[gearGot] = (g.items[gearGot] || 0) + 1; }
-    if (win && IN_TOWER) { if (STAGE % 10 === 0 && STAGE > (g.towerBest || 0)) treasureGot = grantTreasure(g); if (STAGE % 5 === 0 && STAGE > (g.towerBest || 0)) { g.ticket = (g.ticket || 0) + 1; tickets += 1; } g.towerBest = Math.max(g.towerBest || 0, STAGE); }   // 탑 5층마다 1장
+    if (win) { if (!g.boss[CH]) { bossNew = true; g.ticket = (g.ticket || 0) + 2; tickets += 2; } g.boss[CH] = (g.boss[CH] || 0) + 1; }   // 보스 도감: 처음 잡으면 뽑기권 2장
+    if (win && IN_TOWER) { if (STAGE % 10 === 0 && STAGE > (g.towerBest || 0)) treasureGot = grantTreasure(g); if (STAGE % 5 === 0 && STAGE > (g.towerBest || 0)) { g.ticket = (g.ticket || 0) + 1; tickets += 1; } if (STAGE > (g.towerBest || 0) && typeof trSubmit === 'function') trSubmit(STAGE); g.towerBest = Math.max(g.towerBest || 0, STAGE); }   // 탑 5층마다 1장
     saveCampus(g);
   }
   if (win) setTimeout(() => alive().forEach((u, i) => { u.ch.set('cheer'); setTimeout(() => sayLine(u, 'win'), i * 260); }), 500);
@@ -656,6 +673,7 @@ function finish(win) {
     if (TRAIN) { $('r-sub').textContent = 'TRAINING'; $('r-title').textContent = win ? '훈련 성공!' : '훈련 실패…'; }
     // 그림으로 보여 주는 결과: 기록 칩 · 친구 경험치 바 · 획득 카드 · 보상 숫자
     const chips = [];
+    if (bossNew) chips.push(['album', `보스 도감 등록 · ${ARENA.name()}`, '#ffd0e8']);
     if (win && newStars) chips.push(['star', `새 별 ${newStars}개`, '#ffe58a']);
     if (unlocked && STAGE === 1 && CHD.dist && !IN_TOWER && !TRAIN) chips.push(['school', `${CHD.place} 탐험 완료 · 캠퍼스에서 복구하기`, '#ffe58a']);
     if (unlocked) chips.push(['next', IN_TOWER ? `탑 ${STAGE + 1}층 열림` : `${CH0}-${STAGE + 1} 열림`, '#c8f5d2']);
@@ -744,6 +762,7 @@ function frame() {
   if (!paused) {
     if (cutLock > 0) { cutLock -= raw; if (cutLock <= 0) { const f = pendingCast; pendingCast = null; f && f(); if (!ultT && queue.length) setTimeout(() => useSkill(queue.shift()), 80); } runTweens(0); }
     else if (ultT > 0) { ultT -= raw; runTweens(raw); if (ultT <= 0) endUlt(); }
+    else if (bossInT > 0) { bossInT -= raw; runTweens(raw); }
     else step(real * speed);
   }
   const now = performance.now() / 1000;
@@ -779,8 +798,9 @@ function frame() {
   $('timer').textContent = `${Math.floor(clockT / 60)}:${String(Math.floor(clockT % 60)).padStart(2, '0')}`;
   skillUI();
   // 화면 흔들림
-  zoomK += ((ultT > 0 ? 1 : 0) - zoomK) * Math.min(1, real * (ultT > 0 ? 7 : 4));
-  const focus = zoomTeam ? teamCenter().add(new THREE.Vector3(0, 1.4, 0)) : bossCenter;
+  const zin = ultT > 0 || bossInT > 0;
+  zoomK += ((zin ? 1 : 0) - zoomK) * Math.min(1, real * (zin ? 7 : 4));
+  const focus = zoomTeam && !(bossInT > 0) ? teamCenter().add(new THREE.Vector3(0, 1.4, 0)) : bossCenter;
   const camNow = camBase.clone().lerp(focus.clone().add(new THREE.Vector3(-1.2, 1.6, 7.5)), zoomK * .55);
   if (shakeT > 0) { shakeT -= real; camNow.x += rnd(-1, 1) * shakeAmp; camNow.y += rnd(-1, 1) * shakeAmp; } else shakeAmp = 0;
   camera.position.copy(camNow); camera.lookAt(camLook.clone().lerp(focus, zoomK * .8));

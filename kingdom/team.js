@@ -90,6 +90,7 @@ function renderMap() {
 }
 function renderTop() {
   renderMap();
+  { const tb = $('tw-rank'); if (tb) { tb.hidden = ch !== TOWER; tb.onclick = () => { KS.fx('click'); openTowerRank(G.towerBest || 0); }; } }
   $('res').innerHTML = RES_ORDER.map(k => `<span class="rs">${drawIcon(k, 18)}${fmt(G.res[k] || 0)}</span>`).join('');
   const sm = stageMulOf(ch, stage), sn = starsOf(G, ch, stage);
   $('st-n').innerHTML = stageName(ch, stage) + `<span class="st-stars">${[0, 1, 2].map(i => drawIcon(i < sn ? 'star' : 'starOff', 12)).join('')}</span>`; $('st-rec').textContent = `추천 ${fmt(sm.rec)}`;

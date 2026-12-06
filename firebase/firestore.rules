@@ -60,5 +60,17 @@ service cloud.firestore {
       allow update: if request.auth != null && request.resource.data.keys().hasOnly(statKeys()) && oneUp();
       allow delete: if false;
     }
+
+    // 도전의 탑 랭킹(양일 캠퍼스): 한 사람당 문서 하나. 본인만 쓰고, 층은 내려갈 수 없고, 20초에 한 번까지.
+    match /tower/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nick', 'floor', 'ts'])
+        && okNick(request.resource.data.nick)
+        && request.resource.data.floor is int && request.resource.data.floor >= 1 && request.resource.data.floor <= 999
+        && request.resource.data.ts == request.time
+        && (resource == null || (request.resource.data.floor >= resource.data.floor && request.time > resource.data.ts + duration.value(20, 's')));
+      allow delete: if false;
+    }
   }
 }

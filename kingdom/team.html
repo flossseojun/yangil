@@ -225,6 +225,18 @@
   .smap { flex: 1 1 42% !important; min-width: 0; }
   .yp { cursor: pointer; } .yp.lock { cursor: default; } .yp.cur circle.c { animation: ndp 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
   @media (prefers-reduced-motion: reduce) { .yp.cur circle.c { animation: none; } }
+  #v-stage { position: relative; }
+  .tw-rank { position: absolute; right: 12px; top: 10px; z-index: 3; font-family: Jua, sans-serif; font-size: 15px; background: #ffd23f; color: #231c17; border: 3px solid #231c17; border-radius: 10px; box-shadow: 0 3px 0 #231c17; padding: 3px 12px; cursor: pointer; }
+  .trs { background: #fffaf0; border: 3px solid #231c17; border-radius: 16px; box-shadow: 0 5px 0 #231c17; width: min(520px, 92vw); max-height: 88vh; display: flex; flex-direction: column; padding: 10px 14px; font-family: Jua, sans-serif; color: #231c17; }
+  .tr-top { display: flex; align-items: center; justify-content: space-between; font-size: 20px; } .tr-top b { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+  .trs .x { background: #fff; border: 2.5px solid #231c17; border-radius: 10px; width: 34px; height: 34px; display: grid; place-items: center; cursor: pointer; }
+  .tr-me { margin: 6px 0; font-size: 15px; } .tr-me b { color: #a04aa0; font-weight: 400; }
+  .tr-nick { display: flex; gap: 6px; margin: 6px 0; } .tr-nick input { flex: 1; font: inherit; font-size: 15px; padding: 5px 8px; border: 2.5px solid #231c17; border-radius: 10px; }
+  .trs .mini { font: inherit; font-size: 13px; padding: 3px 10px; border: 2.5px solid #231c17; border-radius: 9px; background: #fff; cursor: pointer; } .trs .mini.go { background: #ffd23f; }
+  .tr-list { flex: 1 1 auto; min-height: 120px; max-height: 58vh; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+  .tr-r { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid #231c17; border-radius: 10px; padding: 3px 10px; font-size: 15px; }
+  .tr-r i { font-style: normal; width: 26px; text-align: center; color: #8a7a64; } .tr-r:nth-child(1) i { color: #c98a00; } .tr-r b { flex: 1; font-weight: 400; } .tr-r span { color: #a04aa0; }
+  .tr-r.me { background: #ffe58a; } .tr-msg { text-align: center; color: #6a5a48; margin: 20px 0; }
 </style>
 </head>
 <body>
@@ -233,6 +245,7 @@
 <div class="view on" id="v-stage">
   <div class="chapcol"><div class="chaps pg" id="chaps" data-pg="chaps"></div></div>
   <div class="smap" id="smap"></div>
+  <button class="tw-rank" id="tw-rank" hidden>랭킹</button>
 </div>
 <div class="view" id="v-team">
   <div class="wrap">
@@ -252,17 +265,18 @@
 </div>
 <div class="foot bottom"><span class="pow" id="pow"></span><button class="btn sub" id="auto">자동 편성</button><button class="btn go" id="go">전투 시작</button></div>
 <div class="modal" id="pf" hidden></div>
-<script src="../avatar.js?v=1796364440"></script>
-<script src="../avatar2.js?v=1796364440"></script>
-<script src="../avatar3.js?v=1796364440"></script>
-<script src="../scene.js?v=1796364440"></script>
-<script src="../fullbody.js?v=1796364440"></script>
-<script src="roster.js?v=1796364440"></script>
-<script src="kits.js?v=1796364440"></script>
-<script src="ui.js?v=1796364440"></script>
-<script src="audio.js?v=1796364440"></script>
-<script src="profiles.js?v=1796364440"></script>
-<script src="team.js?v=1796364440"></script>
+<script src="../avatar.js?v=1796364441"></script>
+<script src="../avatar2.js?v=1796364441"></script>
+<script src="../avatar3.js?v=1796364441"></script>
+<script src="../scene.js?v=1796364441"></script>
+<script src="../fullbody.js?v=1796364441"></script>
+<script src="roster.js?v=1796364441"></script>
+<script src="kits.js?v=1796364441"></script>
+<script src="ui.js?v=1796364441"></script>
+<script src="audio.js?v=1796364441"></script>
+<script src="profiles.js?v=1796364441"></script>
+<script src="towerrank.js?v=1796364441"></script>
+<script src="team.js?v=1796364441"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import { shootAll, openViewer, closeViewer } from './chibishot.js';
