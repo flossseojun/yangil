@@ -152,7 +152,7 @@ let wave = 0, mobKills = 0, firstSpawn = false, combo = 0, comboT = 0, bestCombo
 // 이미 깬 스테이지는 웨이브를 건너뛰고 바로 보스전도 할 수 있다
 const CLEARED = !TRAIN && !IN_TOWER && STAGE < progOf(CAMP, CH0);
 const mobsAlive = () => MOBS.filter(m => !m.dead);
-const MOB_NAME = { 1: '은행 열매', 2: '고장 난 모니터', 3: '꼬마 유령', 4: '벽돌 졸개', 5: '졸개', 6: '표 검사 로봇', 7: '떡꼬치', 8: '골판지 상자', 9: '탱탱볼' };
+const MOB_NAME = { 1: '은행 열매', 2: '고장 난 모니터', 3: '꼬마 유령', 4: '벽돌 졸개', 5: '졸개', 6: '표 검사 로봇', 7: '떡꼬치', 8: '골판지 상자', 9: '탱탱볼', 10: '볏단 꼬마', 11: '크레파스', 12: '꼬마 반창고', 13: '아기 도마뱀' };
 const mobName = () => MOB_NAME[AK] || '졸개';
 function makeMob() {
   // 카툰 느낌: 툰 재질 + 잉크 외곽선 + 큰 눈 · 볼터치 · 작은 발
@@ -163,6 +163,10 @@ function makeMob() {
   else if (AK === 4) { add(new THREE.BoxGeometry(.8, .55, .45), M('#b8562f'), 0, .32, 0); add(new THREE.BoxGeometry(.82, .04, .47), M('#e9dcc4'), 0, .35, 0); eyeY = .45; eyeZ = .24; }
   else if (AK === 6) { add(new THREE.BoxGeometry(.6, .7, .5), M('#2f6fb8'), 0, .55, 0); add(new THREE.CylinderGeometry(.18, .18, .52, 12), M('#23262e'), 0, .18, 0).rotation.x = Math.PI / 2; add(new THREE.BoxGeometry(.4, .14, .02), M('#ffd23f'), 0, .5, .26); eyeY = .72; eyeZ = .26; }
   else if (AK === 8) { add(new THREE.BoxGeometry(.75, .6, .6), M('#c8935a'), 0, .4, 0); add(new THREE.BoxGeometry(.77, .12, .2), M('#e9d6a0'), 0, .7, 0, 0); add(new THREE.BoxGeometry(.77, .04, .62), M('#a87848'), 0, .71, 0, 0); eyeY = .45; eyeZ = .31; }
+  else if (AK === 13) { add(new THREE.SphereGeometry(.38, 14, 10), M('#f1dc9a'), 0, .38, 0).scale.set(1, .8, 1.2); add(new THREE.SphereGeometry(.3, 14, 10), M('#f1dc9a'), 0, .62, .3); add(new THREE.ConeGeometry(.14, .6, 8), M('#e0c47a'), 0, .3, -.55).rotation.x = -Math.PI / 2; eyeY = .7; eyeZ = .55; }
+  else if (AK === 12) { add(new THREE.BoxGeometry(.9, .5, .25), M('#f2c79a'), 0, .45, 0); add(new THREE.BoxGeometry(.4, .42, .27), M('#fff4e6'), 0, .45, 0, 0); eyeY = .5; eyeZ = .15; }
+  else if (AK === 11) { const c = ['#ff6b8b', '#5b8def', '#ffd23f', '#2f8f6b', '#c86bff'][Math.floor(Math.random() * 5)]; add(new THREE.CylinderGeometry(.28, .28, .8, 12), M(c), 0, .45, 0); add(new THREE.CylinderGeometry(.29, .29, .4, 12), M('#fffaf0'), 0, .4, 0, 0); add(new THREE.ConeGeometry(.28, .35, 12), M(c), 0, 1.02, 0); eyeY = .45; eyeZ = .3; }
+  else if (AK === 10) { add(new THREE.CylinderGeometry(.34, .4, .75, 12), M('#e9c46a'), 0, .42, 0); add(new THREE.TorusGeometry(.37, .05, 6, 18), M('#a5774b'), 0, .45, 0, 0).rotation.x = Math.PI / 2; add(new THREE.ConeGeometry(.36, .35, 12), M('#d9b050'), 0, .95, 0); eyeY = .55; eyeZ = .36; }
   else if (AK === 9) { const c = ['#e5484d', '#5b8def', '#ffd23f', '#2f8f6b'][Math.floor(Math.random() * 4)]; add(new THREE.SphereGeometry(.4, 16, 12), M(c, { roughness: .3 }), 0, .42, 0); add(new THREE.TorusGeometry(.4, .035, 6, 20), M('#ffffff'), 0, .42, 0, 0).rotation.y = Math.PI / 2; eyeY = .5; eyeZ = .36; }
   else if (AK === 7) { add(new THREE.CylinderGeometry(.03, .03, 1.3, 6), M('#c9a06a'), 0, .65, 0); [0, 1, 2].forEach(i => add(new THREE.CylinderGeometry(.16, .16, .32, 12), M('#fff4e0'), 0, .35 + i * .3, 0)); add(new THREE.SphereGeometry(.2, 10, 8), M('#e0321e', { roughness: .3 }), 0, .98, 0); eyeY = .66; eyeZ = .16; }
   else { add(new THREE.SphereGeometry(.42, 16, 12), M('#f2b720', { emissive: '#7a4a00', emissiveIntensity: .25 }), 0, .45, 0); add(new THREE.ConeGeometry(.14, .3, 6), M('#5fae4e'), .05, .95, 0).rotation.z = -.4; }
@@ -471,6 +475,24 @@ function startBombs() {
   } else if (AK === 8) {   // 상자 폭탄: 친구 위로 상자가 떨어진다
     randomTargets(3).forEach(u => addZone({ at: u.pos, r: 1.05, color: '#c8935a', dmg: 950 + L * 140, dur: 1.9 }));
     sayBoss('상자 폭탄!');
+  } else if (AK === 13) {   // 꼬리 휘두르기 + 물보라
+    const [a] = randomTargets(1); if (a) addZone({ at: a.pos, axis: 'x', w: 1.5, color: '#f1dc9a', dmg: 1050 + L * 150, dur: 2.0 });
+    randomTargets(2).forEach(u => addZone({ at: u.pos, r: 1, color: '#5ad8ff', dmg: 880 + L * 130, dur: 2.3 }));
+    sayBoss(Math.random() < .5 ? '꼬리 휘두르기!' : '물보라 첨벙!');
+  } else if (AK === 12) {   // 사이렌 돌진: 가로 줄 + 삐뽀 원
+    const [a, b] = randomTargets(2);
+    if (a) addZone({ at: a.pos, axis: 'x', w: 1.4, color: '#ff3a3a', dmg: 1050 + L * 150, dur: 1.9 });
+    if (b) addZone({ at: b.pos, r: 1.1, color: '#3a8aff', dmg: 950 + L * 140, dur: 2.3 });
+    sayBoss('삐뽀삐뽀 돌진!');
+  } else if (AK === 11) {   // 물감 튀기기: 알록달록 작은 원 여러 개
+    const C = ['#ff6b8b', '#5b8def', '#ffd23f', '#2f8f6b', '#c86bff'];
+    randomTargets(2).forEach((u, i) => addZone({ at: u.pos, r: .95, color: C[i], dmg: 850 + L * 120, dur: 2 }));
+    for (let i = 0; i < 3; i++) addZone({ at: new THREE.Vector3(rnd(-5.5, 3), 0, rnd(-1.6, 1.4)), r: .85, color: C[2 + i], dmg: 850 + L * 120, dur: 1.7 + i * .3 });
+    sayBoss('물감 튀기기!');
+  } else if (AK === 10) {   // 볏짚 굴리기: 가로 줄 하나 + 흙덩이 둘
+    const [a] = randomTargets(1); if (a) addZone({ at: a.pos, axis: 'x', w: 1.4, color: '#e9c46a', dmg: 1050 + L * 150, dur: 2.0 });
+    randomTargets(2).forEach(u => addZone({ at: u.pos, r: .95, color: '#8a6a40', dmg: 850 + L * 120, dur: 2.3 }));
+    sayBoss('볏짚 굴리기!');
   } else if (AK === 9) {   // 슛! 세로 줄 두 개 + 튕기는 공 하나
     randomTargets(2).forEach((u, i) => addZone({ at: u.pos, axis: 'z', w: 1.3, color: i ? '#5b8def' : '#ffffff', dmg: 1000 + L * 150, dur: 1.8 + i * .4 }));
     const [c] = randomTargets(1); if (c) addZone({ at: c.pos, r: 1, color: '#ffd23f', dmg: 850 + L * 120, dur: 2.4 });
@@ -517,6 +539,14 @@ function special() {
   }
   if (AK === 6) { B.nerf = 4; KS.fx('warn'); sayBoss('빠아앙! 경적 · 공격 -30%', 1.4); screenFlash('#ffd23f', .3); shake(.2, .4); return; }
   if (AK === 8) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '테이프에 묶임'); sayBoss('테이프 칭칭!', 1.4); return; }
+  if (AK === 13) {
+    if ((B.spN = (B.spN || 0) + 1) % 2) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3, '혀에 붙잡힘'); sayBoss('낼름!', 1.4); }
+    else { B.vanish = 3.5; KS.fx('vanish'); sayBoss('강물 속으로 쏙!', 1.4); flash('#5ad8ff', 6, bossCenter, .6); }
+    return;
+  }
+  if (AK === 12) { const mx = LAYERS[B.layer], h = Math.round(mx * .07); B.hp = Math.min(mx, B.hp + h); B.trail = Math.max(B.trail, B.hp); flash('#3ae07a', 6, bossCenter, .6); KS.fx('charge'); sayBoss(`응급 수리! +${h}`, 1.4); return; }
+  if (AK === 11) { alive().filter(u => !u.sleep && u.st.role !== 'healer').sort(() => Math.random() - .5).slice(0, 2).forEach(u => sleepUnit(u, 2.5, '물감 범벅')); screenFlash('#ff6b8b', .25); sayBoss('크레파스 낙서 칠하기!', 1.4); return; }
+  if (AK === 10) { if (mobsAlive().length < 3) { spawnMobs(2); sayBoss('모내기! 볏단 꼬마들아!', 1.4); } else { B.nerf = 3; KS.fx('warn'); sayBoss('부릉부릉! 흙먼지 · 공격 -30%', 1.4); screenFlash('#c9a06a', .3); } return; }
   if (AK === 9) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3, '옐로카드'); KS.fx('warn'); sayBoss('삐익! 옐로카드!', 1.4); screenFlash('#ffd23f', .25); return; }
   if (AK === 7) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '매워서 기절'); sayBoss('매운맛 폭탄!', 1.4); return; }
   if (revealed()) { B.nerf = 4; KS.fx('glitch'); sayBoss('밸런스 패치 · 공격 -30%', 1.4); screenFlash('#5dff8a', .35); flash('#5dff8a', 8, bossCenter, .8); }
@@ -653,7 +683,7 @@ function finish(win) {
 }
 $('go-boss').hidden = !CLEARED;
 $('go-boss').onclick = () => { skipWaves(); $('go').click(); };
-$('go').onclick = () => { KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
+$('go').onclick = () => { KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon', 'ginkgo', 'neon', 'storm', 'ghost'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
 $('r-retry').onclick = () => location.reload();
 $('r-camp').onclick = () => { location.href = './'; };
 $('b-auto').onclick = () => { auto = !auto; $('b-auto').classList.toggle('on', auto); };
