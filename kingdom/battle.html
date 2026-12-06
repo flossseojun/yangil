@@ -285,6 +285,20 @@
   .cast .cf img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
   .cast.show { animation: castslide 1s cubic-bezier(.2,.9,.3,1) forwards; }
   @keyframes castslide { 0% { transform: translateX(-160%) rotate(-2deg); } 18% { transform: translateX(-50%) rotate(-2deg); } 80% { transform: translateX(-50%) rotate(-2deg); } 100% { transform: translateX(80%) rotate(-2deg); opacity: 0; } }
+  .d-rank { display: inline-grid; place-items: center; width: 64px; height: 64px; border: 4px solid #231c17; border-radius: 50%; font-family: Jua, sans-serif; font-weight: 400; font-size: 40px; background: #fffaf0; color: #231c17; box-shadow: 0 4px 0 #231c17; } .d-S { background: #ffd23f; } .d-A { background: #ffb0d0; } .d-B { background: #b0e0ff; }
+  .duo { position: fixed; right: 14px; bottom: 96px; z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 0; font-family: Jua, sans-serif; color: #231c17; background: var(--dc, #ffd23f); border: 3px solid #231c17; border-radius: 14px; box-shadow: 0 4px 0 #231c17; padding: 4px 10px 5px; cursor: pointer; animation: duop .7s ease-in-out infinite alternate; }
+  .duo[hidden] { display: none; }
+  .duo .df { display: flex; } .duo .df img { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #231c17; background: #fffaf0; margin: 0 -4px; }
+  .duo b { font-weight: 400; font-size: 15px; } .duo small { font-size: 11px; }
+  @keyframes duop { to { transform: scale(1.07); box-shadow: 0 4px 0 #231c17, 0 0 18px var(--dc, #ffd23f); } }
+  .duocut { position: fixed; inset: 0; z-index: 21; pointer-events: none; display: none; }
+  .duocut.show { display: block; }
+  .duocut .dim { position: absolute; inset: 0; background: rgba(6,4,12,.55); animation: cfade 1.4s ease forwards; }
+  .duocut .dband { position: absolute; left: -5%; right: -5%; top: 50%; height: 56%; transform: translateY(-50%) skewY(-6deg); background: linear-gradient(100deg, var(--dc), #0b0912 50%, var(--dc)); box-shadow: 0 0 0 3px #ffd779; display: flex; align-items: flex-end; justify-content: space-between; overflow: hidden; animation: cband 1.4s cubic-bezier(.2,.9,.3,1) forwards; }
+  .duocut .dband img { height: 118%; transform: skewY(6deg); filter: drop-shadow(6px 6px 0 rgba(0,0,0,.35)); }
+  .duocut .dband img:last-child { transform: skewY(6deg) scaleX(-1); }
+  .duocut .dtxt { align-self: center; text-align: center; color: #fff; font-family: Jua, sans-serif; transform: skewY(6deg); }
+  .duocut .dtxt small { display: block; letter-spacing: .25em; color: #ffd779; font-size: 13px; } .duocut .dtxt b { display: block; font-weight: 400; font-size: 40px; text-shadow: 3px 3px 0 #231c17; } .duocut .dtxt span { font-size: 15px; }
 </style>
 </head>
 <body>
@@ -294,6 +308,8 @@
 <div class="boss"><div class="bmain"><div class="bname"><b id="boss-name">은행왕</b><i>보스</i></div><div class="bbar"><div class="layer next" id="b-next"></div><div class="trail" id="b-trail"></div><div class="layer now" id="b-now"></div><span class="shine"></span></div></div><div class="bcount" id="b-count">×3</div></div>
 <div class="syn glass" id="syn"></div>
 <div class="skills" id="skills"></div>
+<button class="duo" id="duo" hidden></button>
+<div class="duocut" id="duocut"></div>
 <div class="cast" id="cast"></div>
 <div id="dim"></div><div id="flash"></div>
 <div id="hud"></div>
@@ -304,18 +320,18 @@
 <div class="overlay" id="result" hidden><div class="panel glass"><small id="r-sub">STAGE CLEAR</small><h2 id="r-title">승리!</h2><div class="stars" id="r-stars"></div><p id="r-time"></p><div class="rw" id="r-rw"></div><div class="btns"><a class="btn sub" href="team.html" style="text-decoration:none">팀 편성</a><button class="btn sub" id="r-retry">다시 하기</button><button class="btn go" id="r-camp">캠퍼스로</button></div></div></div>
 <div class="cutin" id="cutin"><div class="dim"></div><div class="band"><div class="lines"></div><div class="grad"></div><div class="who"><img id="cut-img" alt=""></div><div class="txt"><small>ULTIMATE</small><b id="cut-name"></b><span id="cut-who"></span></div></div></div>
 
-<script src="../avatar.js?v=1796364441"></script>
-<script src="../avatar2.js?v=1796364441"></script>
-<script src="../avatar3.js?v=1796364441"></script>
-<script src="../scene.js?v=1796364441"></script>
-<script src="../fullbody.js?v=1796364441"></script>
-<script src="roster.js?v=1796364441"></script>
-<script src="kits.js?v=1796364441"></script>
-<script src="ui.js?v=1796364441"></script>
-<script src="audio.js?v=1796364441"></script>
-<script src="profiles.js?v=1796364441"></script>
-<script src="towerrank.js?v=1796364441"></script>
+<script src="../avatar.js?v=1796364442"></script>
+<script src="../avatar2.js?v=1796364442"></script>
+<script src="../avatar3.js?v=1796364442"></script>
+<script src="../scene.js?v=1796364442"></script>
+<script src="../fullbody.js?v=1796364442"></script>
+<script src="roster.js?v=1796364442"></script>
+<script src="kits.js?v=1796364442"></script>
+<script src="ui.js?v=1796364442"></script>
+<script src="audio.js?v=1796364442"></script>
+<script src="profiles.js?v=1796364442"></script>
+<script src="towerrank.js?v=1796364442"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="battle.js?v=1796364441"></script>
+<script type="module" src="battle.js?v=1796364442"></script>
 </body>
 </html>

@@ -104,6 +104,7 @@ function renderField() {
     Array.from({ length: 5 - team.length }, (_, i) => `<div class="slot empty" style="left:${20 + i * 15}%"></div>`).join('');
   const syn = teamSynergy(team);
   $('syn').innerHTML = syn.filter(s => s.on || teamTagCount(s)).map(s => `<span class="${s.on ? 'on' : ''}"><b>${s.name}</b>${s.on ? s.desc : s.need}</span>`).join('') || '<span>같은 동아리 친구를 함께 넣으면 시너지가 켜져요</span>';
+  $('syn').innerHTML = duosOf(team).map(d => `<span class="on duo-tag"><b>합동기</b>${d.name}</span>`).join('') + $('syn').innerHTML;
   const cb = campusBonus(G);
   $('camp').innerHTML = cb.list.length ? '<b>캠퍼스 보너스</b> · ' + cb.list.join(' · ') : '<b>캠퍼스 보너스</b> · 캠퍼스에서 과학실 · 다목적관 · 도서관 · 매점을 레벨업하면 전투가 강해져요';
   const pw = team.reduce((a, id) => a + powerOf(G, id), 0), rec = stageMulOf(ch, stage).rec;
@@ -187,6 +188,6 @@ $('smap').addEventListener('click', e => { const g = e.target.closest('[data-st]
 $('st-prev').onclick = () => { stage = Math.max(1, stage - 1); save(); render(); };
 $('st-next').onclick = () => { stage = Math.min(Math.min(maxStageOf(ch), progOf(G, ch)), stage + 1); save(); render(); };
 $('auto').onclick = autoPick;
-$('go').onclick = () => { save(); try { localStorage.removeItem('yangil.kingdom.train'); } catch (e) {} location.href = 'battle.html'; };
+$('go').onclick = () => { save(); try { localStorage.removeItem('yangil.kingdom.train'); localStorage.removeItem('yangil.kingdom.dboss'); } catch (e) {} location.href = 'battle.html'; };
 if (typeof KS !== 'undefined') { KS.play('campus'); KS.bind($('b-music')); document.addEventListener('click', e => { if (e.target.closest('button, .card, .slot, .ch')) KS.fx('click'); }, true); }
 render();

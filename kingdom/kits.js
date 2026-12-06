@@ -147,6 +147,23 @@ const roleIcon = (role, size = 14) => `<svg viewBox="0 0 24 24" width="${size}" 
 /* ───────── 친구별 스킬 (전투 연출과 효과) ───────── */
 // 친구별 스킬: v 연출 · icon 아이콘 · n 타수 · dmg 한 대 피해 · 그 밖의 효과
 const S = (v, icon, color, o) => Object.assign({ v, icon, color, n: 1 }, o);
+// 합동 필살기: 같은 동아리 · 같은 취미 친구 두 명이 한 팀이면, 둘 다 게이지가 찼을 때 함께 쓰는 기술 (우정 콤보)
+const DUOS = [
+  { a: 'seojun', b: 'yunbo', name: '소나 합주', say: '소나, 합주 시작!', color: '#5aa0ff' },
+  { a: 'seojun', b: 'yunsu', name: '포켓몬 더블배틀', say: '가라, 몬스터볼!', color: '#ff5a5a' },
+  { a: 'yunsu', b: 'taeyeol', name: '화학부 대폭발', say: '부장 · 부부장 합동 실험!', color: '#7cff6a' },
+  { a: 'junyoung', b: 'hyeongseop', name: '공학부 합동 설계', say: '설계 완료, 발사!', color: '#7fb3ff' },
+  { a: 'yejunsim', b: 'jejun', name: '학생회 콤비', say: '회장 · 부회장 출동!', color: '#ffd23f' },
+  { a: 'siwoo', b: 'hayeon', name: 'ZEC 건축 합작', say: '튼튼하게 지어 주지!', color: '#5ad8c8' },
+  { a: 'jeonggyu', b: 'hyeonseo', name: '원투 패스 슛', say: '패스, 그리고 골!', color: '#ffffff' },
+  { a: 'soyul', b: 'yul', name: '골밑 앨리웁', say: '올려 줄게, 꽂아!', color: '#ff8a3c' },
+  { a: 'sihun', b: 'taegeon', name: '시드핸즈 웃음폭탄', say: '시드핸즈 파이팅!', color: '#9dffb0' },
+  { a: 'sangwoong', b: 'sihyeon', name: '방송부 생중계', say: '지금 이 장면, 생중계!', color: '#ff6bd8' },
+  { a: 'bojun', b: 'intak', name: '야구 배터리', say: '던지고, 친다!', color: '#ffe14d' },
+  { a: 'seoan', b: 'seoeun', name: '치이카와 응원단', say: '치이카와 힘 받아!', color: '#ffb0d0' },
+  { a: 'jiyong', b: 'sia', name: '버터구이 바비큐', say: '버터구이 부 합동 요리!', color: '#ffc04a' },
+];
+const duosOf = ids => DUOS.filter(d => ids.includes(d.a) && ids.includes(d.b));
 const SKILL_SPEC = {
   // 방어
   junyoung: S('aura', 'robot', '#7fb3ff', { shield: 900, taunt: 6, say: '방패 로봇 출동!' }),
@@ -288,6 +305,10 @@ const TRAIN_DAYS = { 1: 'know', 2: 'snack', 3: 'power', 4: 'coin', 5: 'gear', 6:
 const TRAIN_KINDS = { know: { name: '지식', ch: 1 }, snack: { name: '간식', ch: 4 }, power: { name: '체력', ch: 5 }, coin: { name: '용돈', ch: 2 }, gear: { name: '장비', ch: 3 }, xp: { name: '경험치', ch: 1 } };
 const TRAIN_MAX = 3, SWEEP_MAX = 10;
 function trainStage(g) { let best = 1; CHAPTERS.forEach(c => { if (c.tower) return; const p = progOf(g, c.n); if (p > 1) best = Math.max(best, effStage(c.n, p - 1)); }); return Math.max(1, best - 2); }
+// 오늘의 보스: 하루 한 번, 60초 동안 최대한 많이 때린다 (깬 동네 보스 중 날마다 바뀜)
+function dbossCh(g) { const open = CHAPTERS.filter(c => !c.tower && !c.final && progOf(g, c.n) > 1).map(c => c.n); return open.length ? open[todayNum() % open.length] : 1; }
+function dbossDone(g) { return !!(g && g.dboss && g.dboss.day === todayNum() && g.dboss.done); }
+function dbossActive(g) { try { const t = JSON.parse(localStorage.getItem('yangil.kingdom.dboss')); if (t && t.day === todayNum() && !dbossDone(g)) return t; } catch (e) {} return null; }
 function trainActive(g) { try { const t = JSON.parse(localStorage.getItem('yangil.kingdom.train')); const tr = (g && g.train) || {}; if (t && t.day === todayNum() && TRAIN_KINDS[t.kind] && !(tr.day === t.day && tr.n >= TRAIN_MAX)) return t; } catch (e) {} return null; }
 // 스테이지: 갈수록 은행왕이 강해진다
 const MAX_STAGE = 5;

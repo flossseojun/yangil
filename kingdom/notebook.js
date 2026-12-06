@@ -775,6 +775,13 @@ function tabExp() {
   }).join('');
   return `<h3>${drawIcon('train', 18)} 기차 원정 <small>쉬는 친구들을 양평 여기저기로 보내요</small></h3><div class="pg" data-pg="slots">${cards}</div>${slots < 3 ? '<p class="sv"><small>양평 재건 50%가 되면 기차가 하나 더 생겨요.</small></p>' : ''}`;
 }
+function tabDboss() {   // 오늘의 보스: 60초 동안 최대한 많이 때리기 (하루 한 번)
+  const ch = dbossCh(G), c = CHAPTERS[ch - 1], done = dbossDone(G), d = G.dboss || {};
+  return `<h3>오늘의 보스 <small>매일 바뀌어요 · 하루 한 번</small></h3>
+    <div class="dex-d bd"><img src="img/boss${ch}.jpg" alt=""><div><b>${c.boss}</b><small>${c.place}</small><p>60초 동안 최대한 많은 피해를 줘요. 준 피해만큼 보상을 받고, 많이 때리면 장비 · 뽑기권도 받아요.</p></div></div>
+    <p class="fr-sum"><small>${done ? `오늘 기록 · <b>${d.rank} 등급</b> · 피해 ${(d.dmg || 0).toLocaleString('ko-KR')} · 내일 또 만나요!` : '합동 필살기를 쓰면 피해가 엄청 커져요!'}${G.dbossBest ? ` · 내 최고 ${G.dbossBest.toLocaleString('ko-KR')}` : ''}</small></p>
+    <div class="sv-row"><button class="claim" data-dbgo ${done ? 'disabled' : ''}>${done ? '오늘은 끝!' : '도전하기'}</button></div>`;
+}
 function tabTrain() {
   const today = new Date().getDay(), tr = G.train && G.train.day === dayNum() ? G.train.n : 0, kind = TRAIN_DAYS[today];
   const names = ['일', '월', '화', '수', '목', '금', '토'];
@@ -820,10 +827,10 @@ function tabTreasure() {
 function openADV(t) {
   if (t) advTab = t;
   if (!expOpen()) { K.toast('1-5를 깨면 모험이 열려요!'); return; }
-  const tabs = [['exp', '기차 원정'], ['train', '요일 훈련'], ['sweep', '소탕'], ['tre', '보물']];
+  const tabs = [['exp', '기차 원정'], ['train', '요일 훈련'], ['dboss', '오늘의 보스'], ['sweep', '소탕'], ['tre', '보물']];
   adv.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="모험"><div class="sh-top"><b>모험</b><span class="nbres">${resText(G.res, 14)}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <div class="nbtabs">${tabs.map(([k, n]) => `<button class="${advTab === k ? 'on' : ''}" data-at="${k}">${n}</button>`).join('')}</div>
-    <div class="nbbody">${({ exp: tabExp, train: tabTrain, sweep: tabSweep, tre: tabTreasure })[advTab]()}</div></div>`;
+    <div class="nbbody">${({ exp: tabExp, train: tabTrain, dboss: tabDboss, sweep: tabSweep, tre: tabTreasure })[advTab]()}</div></div>`;
   adv.hidden = false; paginateIn(adv, 'adv-' + advTab + '-');
 }
 adv.addEventListener('click', e => {
@@ -843,7 +850,8 @@ adv.addEventListener('click', e => {
     ex.ids.forEach(id => addXp(G, id, 20 * d.h));
     G.exped[i] = null; K.save(); KS.fx('fanfare'); K.toast(`원정 보상${got.length ? ' · ' + got.join(', ') : ''} · 친구들 경험치 +${20 * d.h}`); openADV(); return;
   }
-  if (b.dataset.tgo) { try { localStorage.setItem('yangil.kingdom.train', JSON.stringify({ kind: b.dataset.tgo, day: todayNum() })); } catch (er) {} K.save(); location.href = 'battle.html'; return; }
+  if (b.dataset.dbgo != null) { if (dbossDone(G)) return; try { localStorage.removeItem('yangil.kingdom.train'); localStorage.setItem('yangil.kingdom.dboss', JSON.stringify({ day: todayNum() })); } catch (er) {} K.save(); location.href = 'battle.html'; return; }
+  if (b.dataset.tgo) { try { localStorage.removeItem('yangil.kingdom.dboss'); localStorage.setItem('yangil.kingdom.train', JSON.stringify({ kind: b.dataset.tgo, day: todayNum() })); } catch (er) {} K.save(); location.href = 'battle.html'; return; }
   if (b.dataset.swk) { sweepKey = b.dataset.swk; openADV(); return; }
   if (b.dataset.sw != null) { doSweep(1); openADV(); return; }
   if (b.dataset.sw5 != null) { doSweep(5); openADV(); return; }
