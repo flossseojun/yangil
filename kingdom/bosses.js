@@ -563,8 +563,73 @@ function tractor(X) {
   };
 }
 
+/* ───────── 11. 양평고 동네 · 도화지 대장 (양평고 축제 '도화지') ───────── */
+function dohwaji(X) {
+  const { scene, tex, cast } = X;
+  lights(X, { sky: [['#8fc8ff', 0], ['#d8ecff', .6], ['#fff0f5', 1]], fog: ['#f0e8f5', 22, 48], hemi: ['#ffffff', '#8a7a9a', 1.1], sun: ['#fff4e8', 1.8, [6, 12, 7]], fill: ['#ffd0f0', .5] });
+  // 바닥: 물감이 튄 축제 운동장
+  floorOf(X, (g) => { g.fillStyle = '#e6dccb'; g.fillRect(0, 0, 512, 512); const C = ['#ff6b8b', '#ffd23f', '#5b8def', '#2f8f6b', '#c86bff', '#ff9a3c']; for (let k = 0; k < 40; k++) { g.fillStyle = C[k % 6]; g.globalAlpha = .55; const x = Math.random() * 512, y = Math.random() * 512, r = 6 + Math.random() * 16; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); for (let q = 0; q < 4; q++) { g.beginPath(); g.arc(x + (Math.random() - .5) * r * 3, y + (Math.random() - .5) * r * 3, r * .25, 0, 7); g.fill(); } } g.globalAlpha = 1; }, [4, 2]);
+  // 학교 건물 + 축제 현수막
+  const bT = tex(256, 128, (c, w, h) => { c.fillStyle = '#efe6da'; c.fillRect(0, 0, w, h); for (let a = 0; a < 8; a++) for (let b = 0; b < 3; b++) { c.fillStyle = '#7fa6c8'; c.fillRect(8 + a * 31, 10 + b * 38, 20, 26); } });
+  const bld = new THREE.Mesh(new THREE.BoxGeometry(26, 9, 3), new THREE.MeshStandardMaterial({ map: bT })); bld.position.set(0, 4.5, -15); scene.add(bld);
+  const banT = tex(512, 128, (g, w, h) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, h); const C = ['#ff6b8b', '#ffd23f', '#5b8def', '#2f8f6b', '#c86bff']; g.font = '78px Jua, sans-serif'; g.textAlign = 'center'; const t = '도화지 축제'; let x = w / 2 - g.measureText(t).width / 2; g.textAlign = 'left'; [...t].forEach((ch, i) => { g.fillStyle = C[i % 5]; g.fillText(ch, x, 96); x += g.measureText(ch).width; }); g.strokeStyle = '#231c17'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); });
+  const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.25), new THREE.MeshBasicMaterial({ map: banT })); ban.position.set(0, 6.6, -13.4); scene.add(ban);
+  // 부스 텐트 (줄무늬 지붕)
+  const tc = ['#ff6b8b', '#5b8def', '#ffd23f', '#2f8f6b', '#c86bff'];
+  [-12, -7, 7, 12].forEach((x, i) => { const g = new THREE.Group(); g.position.set(x, 0, -9); const top = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.4, 4), new THREE.MeshStandardMaterial({ color: tc[i % 5] })); top.position.y = 3.2; top.rotation.y = Math.PI / 4; g.add(top); [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]].forEach(([a, b]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.6, 6), new THREE.MeshStandardMaterial({ color: '#fffaf0' })); p.position.set(a, 1.3, b); g.add(p); }); const tbl = new THREE.Mesh(new THREE.BoxGeometry(3, .8, 1), new THREE.MeshStandardMaterial({ color: '#fffaf0' })); tbl.position.set(0, .4, 1); g.add(tbl); scene.add(g); });
+  // 이젤에 걸린 그림들 · 풍선
+  const pics = [['#ffd23f', '#ff6b8b'], ['#5b8def', '#2f8f6b'], ['#c86bff', '#ff9a3c']];
+  [[-4.5, -10], [4.5, -10], [14, -5]].forEach(([x, z], i) => { const g = new THREE.Group(); g.position.set(x, 0, z); [-.5, .5].forEach(a => { const l = new THREE.Mesh(new THREE.BoxGeometry(.08, 2.6, .08), new THREE.MeshStandardMaterial({ color: '#a5774b' })); l.position.set(a, 1.3, 0); l.rotation.z = -a * .25; g.add(l); }); const pt = tex(64, 64, (c) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, 64, 64); c.fillStyle = pics[i][0]; c.beginPath(); c.arc(22, 22, 12, 0, 7); c.fill(); c.fillStyle = pics[i][1]; c.fillRect(8, 44, 48, 12); }); const pc = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: pt })); pc.position.set(0, 2, .06); g.add(pc); scene.add(g); });
+  const balloons = [];
+  for (let i = 0; i < 12; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.4, 12, 10), new THREE.MeshStandardMaterial({ color: tc[i % 5], roughness: .25 })); b.scale.y = 1.2; b.position.set(-14 + i * 2.5, 7.5 + (i % 3) * .6, -11); scene.add(b); balloons.push(b); }
+
+  // 보스: 살아난 도화지 (얼굴은 크레파스로 그려져 있다)
+  const boss = new THREE.Group(); boss.position.set(...BOSS_AT); boss.scale.setScalar(1.15); scene.add(boss);
+  const faceC = document.createElement('canvas'); faceC.width = 256; faceC.height = 320; const fg = faceC.getContext('2d');
+  const drawFace = (l) => {
+    fg.fillStyle = '#fff4dc'; fg.fillRect(0, 0, 256, 320);
+    const C = ['#ff6b8b', '#ffd23f', '#5b8def', '#2f8f6b', '#c86bff', '#ff9a3c'];
+    for (let k = 0; k < 10 + l * 8; k++) { fg.strokeStyle = C[k % 6]; fg.globalAlpha = .55; fg.lineWidth = 6; fg.beginPath(); const x = Math.random() * 256, y = Math.random() * 320; fg.moveTo(x, y); for (let q = 0; q < 4; q++) fg.lineTo(x + (Math.random() - .5) * 60, y + (Math.random() - .5) * 60); fg.stroke(); }
+    fg.globalAlpha = 1; fg.fillStyle = '#ffd23f'; fg.beginPath(); fg.arc(210, 40, 22, 0, 7); fg.fill();
+    fg.strokeStyle = '#231c17'; fg.lineWidth = 10; fg.lineCap = 'round';
+    [80, 176].forEach((x, i) => { fg.beginPath(); fg.arc(x, 140, 24, 0, 7); fg.stroke(); fg.fillStyle = '#231c17'; fg.beginPath(); fg.arc(x + 4, 144, 10, 0, 7); fg.fill(); fg.beginPath(); fg.moveTo(x - 30, 100 + (i ? -l * 6 : l * 6)); fg.lineTo(x + 30, 100 + (i ? l * 6 : -l * 6)); fg.stroke(); });
+    fg.fillStyle = 'rgba(255,107,139,.6)'; fg.beginPath(); fg.arc(60, 190, 16, 0, 7); fg.arc(196, 190, 16, 0, 7); fg.fill();
+    fg.strokeStyle = '#231c17'; fg.lineWidth = 12; fg.strokeRect(6, 6, 244, 308); fg.lineWidth = 10;
+    fg.beginPath(); if (l === 2) { fg.moveTo(84, 236); for (let q = 0; q <= 8; q++) fg.lineTo(84 + q * 11, 236 + (q % 2 ? -14 : 0)); } else fg.arc(128, 214, 40, .15 * Math.PI, .85 * Math.PI); fg.stroke();
+  };
+  drawFace(0); const faceT = new THREE.CanvasTexture(faceC); faceT.colorSpace = THREE.SRGBColorSpace;
+  const paperM = new THREE.MeshLambertMaterial({ map: faceT, side: THREE.DoubleSide });
+  const sheet = new THREE.Group(); sheet.position.y = 2.6; boss.add(sheet);
+  const geo = new THREE.PlaneGeometry(3, 3.75, 10, 12);
+  const paper = cast(new THREE.Mesh(geo, paperM)); sheet.add(paper);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(3.25, 4), new THREE.MeshBasicMaterial({ color: '#231c17' })); back.position.z = -.25; sheet.add(back);
+  const base = geo.attributes.position.array.slice();
+  // 이젤 다리
+  const woodM = new THREE.MeshStandardMaterial({ color: '#a5774b' });
+  [[-1, .3], [1, .3], [0, -1]].forEach(([x, z]) => { const l = cast(new THREE.Mesh(new THREE.BoxGeometry(.16, 3.2, .16), woodM)); l.position.set(x * .9, 1.5, z * .6 - .2); l.rotation.set(z * -.2, 0, -x * .18); boss.add(l); });
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(3.2, .14, .5), woodM); tray.position.set(0, .8, .1); boss.add(tray);
+  // 팔: 한 손은 붓, 한 손은 크레파스
+  const arms = [];
+  makeArm(X, boss, arms, -1, [1.75, 2.6, .2], woodM, new THREE.MeshStandardMaterial({ color: '#5b8def' }), new THREE.CylinderGeometry(.1, .14, 2.4, 8), new THREE.ConeGeometry(.35, .9, 12));
+  makeArm(X, boss, arms, 1, [1.75, 2.6, .2], new THREE.MeshStandardMaterial({ color: '#fffaf0' }), new THREE.MeshStandardMaterial({ color: '#ff6b8b' }), new THREE.CylinderGeometry(.14, .14, 2.4, 8), new THREE.CylinderGeometry(.3, .3, .9, 12));
+  const aura = addAura(boss, '#c86bff');
+  return {
+    name: () => '도화지 대장', boss, arms, hitColor: '#ffb0e0',
+    onLayer(l) { drawFace(l); faceT.needsUpdate = true; return l === 2 ? '마지막 한 겹! 도화지가 낙서로 가득 찼다' : '한 겹 격파! 낙서가 늘었다'; },
+    idle(now, B) {
+      const p = geo.attributes.position, sp = B.layer === 2 ? 4 : 2;
+      for (let k = 0; k < p.count; k++) { const x = base[k * 3], y = base[k * 3 + 1]; p.setZ(k, Math.sin(x * 1.6 + now * sp) * .12 + Math.sin(y * 1.2 + now * sp * .8) * .08); }
+      p.needsUpdate = true;
+      if (!B.dead) { sheet.rotation.y = Math.sin(now * .8) * .1; sheet.position.y = 2.6 + Math.sin(now * 2) * .06; }
+      paperM.emissive.set(B.flashT > 0 ? '#604060' : '#000000');
+      balloons.forEach((b, i) => { b.position.y = 7.5 + (i % 3) * .6 + Math.sin(now * 1.4 + i) * .2; });
+      aura.material.opacity = .22 + Math.sin(now * 3) * .06 + B.layer * .06;
+    },
+  };
+}
+
 export function buildArena(ch, X) {
-  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel, soccer, tractor][ch] || ginkgo)(X);
+  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel, soccer, tractor, dohwaji][ch] || ginkgo)(X);
   if (ch === 4) { X.sky = X.scene.background; X.boltSky = grad(X, [['#3a4a6a', 0], ['#8a9ac0', .6], ['#4a5a7a', 1]]); }
   return a;
 }
