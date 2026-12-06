@@ -29,7 +29,7 @@ function layout(ids) {
 }
 function teamTagCount(s) { const tags = teamTags(team); return Object.keys(tags).some(t => ({ invent: ['chem', 'eng'], code: ['sona'], city: ['zec'], cheer: ['bcast'], sprout: ['seed'], squid: ['squid'], sport: ['sport'] })[s.id].includes(t)); }
 // 양평 지도 스테이지: 스테이지를 지도 위 길로 보여 준다 (깬 곳은 깃발)
-const MAP_THEME = { 1: ['#f7e7b0', '#e9b949', '#c98a00'], 2: ['#e2dcf7', '#9d86f0', '#6c4fd1'], 3: ['#d3dbef', '#7f90c8', '#3a4a8a'], 4: ['#e9e1d0', '#8fbf8a', '#2b4a3c'], 5: ['#fff0c8', '#ffd23f', '#c98a00'], 6: ['#dceaf7', '#8ab8e8', '#2f6fb8'], 7: ['#ffe4d6', '#ff9a7a', '#e0573b'], 8: ['#f3e2c8', '#c8935a', '#7a5230'], 9: ['#dff2dc', '#7cc47a', '#2f8f6b'], 10: ['#eef5d6', '#b5d16a', '#6a8a3a'], 11: ['#f6e6f6', '#e09ad8', '#a04aa0'] };
+const MAP_THEME = { 1: ['#f7e7b0', '#e9b949', '#c98a00'], 2: ['#e2dcf7', '#9d86f0', '#6c4fd1'], 3: ['#d3dbef', '#7f90c8', '#3a4a8a'], 4: ['#e9e1d0', '#8fbf8a', '#2b4a3c'], 5: ['#fff0c8', '#ffd23f', '#c98a00'], 6: ['#dceaf7', '#8ab8e8', '#2f6fb8'], 7: ['#ffe4d6', '#ff9a7a', '#e0573b'], 8: ['#f3e2c8', '#c8935a', '#7a5230'], 9: ['#dff2dc', '#7cc47a', '#2f8f6b'], 10: ['#eef5d6', '#b5d16a', '#6a8a3a'], 11: ['#f6e6f6', '#e09ad8', '#a04aa0'], 12: ['#e4eef6', '#8ab8e8', '#e5304d'] };
 function drawStages(prog, n, start, th, W, H, pos, tower) {
   const pts = Array.from({ length: n }, (_, i) => pos(i)), road = 'M' + pts.map(p => p.join(',')).join(' L');
   const nodes = pts.map(([x, y], i) => { const st = start + i, done = st < prog, cur = st === prog, lock = st > prog, sel = st === stage, sn = starsOf(G, ch, st), key = !tower && st === CHAP_UNLOCK;
@@ -67,7 +67,7 @@ function renderYP() {
     <rect x="8" y="8" width="150" height="28" rx="8" fill="#2b4a3c" stroke="#231c17" stroke-width="2.5"/><text x="18" y="27" font-family="Jua, sans-serif" font-size="14" fill="#fffaf0">양평 탐험 ${done} / 11</text></svg>`;
 }
 function renderMap() {
-  const prog = progOf(G, ch), tower = ch === TOWER, n = tower ? 10 : MAX_STAGE, start = tower ? Math.max(1, prog - 4) : 1, th = MAP_THEME[Math.min(11, CHAPTERS[ch - 1].ak || 1)] || MAP_THEME[1];
+  const prog = progOf(G, ch), tower = ch === TOWER, n = tower ? 10 : MAX_STAGE, start = tower ? Math.max(1, prog - 4) : 1, th = MAP_THEME[Math.min(12, CHAPTERS[ch - 1].ak || 1)] || MAP_THEME[1];
   const box = $('smap'), tall = box.clientHeight > box.clientWidth * .9;   // 세로로 긴 화면이면 길을 세로로
   if (n <= 5) { const W = tall ? 260 : 600, H = tall ? 620 : 230; return drawStages(prog, n, start, th, W, H, i => tall ? [130, 120 + i * 105] : [80 + i * 110, 130], tower); }
   const W = tall ? 400 : 600, H = tall ? 620 : 270, pos = i => { if (tall) { const col = Math.floor(i / 5), r = i % 5; return [col ? 285 : 115, 110 + (col ? 4 - r : r) * 110]; } const row = Math.floor(i / 5), col = i % 5, x = 70 + (row ? 4 - col : col) * 115; return [x, row ? 205 : 100]; };

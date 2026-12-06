@@ -628,8 +628,73 @@ function dohwaji(X) {
   };
 }
 
+/* ───────── 12. 동쪽 병원길 · 구급차 대장 ───────── */
+function ambulance(X) {
+  const { scene, tex, cast } = X;
+  lights(X, { sky: [['#6ea6d8', 0], ['#c4e0f2', .6], ['#eef6fa', 1]], fog: ['#dbe8ee', 22, 50], hemi: ['#ffffff', '#6a7a8a', 1.05], sun: ['#fff8ec', 1.8, [7, 12, 6]], fill: ['#c8e8ff', .5] });
+  // 큰길: 아스팔트 · 횡단보도 · 중앙선
+  floorOf(X, (g) => { g.fillStyle = '#4e535c'; g.fillRect(0, 0, 512, 512); for (let k = 0; k < 900; k++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; g.fillRect(Math.random() * 512, Math.random() * 512, 3, 3); } g.fillStyle = '#ffd23f'; g.fillRect(0, 248, 512, 6); g.fillRect(0, 260, 512, 6); g.fillStyle = '#f4f4f0'; for (let i = 0; i < 10; i++) g.fillRect(360, 20 + i * 48, 90, 26); g.fillStyle = '#c9c2b4'; g.fillRect(0, 0, 512, 30); }, [3, 2]);
+  // 병원 건물 (초록 십자 간판)
+  const hT = tex(256, 256, (c, w, h) => { c.fillStyle = '#f4f6f8'; c.fillRect(0, 0, w, h); for (let a = 0; a < 8; a++) for (let b = 0; b < 7; b++) { c.fillStyle = '#9cc0dc'; c.fillRect(10 + a * 30, 14 + b * 34, 20, 22); } c.fillStyle = '#3fae8a'; c.fillRect(0, h - 26, w, 26); });
+  const hosp = new THREE.Mesh(new THREE.BoxGeometry(18, 13, 4), new THREE.MeshStandardMaterial({ map: hT })); hosp.position.set(-2, 6.5, -16); scene.add(hosp);
+  const crossT = tex(128, 128, (c) => { c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.fillStyle = '#2fae6b'; c.fillRect(48, 18, 32, 92); c.fillRect(18, 48, 92, 32); });
+  const cross = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ map: crossT })); cross.position.set(-2, 11.5, -13.9); scene.add(cross);
+  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fffaf0'; g.font = '64px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('양평 병원 앞', w / 2, 88); });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshBasicMaterial({ map: signT })); sign.position.set(-2, 2.6, -13.9); scene.add(sign);
+  // 가로수 · 신호등 · 버스 정류장
+  const trunkM = new THREE.MeshStandardMaterial({ color: '#7a4a2a' }), leafM = new THREE.MeshStandardMaterial({ color: '#5fae4e', roughness: .8 });
+  [-14, -9, 6, 11, 15].forEach(x => { const t = new THREE.Mesh(new THREE.CylinderGeometry(.15, .2, 2.2, 6), trunkM); t.position.set(x, 1.1, -8); scene.add(t); const l = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 0), leafM); l.position.set(x, 2.8, -8); scene.add(l); });
+  const poleM = new THREE.MeshStandardMaterial({ color: '#3a3f4a' });
+  const tl = new THREE.Group(); tl.position.set(8.5, 0, -6.5); const tp = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 4.2, 8), poleM); tp.position.y = 2.1; tl.add(tp); const box = new THREE.Mesh(new THREE.BoxGeometry(1.4, .5, .4), poleM); box.position.set(-.5, 4.1, 0); tl.add(box);
+  const lamps = ['#ff3a3a', '#ffd23f', '#3ae07a'].map((c, i) => { const m = new THREE.MeshBasicMaterial({ color: c }); const b = new THREE.Mesh(new THREE.SphereGeometry(.14, 10, 8), m); b.position.set(-.95 + i * .45, 4.1, .21); tl.add(b); return m; }); scene.add(tl);
+  const stop = new THREE.Group(); stop.position.set(13, 0, -4.5); const roofS = new THREE.Mesh(new THREE.BoxGeometry(3.2, .14, 1.4), new THREE.MeshStandardMaterial({ color: '#2f6fb8' })); roofS.position.y = 2.4; stop.add(roofS); [-1.4, 1.4].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.4, 6), poleM); p.position.set(x, 1.2, -.5); stop.add(p); }); const bench = new THREE.Mesh(new THREE.BoxGeometry(2.4, .15, .5), new THREE.MeshStandardMaterial({ color: '#a5774b' })); bench.position.set(0, .5, -.4); stop.add(bench); scene.add(stop);
+
+  // 보스: 구급차 (헤드라이트 눈 · 지붕 경광등이 번쩍)
+  const boss = new THREE.Group(); boss.position.set(...BOSS_AT); boss.scale.setScalar(1.15); scene.add(boss);
+  const whiteM = new THREE.MeshStandardMaterial({ color: '#dfe4ea', roughness: .6, metalness: .05 }), stripeM = new THREE.MeshStandardMaterial({ color: '#ff8a1e', roughness: .4 }), tireM = new THREE.MeshStandardMaterial({ color: '#23262e', roughness: .9 }), glassM = new THREE.MeshStandardMaterial({ color: '#3a5a7a', roughness: .1, metalness: .4 });
+  const body = new THREE.Group(); boss.add(body);
+  const doorT = tex(64, 64, (c) => { c.fillStyle = '#dfe4ea'; c.fillRect(0, 0, 64, 64); c.strokeStyle = '#8a929c'; c.lineWidth = 3; c.strokeRect(4, 4, 27, 56); c.strokeRect(33, 4, 27, 56); c.fillStyle = '#3a5a7a'; c.fillRect(9, 10, 17, 14); c.fillRect(38, 10, 17, 14); });
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.1), new THREE.MeshStandardMaterial({ map: doorT })); door.position.set(0, 1.85, -2.21); door.rotation.y = Math.PI; body.add(door);
+  const box2 = cast(new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.3, 3.2), whiteM)); box2.position.set(0, 1.85, -.6); body.add(box2);
+  const nose = cast(new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.3, 1.4), whiteM)); nose.position.set(0, 1.3, 1.6); body.add(nose);
+  const wind = new THREE.Mesh(new THREE.BoxGeometry(2.1, .8, .1), glassM); wind.position.set(0, 2.35, 1.05); wind.rotation.x = -.35; body.add(wind);
+  [-1.21, 1.21].forEach(x => { const st = new THREE.Mesh(new THREE.BoxGeometry(.02, .35, 4.6), stripeM); st.position.set(x, 1.45, .1); body.add(st); const crT = tex(64, 64, (c) => { c.fillStyle = '#2fae6b'; c.fillRect(22, 6, 20, 52); c.fillRect(6, 22, 52, 20); }); const cr = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), new THREE.MeshBasicMaterial({ map: crT, transparent: true })); cr.position.set(x * 1.01, 2.3, -.8); cr.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2; body.add(cr); });
+  const front = new THREE.Mesh(new THREE.BoxGeometry(2.32, .3, .02), stripeM); front.position.set(0, .95, 2.31); body.add(front);
+  const wheels = [];
+  [[-1.15, -1.4], [1.15, -1.4], [-1.15, 1.5], [1.15, 1.5]].forEach(([x, z]) => { const w = cast(new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, .45, 20), tireM)); w.rotation.z = Math.PI / 2; w.position.set(x, .55, z); body.add(w); wheels.push(w); const hub = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, .47, 12), whiteM); hub.rotation.z = Math.PI / 2; hub.position.copy(w.position); body.add(hub); });
+  // 경광등
+  const sirenR = glowBasic('#ff3a3a', 3), sirenB = glowBasic('#3a8aff', 3);
+  const sr = new THREE.Mesh(new THREE.BoxGeometry(.7, .3, .4), sirenR); sr.position.set(-.45, 3.15, .3); body.add(sr);
+  const sb = new THREE.Mesh(new THREE.BoxGeometry(.7, .3, .4), sirenB); sb.position.set(.45, 3.15, .3); body.add(sb);
+  const lightR = new THREE.PointLight('#ff3a3a', 0, 9, 1.6); lightR.position.set(-.5, 3.6, .5); body.add(lightR);
+  const lightB = new THREE.PointLight('#3a8aff', 0, 9, 1.6); lightB.position.set(.5, 3.6, .5); body.add(lightB);
+  // 얼굴
+  const eyeM = glowBasic('#fff6c0', 1.4), inkM = new THREE.MeshBasicMaterial({ color: '#231c17' });
+  [-.65, .65].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(.26, 14, 10), eyeM); e.position.set(x, 1.55, 2.3); e.scale.set(1.2, .85, .4); body.add(e); const br = new THREE.Mesh(new THREE.BoxGeometry(.55, .1, .08), inkM); br.position.set(x, 1.9, 2.32); br.rotation.z = x > 0 ? .35 : -.35; body.add(br); });
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(.9, .16, .06), inkM); mouth.position.set(0, 1.18, 2.33); body.add(mouth);
+  // 팔: 구급상자 주먹
+  const arms = [];
+  const kitT = tex(64, 64, (c) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#2fae6b'; c.fillRect(24, 10, 16, 44); c.fillRect(10, 24, 44, 16); });
+  [-1, 1].forEach(sd => makeArm(X, boss, arms, sd, [1.6, 2.2, .6], whiteM, new THREE.MeshStandardMaterial({ map: kitT }), new THREE.CylinderGeometry(.16, .2, 2.2, 8), new THREE.BoxGeometry(.8, .7, .5)));
+  const aura = addAura(boss, '#3a8aff');
+  const COL = ['#ff8a1e', '#ff5a1e', '#e5304d'];
+  return {
+    name: () => '구급차 대장', boss, arms, hitColor: '#d0e8ff',
+    onLayer(l) { stripeM.color.set(COL[l]); return l === 2 ? '마지막 한 겹! 사이렌이 미친 듯이 울린다' : '한 겹 격파!'; },
+    idle(now, B) {
+      const sp = B.layer === 2 ? 10 : 6, on = Math.sin(now * sp) > 0;
+      sirenR.color.set(on ? '#ff3a3a' : '#5a1010').multiplyScalar(on ? 2 : 1); sirenB.color.set(on ? '#10205a' : '#3a8aff').multiplyScalar(on ? 1 : 2);
+      lightR.intensity = on ? 5 : 0; lightB.intensity = on ? 0 : 5;
+      lamps.forEach((m, i) => m.color.set(i === Math.floor(now / 2) % 3 ? ['#ff3a3a', '#ffd23f', '#3ae07a'][i] : '#2a2a2a'));
+      if (!B.dead) { body.position.y = Math.abs(Math.sin(now * 3)) * .06; boss.rotation.y = Math.sin(now * .8) * .07; wheels.forEach(w => { w.rotation.x = now * 3; }); }
+      whiteM.emissive.set(B.flashT > 0 ? '#4a4a5a' : '#000000');
+      aura.material.opacity = .22 + Math.sin(now * 3) * .06 + B.layer * .06;
+    },
+  };
+}
+
 export function buildArena(ch, X) {
-  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel, soccer, tractor, dohwaji][ch] || ginkgo)(X);
+  const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel, soccer, tractor, dohwaji, ambulance][ch] || ginkgo)(X);
   if (ch === 4) { X.sky = X.scene.background; X.boltSky = grad(X, [['#3a4a6a', 0], ['#8a9ac0', .6], ['#4a5a7a', 1]]); }
   return a;
 }
