@@ -31,17 +31,29 @@ function teamTagCount(s) { const tags = teamTags(team); return Object.keys(tags)
 // 양평 지도 스테이지: 스테이지를 지도 위 길로 보여 준다 (깬 곳은 깃발)
 const MAP_THEME = { 1: ['#f7e7b0', '#e9b949', '#c98a00'], 2: ['#e2dcf7', '#9d86f0', '#6c4fd1'], 3: ['#d3dbef', '#7f90c8', '#3a4a8a'], 4: ['#e9e1d0', '#8fbf8a', '#2b4a3c'], 5: ['#fff0c8', '#ffd23f', '#c98a00'], 6: ['#dceaf7', '#8ab8e8', '#2f6fb8'], 7: ['#ffe4d6', '#ff9a7a', '#e0573b'], 8: ['#f3e2c8', '#c8935a', '#7a5230'], 9: ['#dff2dc', '#7cc47a', '#2f8f6b'], 10: ['#eef5d6', '#b5d16a', '#6a8a3a'], 11: ['#f6e6f6', '#e09ad8', '#a04aa0'], 12: ['#e4eef6', '#8ab8e8', '#e5304d'], 13: ['#dcecf6', '#7ab8d8', '#2f6f98'] };
 function drawStages(prog, n, start, th, W, H, pos, tower) {
-  const pts = Array.from({ length: n }, (_, i) => pos(i)), road = 'M' + pts.map(p => p.join(',')).join(' L');
-  const nodes = pts.map(([x, y], i) => { const st = start + i, done = st < prog, cur = st === prog, lock = st > prog, sel = st === stage, sn = starsOf(G, ch, st), key = !tower && st === CHAP_UNLOCK;
-    return `<g class="nd${lock ? ' lock' : ''}${cur ? ' cur' : ''}" data-st="${st}">${sel ? `<circle cx="${x}" cy="${y}" r="38" fill="none" stroke="#231c17" stroke-width="4" stroke-dasharray="6 5"/>` : ''}
-      <circle class="c" cx="${x}" cy="${y}" r="30" fill="${lock ? '#d9d0bd' : cur ? '#ffd23f' : '#fffaf0'}" stroke="#231c17" stroke-width="4"/>
-      <text x="${x}" y="${y + 9}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="26" fill="${lock ? '#8a7a64' : '#231c17'}">${st}</text>
-      ${done ? `<path d="M${x + 16} ${y - 26}v-30" stroke="#231c17" stroke-width="3"/><path d="M${x + 16} ${y - 56}l20 7-20 7z" fill="${th[2]}" stroke="#231c17" stroke-width="2"/>` : ''}
-      ${sn ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-size="16" fill="#c98a00">${'★'.repeat(sn)}${'☆'.repeat(3 - sn)}</text>` : key && !done ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="13" fill="#2b4a3c">다음 동네</text>` : st === 1 && !done && CHAPTERS[ch - 1].dist ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="13" fill="#2b4a3c">탐험!</text>` : ''}</g>`; }).join('');
+  // 게임 스테이지 고르기: 위엔 보스 사진 배너, 가운데엔 구불구불한 길 위 볼록 버튼 5개 + 염서준 말, 아래엔 동네 설명
+  const C = CHAPTERS[ch - 1], VW = 340, VH = 150, P = i => [36 + i * 67, i % 2 ? 98 : 62];
+  const pts = Array.from({ length: n }, (_, i) => P(i));
+  const road = pts.reduce((d, [x, y], i) => i ? d + ` Q${(pts[i - 1][0] + x) / 2} ${i % 2 ? y + 22 : y - 22} ${x} ${y}` : `M${x} ${y}`, '');
+  const star = (x, y, on) => `<path transform="translate(${x} ${y}) scale(.55)" d="M0-10 3-3 10-3 4 2 6 9 0 5-6 9-4 2-10-3-3-3z" fill="${on ? '#ffd23f' : '#e6dcc6'}" stroke="#231c17" stroke-width="2.4" stroke-linejoin="round"/>`;
+  const nodes = pts.map(([x, y], i) => { const st = start + i, done = st < prog, cur = st === prog, lock = st > prog, sel = st === stage, sn = starsOf(G, ch, st), last = i === n - 1, r = last ? 25 : 21;
+    const top = lock ? '#d9d0bd' : sel ? '#ffd23f' : done ? '#fffaf0' : '#ffe58a', base = lock ? '#a89a82' : th[2];
+    return `<g class="nd${lock ? ' lock' : ''}${cur ? ' cur' : ''}${sel ? ' sel' : ''}" data-st="${st}">
+      <ellipse cx="${x}" cy="${y + r + 4}" rx="${r}" ry="6" fill="#231c17" opacity=".18"/>
+      <circle cx="${x}" cy="${y + 6}" r="${r}" fill="${base}" stroke="#231c17" stroke-width="3"/>
+      <g class="c"><circle cx="${x}" cy="${y}" r="${r}" fill="${top}" stroke="#231c17" stroke-width="3"/>
+      ${lock ? `<rect x="${x - 7}" y="${y - 3}" width="14" height="11" rx="2" fill="#8a7a64"/><path d="M${x - 4} ${y - 3}v-4a4 4 0 0 1 8 0v4" fill="none" stroke="#8a7a64" stroke-width="2.6"/>`
+        : `<text x="${x}" y="${y + 7}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="${last ? 22 : 19}" fill="#231c17">${st}</text>`}</g>
+      ${last && !lock ? `<path d="M${x - 11} ${y - r - 2}l-3-12 7 6 7-9 7 9 7-6-3 12z" fill="#ffd23f" stroke="#231c17" stroke-width="2.4" stroke-linejoin="round"/>` : ''}
+      ${!lock ? [0, 1, 2].map(k => star(x - 13 + k * 13, y + r + 16, k < sn)).join('') : ''}
+      ${cur && !sel ? `<text x="${x}" y="${y - r - 8}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="12" fill="#231c17" stroke="#fffaf0" stroke-width="3" paint-order="stroke">NEW</text>` : ''}</g>`; }).join('');
+  const si = Math.max(0, Math.min(n - 1, stage - start)), [tx, ty] = pts[si], tr = si === n - 1 ? 25 : 21;
+  const tok = `<g class="tok" style="--tx:${tx}px;--ty:${ty - tr - 24}px"><ellipse cx="0" cy="${tr + 20}" rx="12" ry="4" fill="#231c17" opacity=".2"/><image href="${headImg('seojun')}" x="-20" y="-24" width="40" height="40"/><path d="M-6 14 0 22 6 14z" fill="#231c17"/></g>`;
+  const img = ch <= 12 ? `<img src="img/boss${ch}.jpg?v=2" alt="${C.boss}">` : '';
   $('smap').style.background = th[0];
-  $('smap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CHAPTERS[ch - 1].place} 스테이지"><rect width="${W}" height="${H}" fill="${th[0]}"/>
-    <path d="${road}" fill="none" stroke="#fffaf0" stroke-width="22" stroke-linecap="round"/><path d="${road}" fill="none" stroke="${th[2]}" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" opacity=".6"/>
-    <text x="${W / 2}" y="36" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="22" fill="#231c17">${CHAPTERS[ch - 1].place} · ${CHAPTERS[ch - 1].boss}</text>${nodes}</svg>`;
+  $('smap').innerHTML = `<div class="sm-boss" style="--th:${th[2]}">${img}<div class="sm-cap"><small>${C.final ? '최종 보스' : '동네 ' + ch}</small><b>${C.place}</b></div><span class="sm-bn">BOSS · ${C.boss}</span></div>
+    <svg class="sm-path" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="${C.place} 스테이지"><path d="${road}" fill="none" stroke="#231c17" stroke-width="18" stroke-linecap="round" opacity=".12" transform="translate(0 4)"/><path d="${road}" fill="none" stroke="#fffaf0" stroke-width="14" stroke-linecap="round"/><path d="${road}" fill="none" stroke="${th[1]}" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>${nodes}${tok}</svg>
+    <p class="sm-desc">${(C.desc || '').replace(/!/g, '')}</p>`;
 }
 // 양평 지도: 학교에서 출발해 동네를 하나씩 탐험한다
 function renderYP() {
@@ -52,18 +64,23 @@ function renderYP() {
   const school = P([12, 12]);
   const pins = D.map(c => { const [x, y] = c.final ? [school[0], school[1]] : P(c.at), open = progOf(G, c.n) > 0, done = !c.final && progOf(G, c.n) > CHAP_UNLOCK, sel = c.n === ch;
     const fill = !open ? '#d9d0bd' : done ? '#8fd06a' : '#ffd23f', label = c.final ? '본관 옥상' : c.place;
-    return `<g class="yp${open ? '' : ' lock'}${open && !done ? ' cur' : ''}" data-ch="${c.n}">${sel ? `<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#231c17" stroke-width="3" stroke-dasharray="5 4"/>` : ''}
+    const cloud = !open ? `<g class="fog" opacity=".92"><circle cx="${x - 10}" cy="${y + 2}" r="10" fill="#fffaf0"/><circle cx="${x + 2}" cy="${y - 4}" r="13" fill="#fffaf0"/><circle cx="${x + 13}" cy="${y + 3}" r="9" fill="#fffaf0"/><rect x="${x - 18}" y="${y + 2}" width="38" height="10" rx="5" fill="#fffaf0"/></g>` : '';
+    return `<g class="yp${open ? '' : ' lock'}${open && !done ? ' cur' : ''}${sel ? ' sel' : ''}" data-ch="${c.n}"><ellipse cx="${x}" cy="${y + 14}" rx="12" ry="4" fill="#231c17" opacity=".2"/>
       <circle class="c" cx="${x}" cy="${y}" r="${c.final ? 15 : 13}" fill="${c.final ? (open ? '#e5484d' : '#d9d0bd') : fill}" stroke="#231c17" stroke-width="3"/>
       <text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="12" fill="${open ? '#231c17' : '#8a7a64'}">${c.final ? '★' : open ? (done ? '✓' : c.n) : '?'}</text>
-      <text x="${x}" y="${y + 29}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="11" fill="${open ? '#231c17' : '#8a7a64'}" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${label}</text></g>`; }).join('');
+      <text x="${x}" y="${y + 29}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="11" fill="${open ? '#231c17' : '#8a7a64'}" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${label}</text>${cloud}</g>`; }).join('');
+  const selC = CHAPTERS[ch - 1], [mx, my] = ch === TOWER ? [CX + 34, CY - 26] : selC.final ? school : P(selC.at);
+  const marker = `<g class="tok" style="--tx:${mx}px;--ty:${my - 34}px"><image href="${headImg('seojun')}" x="-15" y="-18" width="30" height="30"/><path d="M-5 10 0 16 5 10z" fill="#231c17"/></g>`;
+  let sd = 11; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  const trees = Array.from({ length: 34 }, () => { const x = rnd() * W, y = rnd() * (H - 70) + 10; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(4 + rnd() * 5).toFixed(0)}" fill="#9fd08a" opacity=".7"/>`; }).join('');
   const tw = CHAPTERS[TOWER - 1], twOpen = progOf(G, TOWER) > 0, tx = CX + 34, ty = CY - 26;
   const tower = `<g class="yp${twOpen ? '' : ' lock'}" data-ch="${TOWER}">${ch === TOWER ? `<circle cx="${tx}" cy="${ty}" r="19" fill="none" stroke="#231c17" stroke-width="3" stroke-dasharray="5 4"/>` : ''}<rect x="${tx - 11}" y="${ty - 13}" width="22" height="26" rx="4" fill="${twOpen ? '#c86bff' : '#d9d0bd'}" stroke="#231c17" stroke-width="3"/><text x="${tx}" y="${ty + 30}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="11" fill="#231c17" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${tw.place}</text></g>`;
   const done = CHAPTERS.filter(c => c.dist && progOf(G, c.n) > CHAP_UNLOCK).length;
-  $('chaps').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="양평 탐험 지도"><rect width="${W}" height="${H}" rx="10" fill="#cfe8b8"/>
+  $('chaps').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="양평 탐험 지도"><rect width="${W}" height="${H}" rx="10" fill="#cfe8b8"/>${trees}
     <path d="M0 ${H - 40} C 90 ${H - 70}, 160 ${H - 20}, 260 ${H - 46} S 400 ${H - 10}, ${W} ${H - 34}" fill="none" stroke="#7fc4e8" stroke-width="22" opacity=".8"/><text x="18" y="${H - 52}" font-family="Seolleim, sans-serif" font-size="11" fill="#3f7fb8">남한강</text>
     <path d="${route}" fill="none" stroke="#fffaf0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="${route}" fill="none" stroke="#c98a00" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="${school[0] - 14}" y="${school[1] - 12}" width="28" height="24" rx="4" fill="#2b4a3c" stroke="#231c17" stroke-width="3"/>
-    ${tower}${pins}
+    ${tower}${pins}${marker}
     <rect x="8" y="8" width="150" height="28" rx="8" fill="#2b4a3c" stroke="#231c17" stroke-width="2.5"/><text x="18" y="27" font-family="Seolleim, sans-serif" font-size="14" fill="#fffaf0">양평 탐험 ${done} / 11</text></svg>`;
 }
 function renderMap() {
