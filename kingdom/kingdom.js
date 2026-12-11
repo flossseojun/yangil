@@ -282,6 +282,18 @@ function flyTo(x, z, zoom = .5, dur = 1.1, done) {
   const t0 = controls.target.clone(), z0 = camera.zoom;
   tween(dur, k => { const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; controls.target.set(t0.x + (x - t0.x) * e, 0, t0.z + (z - t0.z) * e); camera.zoom = z0 + (zoom - z0) * e; camera.updateProjectionMatrix(); placeCamera(); }, done);
 }
+// 동네 복구 전후 비교용: 그 자리에서 화면을 한 장 찍는다 (작은 jpg 주소로)
+function snapAt(x, z, zoom = .55) {
+  try {
+    const t0 = controls.target.clone(), z0 = camera.zoom;
+    const hid = []; scene.traverse(o => { if (o.visible && (o.isPoints || o.isSprite || fogs.includes(o))) { o.visible = false; hid.push(o); } });   // 눈 · 구름 · 말풍선은 빼고 찍기
+    controls.target.set(x, 0, z); camera.zoom = zoom; camera.updateProjectionMatrix(); placeCamera(); renderer.render(scene, camera);
+    hid.forEach(o => { o.visible = true; });
+    const c = document.createElement('canvas'), w = 360, h = Math.round(w * canvas.height / canvas.width); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, 0, 0, w, h);
+    controls.target.copy(t0); camera.zoom = z0; camera.updateProjectionMatrix(); placeCamera();
+    return c.toDataURL('image/jpeg', .72);
+  } catch (e) { return null; }
+}
 function refreshTown() {
   const r = restore(); townU.uRestore.value = r; DISTRICTS.forEach((d, i) => { distGoal[i] = distLv(d.id) ? 1 : 0; if (!townReady) townU.uDist.value[i] = distGoal[i]; if (distDecoLv[i] !== distLv(d.id)) buildDistDeco(i); }); townReady = true; refreshDistMarks();
   if (townBase) townBase.material.color.set('#' + new THREE.Color('#bfae8e').lerp(new THREE.Color('#b9dca0'), Math.min(1, r * 1.6)).getHexString());
@@ -805,7 +817,7 @@ function addPerson(id) {
   if (people.length > MAX_SHOWN) { const old = people.find(q => q.id !== 'seojun' && q !== p); removePerson(old); }
   return p;
 }
-function removePerson(p) { world.remove(p.spr, p.shade); if (p.gift) world.remove(p.gift); people.splice(people.indexOf(p), 1); }
+function removePerson(p) { world.remove(p.spr, p.shade); if (p.gift) world.remove(p.gift); if (p.emo) world.remove(p.emo); people.splice(people.indexOf(p), 1); }
 G.friends.forEach(addPerson);
 function stepPeople(dt) {
   const s = walkBlocked();
@@ -820,12 +832,32 @@ function stepPeople(dt) {
     const walking = !!p.target;
     let want = null;
     if (walking) { const d = p.target.clone().sub(o); if (d.lengthSq() > 1e-4) want = Math.atan2(d.x, d.z); }
-    else { const c = world.worldToLocal(camera.position.clone()).sub(o); want = Math.atan2(c.x, c.z); }
+    else if (p.look && p.wait > 0) { const c = p.look.clone().sub(o); want = Math.atan2(c.x, c.z); }
+    else { p.look = null; const c = world.worldToLocal(camera.position.clone()).sub(o); want = Math.atan2(c.x, c.z); }
     if (want != null) { let dr = want - p.spr.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); p.spr.rotation.y += dr * Math.min(1, dt * (walking ? 8 : 3)); }
     p.ch.set(walking ? 'walk' : 'idle'); p.ch.update(dt);
     p.shade.position.set(o.x, .01, o.z);
     if (p.gift) { p.gift.position.set(o.x, 2.1 + Math.sin(performance.now() / 250) * .08, o.z); }
+    if (p.emo) { p.emoT -= dt; const k = p.emoT; p.emo.position.set(o.x, 1.75 + Math.min(.25, (2.2 - k) * .6), o.z); p.emo.material.opacity = Math.min(1, k * 2); if (k <= 0) { world.remove(p.emo); p.emo.material.dispose(); p.emo = null; } }
   });
+  stepSocial(dt);
+}
+// 캠퍼스가 살아 있는 느낌: 가까이 있는 친구끼리 마주 보고 인사 · 웃음 풍선, 혼자 있는 친구는 가끔 혼잣말 풍선
+const EMO = ['안녕', 'ㅋㅋ', '♪', '!', '오~', '하이', '굿', 'ㅎㅎ'], SOLO = ['♪', '흠~', '배고파', '졸려', '오늘 뭐하지', '…!'];
+const emoTex = {};
+function emoOf(t) { return emoTex[t] || (emoTex[t] = canvasTex(150, 96, g => { const w = Math.min(140, 40 + t.length * 24); g.fillStyle = '#fffaf0'; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.roundRect(75 - w / 2, 6, w, 62, 22); g.fill(); g.stroke(); g.beginPath(); g.moveTo(64, 66); g.lineTo(75, 88); g.lineTo(86, 66); g.fill(); g.stroke(); g.fillStyle = '#fffaf0'; g.fillRect(66, 60, 18, 8); g.fillStyle = INK; g.font = '36px Seolleim, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 75, 39); })); }
+function emote(p, t) { if (p.emo) world.remove(p.emo); const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoOf(t), depthTest: false, transparent: true })); m.scale.set(.7, .45, 1); m.renderOrder = 10; world.add(m); p.emo = m; p.emoT = 2.2; }
+let socialT = 4;
+function stepSocial(dt) {
+  socialT -= dt; if (socialT > 0) return; socialT = 3 + Math.random() * 4;
+  const idle = people.filter(q => !q.target && !q.emo && !q.gift && (!talk || talk.p !== q));
+  for (let i = 0; i < idle.length; i++) for (let j = i + 1; j < idle.length; j++) {
+    const a = idle[i], b = idle[j]; if (a.spr.position.distanceTo(b.spr.position) > 2.6) continue;
+    a.look = b.spr.position.clone(); b.look = a.spr.position.clone(); a.wait = b.wait = 3.2;
+    emote(a, EMO[Math.floor(Math.random() * EMO.length)]); setTimeout(() => { if (people.includes(b)) { emote(b, EMO[Math.floor(Math.random() * EMO.length)]); b.ch.habitNow(); } }, 700);
+    a.ch.face('happy', 2); b.ch.face('happy', 2.5); a.ch.habitNow(); return;
+  }
+  if (idle.length && Math.random() < .5) { const q = idle[Math.floor(Math.random() * idle.length)]; emote(q, SOLO[Math.floor(Math.random() * SOLO.length)]); }
 }
 // 선물: 가끔 친구 머리 위에 '!'가 뜬다 → 누르면 자원
 const giftTex = canvasTex(80, 96, g => { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(40, 40, 34, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.moveTo(30, 70); g.lineTo(40, 92); g.lineTo(50, 70); g.fillStyle = '#ffd23f'; g.fill(); g.fillStyle = INK; g.font = 'bold 48px Seolleim, sans-serif'; g.textAlign = 'center'; g.fillText('!', 40, 57); });
@@ -1079,8 +1111,8 @@ canvas.addEventListener('pointerup', e => {
 $('b-rot').onclick = () => { camAngle += Math.PI / 2; placeCamera(); };
 $('b-in').onclick = () => { camera.zoom = Math.min(controls.maxZoom, camera.zoom * 1.25); camera.updateProjectionMatrix(); };
 $('b-out').onclick = () => { camera.zoom = Math.max(controls.minZoom, camera.zoom / 1.25); camera.updateProjectionMatrix(); };
-$('b-back').onclick = () => { location.href = '../'; };
-$('b-fight').onclick = () => { save(); location.href = 'team.html'; };
+$('b-back').onclick = () => { goPage('../'); };
+$('b-fight').onclick = () => { save(); goPage('team.html'); };
 KS.play('campus'); KS.bind($('b-music')); setupFullscreen($('b-full'), true);
 document.querySelectorAll('.rbtn, .pbtn').forEach(b => b.addEventListener('click', () => KS.fx('click')));
 
@@ -1156,4 +1188,4 @@ if (!G.story.intro2) { G.story.intro = 1; G.story.intro2 = 1; save(); setTimeout
 if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() => toast('은행왕을 물리쳐서 은행나무길이 다시 노랗게 물들었어요!'), 1500); }
 checkMilestone();
 save();
-window.__kingdom = { freeCell, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, LANDMARK, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
+window.__kingdom = { snapAt, freeCell, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, LANDMARK, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };

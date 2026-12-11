@@ -161,7 +161,7 @@ const paginateIn = (root, prefix = '') => { if (root) root.querySelectorAll('.pg
 
 // 설정 (그래픽 · 소리 크기 · 진동): 캠퍼스 메뉴의 설정 창에서 바꾸고, 세 화면이 같이 쓴다
 const SETTINGS_KEY = 'yangil.kingdom.settings';
-function getSettings() { let st = {}; try { st = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) {} return Object.assign({ gfx: 'mid', music: 1, sfx: 1, buzz: true }, st); }
+function getSettings() { let st = {}; try { st = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) {} return Object.assign({ gfx: (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency || 8) <= 2 ? 'low' : 'mid', music: 1, sfx: 1, buzz: true }, st); }
 function setSettings(p) { const st = Object.assign(getSettings(), p); try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(st)); } catch (e) {} return st; }
 // 진동: 중요한 순간에만 짧게 (지원하는 폰만)
 const BUZZ = { levelup: [18, 40, 18], build: 25, fanfare: [20, 60, 30], break: 35, crit: 12, coin: 8, reveal: [30, 50, 30], boom: 20 };
@@ -170,3 +170,60 @@ addEventListener('DOMContentLoaded', () => {
   if (typeof KS === 'undefined' || KS.__buzz) return; KS.__buzz = true;
   const fx = KS.fx.bind(KS); KS.fx = name => { fx(name); if (BUZZ[name]) buzz(BUZZ[name]); };
 });
+
+// 화면 전환: 공책 한 장이 내려와 덮었다가, 다음 화면에서 걷힌다
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `#pgx{position:fixed;inset:0;z-index:9998;pointer-events:none;background:#fffaf0 repeating-linear-gradient(transparent 0 27px,rgba(91,141,239,.2) 27px 29px);border-bottom:4px solid #231c17;display:flex;align-items:center;justify-content:center;transform:translateY(0);transition:transform .38s cubic-bezier(.22,1,.36,1)}
+#pgx::before{content:'';position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(229,72,77,.45)}
+#pgx b{font-family:Seolleim,sans-serif;font-weight:400;font-size:26px;color:#231c17;background:#ffd23f;border:3px solid #231c17;border-radius:12px;padding:4px 18px;box-shadow:0 4px 0 #231c17;transform:rotate(-3deg)}
+#pgx.up{transform:translateY(-104%)}
+html.btn-fx button:not(:disabled):active,html.btn-fx .btn:active,html.btn-fx [role=button]:active{filter:brightness(.94)}
+@media (prefers-reduced-motion:reduce){#pgx{transition:none}}`;
+  document.head.appendChild(st);
+  document.documentElement.classList.add('btn-fx');
+  const el = document.createElement('div'); el.id = 'pgx'; el.innerHTML = '<b>양일 캠퍼스</b>';
+  const mount = () => { document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('up'))); };
+  if (document.body) mount(); else addEventListener('DOMContentLoaded', mount);
+  addEventListener('pageshow', e => { if (e.persisted) el.classList.add('up'); });   // 뒤로 가기로 돌아왔을 때
+  let going = false;
+  window.goPage = url => {
+    if (going) return; going = true;
+    const lab = /battle/.test(url) ? '전투 준비' : /team/.test(url) ? '팀 편성' : /^\.\.\//.test(url) ? '양일고' : '캠퍼스';
+    el.querySelector('b').textContent = lab; el.classList.remove('up');
+    setTimeout(() => { location.href = url; }, 380);
+  };
+  // 같은 게임 안 링크도 전환 효과로
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target || e.defaultPrevented || e.ctrlKey || e.metaKey) return;
+    const h = a.getAttribute('href'); if (!/^(\.\/|\.\.\/|[a-z]+\.html)/.test(h)) return;
+    e.preventDefault(); goPage(h);
+  });
+  // 버튼 누를 때 손맛: 아주 짧은 진동
+  document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button:not(:disabled), .btn, [role=button]')) buzz(6); }, { passive: true });
+})();
+
+// 처음 하는 친구 손가락 안내: coach('id', 요소 찾는 함수, '말') — 한 번 본 안내는 다시 안 뜬다
+const COACH_KEY = 'yangil.kingdom.coach';
+function coachSeen(id) { try { return (JSON.parse(localStorage.getItem(COACH_KEY)) || []).includes(id); } catch (e) { return false; } }
+function coach(id, find, text) {
+  if (coachSeen(id) || document.getElementById('coach')) return false;
+  const el = typeof find === 'function' ? find() : document.querySelector(find); if (!el || !el.getBoundingClientRect().width) return false;
+  if (!document.getElementById('coach-st')) { const st = document.createElement('style'); st.id = 'coach-st'; st.textContent = `#coach{position:fixed;z-index:9000;pointer-events:none;font-family:Seolleim,sans-serif}
+#coach .hand{position:absolute;left:-18px;top:0;animation:cpoke .8s cubic-bezier(.22,1,.36,1) infinite alternate}
+#coach .say{position:absolute;white-space:nowrap;background:#fffaf0;border:3px solid #231c17;border-radius:12px;padding:4px 12px;font-size:15px;color:#231c17;box-shadow:0 3px 0 #231c17;transform:translate(-50%,-100%);left:0;top:-58px}
+#coach-ring{position:fixed;z-index:8999;pointer-events:none;border:4px solid #ffd23f;border-radius:14px;box-shadow:0 0 0 3px #231c17;animation:cring 1s ease-in-out infinite alternate}
+@keyframes cpoke{from{transform:translateY(-14px)}to{transform:translateY(-2px)}} @keyframes cring{to{transform:scale(1.06)}}`; document.head.appendChild(st); }
+  const c = document.createElement('div'); c.id = 'coach';
+  c.innerHTML = `<div class="say">${text}</div><svg class="hand" viewBox="0 0 40 48" width="36" height="44" style="transform-origin:top"><path d="M13 45h14V23h10L20 3 3 23h10z" fill="#ffd23f" stroke="#231c17" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
+  const ring = document.createElement('div'); ring.id = 'coach-ring';
+  const place = () => { if (!c.isConnected) return; const r = el.getBoundingClientRect(); c.style.left = (r.left + r.width / 2) + 'px'; c.style.top = (r.bottom + 4) + 'px';
+    const up = r.bottom > innerHeight - 70; c.querySelector('.hand').style.cssText = up ? 'top:-52px;transform:rotate(180deg)' : ''; c.querySelector('.say').style.top = up ? '-62px' : '58px'; c.querySelector('.say').style.transform = up ? 'translate(-50%,-100%)' : 'translate(-50%,0)';
+    if (up) c.style.top = (r.top - 4) + 'px';
+    { const sy = c.querySelector('.say'), sw = sy.offsetWidth, cx = r.left + r.width / 2; sy.style.marginLeft = (Math.min(Math.max(cx, 8 + sw / 2), innerWidth - 8 - sw / 2) - cx) + 'px'; }
+    Object.assign(ring.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 4 + 'px', height: r.height + 4 + 'px' }); requestAnimationFrame(place); };
+  document.body.append(ring, c); place();
+  const done = () => { c.remove(); ring.remove(); try { const a = JSON.parse(localStorage.getItem(COACH_KEY)) || []; a.push(id); localStorage.setItem(COACH_KEY, JSON.stringify(a)); } catch (e) {} document.removeEventListener('pointerdown', done, true); };
+  setTimeout(() => document.addEventListener('pointerdown', done, true), 300);
+  return true;
+}

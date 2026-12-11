@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="양일 캠퍼스">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>양일 캠퍼스 전투</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
 <link rel="preload" href="fonts/seolleim.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face { font-family: Seolleim; src: url(fonts/seolleim.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }</style>
 <style>
@@ -170,6 +172,8 @@
   .dmg.big { color: var(--yellow); font-size: 42px; text-shadow: -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink), 3px 3px 0 var(--ink), 0 5px 0 var(--ink); }
   .dmg.big small { font-size: 14px; letter-spacing: 0; color: #fff; text-shadow: inherit; }
   .dmg.mid { font-size: 24px; color: #fff; }
+  .dmg.crit { font-size: 48px; animation: dmgCrit .95s cubic-bezier(.22,1,.36,1) forwards; }
+  @keyframes dmgCrit { 0% { transform: translate(-50%, -50%) scale(2.1) rotate(-8deg); opacity: 0; } 12% { transform: translate(-50%, -50%) scale(.9) rotate(-4deg); opacity: 1; } 22% { transform: translate(-50%, -50%) scale(1.08) rotate(-4deg); } 70% { transform: translate(-50%, -80%) scale(1) rotate(-4deg); opacity: 1; } 100% { transform: translate(-50%, -120%) scale(.9) rotate(-4deg); opacity: 0; } }
   .dmg.heal { color: #7cf0a0; }
   .dmg.taken { color: #ff8a80; }
   .dmg.block { color: #9ec9ff; }
@@ -259,6 +263,8 @@
   .rt-chips span:nth-child(2n) { transform: rotate(2deg); } @keyframes rtChip { from { opacity: 0; transform: scale(.3) rotate(-20deg); } }
   .rt-tip { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: #4a4038; background: #fff3c4; border: 2px dashed #c9b27a; border-radius: 10px; padding: 4px 10px; margin: 2px auto 6px; width: fit-content; }
   #r-rw .rs b { font-weight: 400; }
+  #r-stars .ico.stamp { animation: stamp .42s cubic-bezier(.22,1,.36,1) backwards; } @keyframes stamp { 0% { transform: scale(2.6) rotate(-25deg); opacity: 0; } 60% { transform: scale(.85) rotate(4deg); opacity: 1; } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #r-stars .ico.stamp, .dmg.crit { animation: none; } }
   @media (max-height: 480px) { .rt-f { width: 72px; padding: 2px 3px 3px; } .rt-f img { width: 36px; height: 36px; } .rt-stat span { padding: 0 10px; } .rt-stat b { font-size: 15px; } .rt-team { margin: 2px 0 6px; } #result .stars .ico { width: 28px; height: 28px; } }
   @media (max-height: 480px) {
     #result .panel { display: grid; grid-template-columns: 170px minmax(0, 1fr); grid-template-areas: "sub time" "title time" "stars time" "rw btns"; column-gap: 14px; align-items: center; padding: 10px 16px 10px 34px; }
@@ -321,18 +327,18 @@
 <div class="overlay" id="result" hidden><div class="panel glass"><small id="r-sub">STAGE CLEAR</small><h2 id="r-title">승리!</h2><div class="stars" id="r-stars"></div><p id="r-time"></p><div class="rw" id="r-rw"></div><div class="btns"><a class="btn sub" href="team.html" style="text-decoration:none">팀 편성</a><button class="btn sub" id="r-retry">다시 하기</button><button class="btn go" id="r-camp">캠퍼스로</button></div></div></div>
 <div class="cutin" id="cutin"><div class="dim"></div><div class="band"><div class="lines"></div><div class="grad"></div><div class="who"><img id="cut-img" alt=""></div><div class="txt"><small>ULTIMATE</small><b id="cut-name"></b><span id="cut-who"></span></div></div></div>
 
-<script src="../avatar.js?v=1796364443"></script>
-<script src="../avatar2.js?v=1796364443"></script>
-<script src="../avatar3.js?v=1796364443"></script>
-<script src="../scene.js?v=1796364443"></script>
-<script src="../fullbody.js?v=1796364443"></script>
-<script src="roster.js?v=1796364443"></script>
-<script src="kits.js?v=1796364443"></script>
-<script src="ui.js?v=1796364443"></script>
-<script src="audio.js?v=1796364443"></script>
-<script src="profiles.js?v=1796364443"></script>
-<script src="towerrank.js?v=1796364443"></script>
+<script src="../avatar.js?v=1796364445"></script>
+<script src="../avatar2.js?v=1796364445"></script>
+<script src="../avatar3.js?v=1796364445"></script>
+<script src="../scene.js?v=1796364445"></script>
+<script src="../fullbody.js?v=1796364445"></script>
+<script src="roster.js?v=1796364445"></script>
+<script src="kits.js?v=1796364445"></script>
+<script src="ui.js?v=1796364445"></script>
+<script src="audio.js?v=1796364445"></script>
+<script src="profiles.js?v=1796364445"></script>
+<script src="towerrank.js?v=1796364445"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="battle.js?v=1796364443"></script>
+<script type="module" src="battle.js?v=1796364445"></script>
 </body>
 </html>

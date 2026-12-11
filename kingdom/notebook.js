@@ -315,18 +315,31 @@ dsheet.addEventListener('click', e => {
   const d = K.DISTRICTS.find(x => x.id === dsheet.dataset.id), b = e.target.closest('button'); if (!d || !b || b.disabled) return;
   if (b.dataset.dget != null) { const st = distStock(d); if (!st) return; give({ [d.res]: st }); G.distAt[d.id] = Date.now(); KS.fx('coin'); K.refreshTown(); openDist(d.id); return; }
   if (b.dataset.dlm != null) { dsheet.hidden = true; openLM(d.lm, d.name); return; }
-  if (b.dataset.dgo != null) { const ch = K.distChap(d); try { localStorage.setItem('yangil.kingdom.chap', ch.n); localStorage.setItem('yangil.kingdom.stage', Math.min(progOf(G, ch.n), maxStageOf(ch.n))); localStorage.removeItem('yangil.kingdom.train'); } catch (er) {} K.save(); location.href = 'team.html'; return; }
+  if (b.dataset.dgo != null) { const ch = K.distChap(d); try { localStorage.setItem('yangil.kingdom.chap', ch.n); localStorage.setItem('yangil.kingdom.stage', Math.min(progOf(G, ch.n), maxStageOf(ch.n))); localStorage.removeItem('yangil.kingdom.train'); } catch (er) {} K.save(); goPage('team.html'); return; }
   if (b.dataset.dup != null) {
     const lv = K.distLv(d.id); if (lv >= K.DIST_MAX) return; const cost = distCost(d, lv);
     if (!canPay(cost)) { lackHint(cost); return; }
     if (lv) { const st = distStock(d); if (st) give({ [d.res]: st }); }
+    if (!lv) { const u = K.snapAt(d.at[0], d.at[1]); try { if (u) localStorage.setItem('yangil.kingdom.snap.' + d.id, u); } catch (er) {} }   // 복구 전 모습을 찍어 둔다
+    if (lv + 1 === K.DIST_MAX) setTimeout(() => showBA(d), 4200);
     Object.entries(cost).forEach(([k, n]) => { G.res[k] -= n; }); G.dist[d.id] = lv + 1; G.distAt[d.id] = Date.now(); G.stat.dist = (G.stat.dist || 0) + 1;
     K.save(); K.refreshTown(); K.hud(); KS.fx(lv ? 'levelup' : 'build');
     dsheet.hidden = true; K.flyTo(d.at[0], d.at[1], .55, 1); setTimeout(() => { K.dust(d.at[0], d.at[1], d.r * .8, d.r * .8); K.sparkle(d.at[0], 6, d.at[1], 40); [0, 300, 600].forEach(t => setTimeout(() => KS.fx('build'), t)); }, 900);   // 카메라가 날아가서 동네가 솟아오르는 걸 보여 준다
     if (!lv) { setTimeout(() => { const who = G.friends[Math.floor(Math.random() * G.friends.length)]; showQ([{ t: `${d.name}에 다시 불이 켜졌다`, p: `${d.desc}.<br>무너졌던 건물들이 다시 섰다.<br><b>${K.rosterOf(who).name}</b> “${DIST_LINE[Math.floor(Math.random() * DIST_LINE.length)]}”`, art: 'mile', btn: '좋아!' }]); }, 3200); }
-    else { K.toast(`${d.name} Lv.${lv + 1}! 동네가 더 활기차졌어요`); setTimeout(() => openDist(d.id), 2600); }
+    else { K.toast(`${d.name} Lv.${lv + 1}! 동네가 더 활기차졌어요`); if (lv + 1 < K.DIST_MAX) setTimeout(() => openDist(d.id), 2600); }
   }
 });
+// 동네를 다 복구하면: 그때(폐허) → 지금 비교 카드
+function showBA(d) {
+  let before = null; try { before = localStorage.getItem('yangil.kingdom.snap.' + d.id); } catch (e) {}
+  if (!before) return;
+  if (storyOpen() || [...document.querySelectorAll('.modal')].some(m => !m.hidden)) { setTimeout(() => showBA(d), 1200); return; }
+  const after = K.snapAt(d.at[0], d.at[1]); if (!after) return;
+  const el = document.createElement('div'); el.className = 'modal ba-m';
+  el.innerHTML = `<div class="ba"><small>${d.name} 복구 완료</small><h3>그때와 지금</h3><div class="ba-row"><figure><img src="${before}" alt="복구 전 ${d.name}"><figcaption>그때</figcaption></figure><span class="ba-ar">${drawIcon('next', 28)}</span><figure class="now"><img src="${after}" alt="지금 ${d.name}"><figcaption>지금</figcaption></figure></div><button type="button" class="ba-ok">좋아</button></div>`;
+  document.body.appendChild(el); KS.fx('fanfare'); typeof buzz === 'function' && buzz([20, 60, 30]);
+  el.querySelector('.ba-ok').onclick = () => { KS.fx('click'); el.remove(); };
+}
 // 지도에서 동네 누르기 (표지 또는 그 동네 땅)
 const groundP = new THREE.Plane(new THREE.Vector3(0, 1, 0), .4), hitV = new THREE.Vector3();
 K.HOOK.tap.push(ray => {
@@ -444,7 +457,7 @@ function lackHint(cost) {
 }
 tip.addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if (go) { tip.hidden = true; K.focusFac(go.dataset.go); return; }
-  if (e.target.closest('[data-gofight]')) { K.save(); location.href = 'team.html'; return; }
+  if (e.target.closest('[data-gofight]')) { K.save(); goPage('team.html'); return; }
   if (e.target.closest('[data-gonote]')) { tip.hidden = true; openNB('today'); return; }
   if (e.target.closest('[data-tipx]')) tip.hidden = true;
 });
@@ -850,8 +863,8 @@ adv.addEventListener('click', e => {
     ex.ids.forEach(id => addXp(G, id, 20 * d.h));
     G.exped[i] = null; K.save(); KS.fx('fanfare'); K.toast(`원정 보상${got.length ? ' · ' + got.join(', ') : ''} · 친구들 경험치 +${20 * d.h}`); openADV(); return;
   }
-  if (b.dataset.dbgo != null) { if (dbossDone(G)) return; try { localStorage.removeItem('yangil.kingdom.train'); localStorage.setItem('yangil.kingdom.dboss', JSON.stringify({ day: todayNum() })); } catch (er) {} K.save(); location.href = 'battle.html'; return; }
-  if (b.dataset.tgo) { try { localStorage.removeItem('yangil.kingdom.dboss'); localStorage.setItem('yangil.kingdom.train', JSON.stringify({ kind: b.dataset.tgo, day: todayNum() })); } catch (er) {} K.save(); location.href = 'battle.html'; return; }
+  if (b.dataset.dbgo != null) { if (dbossDone(G)) return; try { localStorage.removeItem('yangil.kingdom.train'); localStorage.setItem('yangil.kingdom.dboss', JSON.stringify({ day: todayNum() })); } catch (er) {} K.save(); goPage('battle.html'); return; }
+  if (b.dataset.tgo) { try { localStorage.removeItem('yangil.kingdom.dboss'); localStorage.setItem('yangil.kingdom.train', JSON.stringify({ kind: b.dataset.tgo, day: todayNum() })); } catch (er) {} K.save(); goPage('battle.html'); return; }
   if (b.dataset.swk) { sweepKey = b.dataset.swk; openADV(); return; }
   if (b.dataset.sw != null) { doSweep(1); openADV(); return; }
   if (b.dataset.sw5 != null) { doSweep(5); openADV(); return; }

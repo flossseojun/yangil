@@ -205,6 +205,8 @@ $('smap').addEventListener('click', e => { const g = e.target.closest('[data-st]
 $('st-prev').onclick = () => { stage = Math.max(1, stage - 1); save(); render(); };
 $('st-next').onclick = () => { stage = Math.min(Math.min(maxStageOf(ch), progOf(G, ch)), stage + 1); save(); render(); };
 $('auto').onclick = autoPick;
-$('go').onclick = () => { save(); try { localStorage.removeItem('yangil.kingdom.train'); localStorage.removeItem('yangil.kingdom.dboss'); } catch (e) {} location.href = 'battle.html'; };
+$('go').onclick = () => { save(); try { localStorage.removeItem('yangil.kingdom.train'); localStorage.removeItem('yangil.kingdom.dboss'); } catch (e) {} goPage('battle.html'); };
 if (typeof KS !== 'undefined') { KS.play('campus'); KS.bind($('b-music')); document.addEventListener('click', e => { if (e.target.closest('button, .card, .slot, .ch')) KS.fx('click'); }, true); }
 render();
+// 처음 하는 친구: ② 팀 짜기 → 전투 시작 순서로 손가락 안내
+if (!G.wins) { const ct = setInterval(() => { if (coachSeen('team-go')) return clearInterval(ct); if (!coachSeen('team-tab')) coach('team-tab', '#ttabs [data-v="team"]', '여기서 같이 싸울 친구 5명을 골라요'); else coach('team-go', '#go', '준비됐으면 전투 시작'); }, 700); }

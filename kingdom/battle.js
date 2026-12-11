@@ -47,9 +47,9 @@ function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .75, .5, 1.0);
-composer.addPass(bloom); composer.addPass(new OutputPass());
+if (GFX !== 'low') composer.addPass(bloom); composer.addPass(new OutputPass());   // 그래픽 낮음: 빛번짐 끔
 addEventListener('resize', () => { composer.setSize(innerWidth, innerHeight); }); 
-addEventListener('resize', resize); resize(); composer.setSize(innerWidth, innerHeight); composer.setPixelRatio(Math.min(devicePixelRatio, 2));
+addEventListener('resize', resize); resize(); composer.setSize(innerWidth, innerHeight); composer.setPixelRatio(renderer.getPixelRatio());
 
 const hemi = new THREE.HemisphereLight('#ffb98a', '#2a2040', .55); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffb070', 2.2); sun.position.set(-8, 7, -6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -96,6 +96,8 @@ let shakeT = 0, shakeAmp = 0; const shake = (amp, dur = .3) => { shakeAmp = Math
 const cast = o => { o.castShadow = true; o.receiveShadow = true; return o; };
 const ARENA = buildArena(AK, { place: CHD.place, THREE, scene, tex, cast, hemi, sun, fill, glowT, tween, reveal: () => showReveal() });
 const { boss, arms } = ARENA;
+const BS = boss.scale.clone(); let punchT = 0, stopT = 0;   // 타격감: 보스 찌그러짐 · 히트스톱
+const hitStop = d => { stopT = Math.max(stopT, d); };
 { const an = ARENA.name; ARENA.name = () => AK === 4 ? an() : CHD.boss; }   // 보스 이름은 동네마다
 
 /* ───────── 친구들 ───────── */
@@ -129,11 +131,12 @@ function damageBoss(n, opts = {}) {
   const crit = opts.crit ?? Math.random() < .15, dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * (B.vanish > 0 ? .5 : 1) * rnd(.92, 1.08));
   B.hp -= dmg; DMG_SUM += dmg; B.flashT = .12; KS.fx(crit ? 'crit' : 'hit');
   const at = bossCenter.clone().add(new THREE.Vector3(rnd(-1.2, 1.2), rnd(-.6, 1.4), 1));
-  popText(at, crit || opts.big ? 'big' : 'mid', fmt(dmg) + (crit ? '<small>크리티컬!</small>' : ''));
-  if (opts.big || crit) shake(crit ? .12 : .08);
+  popText(at, crit ? 'big crit' : opts.big ? 'big' : 'mid', fmt(dmg) + (crit ? '<small>크리티컬</small>' : ''));
+  punchT = Math.max(punchT, crit || opts.big ? .22 : .12);
+  if (opts.big || crit) { shake(crit ? .14 : .1); hitStop(crit ? .06 : .05); flash(crit ? '#ffe58a' : ARENA.hitColor, crit ? 3.2 : 2.4, at, .25); }
   while (B.hp <= 0 && !B.dead) {
     if (B.layer >= LAYERS.length - 1) { B.hp = 0; B.dead = true; finish(true); break; }
-    B.layer++; const carry = -B.hp; B.hp = LAYERS[B.layer] - carry; B.trail = LAYERS[B.layer]; B.stagger = 1.4;
+    B.layer++; hitStop(.16); const carry = -B.hp; B.hp = LAYERS[B.layer] - carry; B.trail = LAYERS[B.layer]; B.stagger = 1.4;
     cancelBombs(); popText(bossCenter.clone().add(new THREE.Vector3(0, 2.2, 0)), 'info', ARENA.onLayer(B.layer)); $('boss-name').textContent = ARENA.name(); KS.fx('break'); if (revealed()) { KS.fx('reveal'); KS.play('maker'); }
     flash(ARENA.hitColor, 7, bossCenter, .7); shake(.22, .5); setTimeout(() => { if (!over) { spawnMobs(2); sayBoss('부하들아, 나와라!', 3.4); } }, 900);
     const c = $('b-count'); c.classList.add('pop'); setTimeout(() => c.classList.remove('pop'), 250);
@@ -202,7 +205,8 @@ function damageMob(n, opts = {}) {
 function damageMob1(m, n, opts) {
   const crit = opts.crit ?? Math.random() < .15, dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * rnd(.92, 1.08));
   m.hp -= dmg; m.flash = .12; m.punch = .18; KS.fx(crit ? 'crit' : 'hit');
-  popText(m.pos.clone().add(new THREE.Vector3(rnd(-.3, .3), 1.7, .4)), crit ? 'big' : 'mid', fmt(dmg));
+  popText(m.pos.clone().add(new THREE.Vector3(rnd(-.3, .3), 1.7, .4)), crit ? 'big crit' : 'mid', fmt(dmg));
+  if (crit) { hitStop(.04); shake(.06); }
   if (m.hp <= 0) {
     m.dead = true; mobKills++; flash(ARENA.hitColor, 3.5, m.pos.clone().add(new THREE.Vector3(0, .6, 0)), .45); KS.fx('break');
     tween(.35, k => { m.g.scale.setScalar(Math.max(.01, 1.45 * (1 - k))); m.g.rotation.y = k * 6; m.g.position.y = k * 1.2; }, () => scene.remove(m.g));
@@ -739,6 +743,7 @@ function finish(win) {
       ${!win && !TRAIN ? `<div class="rt-tip">${drawIcon('info', 16)}<span>캠퍼스에서 친구를 레벨업하거나 장비를 끼우면 더 세져요</span></div>` : ''}`;
     $('r-rw').innerHTML = RES_ORDER.filter(k => rw[k]).map(k => `<span class="rs">${drawIcon(k, 20)}<b data-n="${rw[k]}">+0</b></span>`).join('');
     $('result').hidden = false;
+    if (!DAILY) [...document.querySelectorAll('#r-stars .ico')].forEach((el, i) => { el.style.animationDelay = (.25 + i * .28) + 's'; el.classList.add('stamp'); if (i < stars) setTimeout(() => { KS.fx('pop'); typeof buzz === 'function' && buzz(15); }, 250 + i * 280); });
     setTimeout(() => {   // 숫자 올라가기 · 경험치 바 채우기
       const t0 = performance.now(), nums = [...document.querySelectorAll('#r-rw [data-n]')];
       const tick = () => { const k = Math.min(1, (performance.now() - t0) / 900); nums.forEach(el => { el.textContent = '+' + Math.round(+el.dataset.n * (1 - Math.pow(1 - k, 3))); }); if (k < 1) requestAnimationFrame(tick); };
@@ -752,7 +757,7 @@ $('go-boss').hidden = !CLEARED;
 $('go-boss').onclick = () => { skipWaves(); $('go').click(); };
 $('go').onclick = () => { if (DAILY) skipWaves(); KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'train', 'market', 'parcel', 'soccer', 'tractor', 'dohwaji', 'ambulance', 'river'][AK] || 'ginkgo'); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
 $('r-retry').onclick = () => location.reload();
-$('r-camp').onclick = () => { location.href = './'; };
+$('r-camp').onclick = () => { goPage('./'); };
 $('b-auto').onclick = () => { auto = !auto; $('b-auto').classList.toggle('on', auto); };
 $('b-speed').onclick = () => { speed = speed === 1 ? 2 : 1; $('b-speed').textContent = '×' + speed; $('b-speed').classList.toggle('on', speed === 2); };
 $('b-pause').onclick = () => { paused = !paused; $('b-pause').innerHTML = drawIcon(paused ? 'play' : 'pause', 18); };
@@ -812,11 +817,13 @@ function frame() {
     if (cutLock > 0) { cutLock -= raw; if (cutLock <= 0) { const f = pendingCast; pendingCast = null; f && f(); if (!ultT && queue.length) setTimeout(() => useSkill(queue.shift()), 80); } runTweens(0); }
     else if (ultT > 0) { ultT -= raw; runTweens(raw); if (ultT <= 0) endUlt(); }
     else if (bossInT > 0) { bossInT -= raw; runTweens(raw); }
+    else if (stopT > 0) { stopT -= raw; }
     else step(real * speed);
   }
   const now = performance.now() / 1000;
   // 보스 모습
-  ARENA.idle(now, B, real);
+  boss.scale.copy(BS); ARENA.idle(now, B, real);
+  if (punchT > 0 && !B.dead) { punchT = Math.max(0, punchT - raw); const p = Math.sin(punchT / .22 * Math.PI) * .9; boss.scale.multiply(new THREE.Vector3(1 + p * .1, 1 - p * .09, 1 + p * .1)); }
   stunStars.visible = B.stun > 0 && !over; stunStars.children.forEach((s, i) => { const a = now * 4 + i * 2.1; s.position.set(Math.cos(a) * .9, Math.sin(now * 8 + i) * .1, Math.sin(a) * .9); });
   // 친구 모습
   units.forEach(u => {
@@ -858,3 +865,5 @@ function frame() {
 }
 requestAnimationFrame(frame);
 window.__battle = { B, units, useSkill, hit: n => damageBoss(n, { crit: false }), CH, start: () => $('go').click(), get over() { return over; }, setAuto: v => { auto = v; }, setSpeed: v => { speed = v; } };
+// 처음 하는 친구: 시작 버튼 → 첫 스킬 손가락 안내
+if (!CAMP.wins) { const ct = setInterval(() => { if (typeof coach !== 'function' || coachSeen('battle-skill')) return clearInterval(ct); if (!started) coach('battle-go', '#go', '눌러서 전투 시작'); else if (!over) coach('battle-skill', '.sk.ready', '게이지가 차면 눌러서 스킬'); }, 600); }

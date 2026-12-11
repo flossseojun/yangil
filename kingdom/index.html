@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="양일 캠퍼스">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>양일 캠퍼스</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
 <link rel="preload" href="fonts/seolleim.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face { font-family: Seolleim; src: url(fonts/seolleim.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }</style>
 <style>
@@ -491,6 +493,19 @@
   .unlock-bn small { display: inline-block; background: #ffd23f; border: 3px solid #231c17; border-radius: 99px; padding: 1px 12px; font-size: 15px; }
   .unlock-bn b { display: block; font-size: 30px; margin: 4px 0 2px; color: #2b4a3c; }
   .unlock-bn span { font-size: 14px; color: #6a5a48; }
+  .ba-m { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(31,42,36,.55); }
+  .ba { background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); padding: 12px 16px 14px; text-align: center; width: min(640px, 92vw); animation: baIn .4s cubic-bezier(.22,1,.36,1); }
+  .ba small { color: #6a5a48; font-size: 13px; } .ba h3 { margin: 0 0 8px; font-family: Seolleim, sans-serif; font-weight: 400; font-size: 22px; }
+  .ba-row { display: flex; align-items: center; gap: 8px; } .ba-row figure { flex: 1; margin: 0; position: relative; }
+  .ba-row img { width: 100%; display: block; border: 3px solid var(--ink); border-radius: 10px; }
+  .ba-row figure:first-child img { filter: saturate(.55) brightness(.9); }
+  .ba-row figcaption { position: absolute; left: 8px; top: 8px; background: var(--ink); color: #fffaf0; font-family: Seolleim, sans-serif; font-size: 13px; padding: 1px 8px; border-radius: 6px; }
+  .ba-row .now figcaption { background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); }
+  .ba-row .now { animation: baNow .5s .35s cubic-bezier(.22,1,.36,1) backwards; }
+  .ba-ar { flex: 0 0 auto; }
+  .ba-ok { margin-top: 10px; font-family: Seolleim, sans-serif; font-size: 17px; background: var(--yellow); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); padding: 4px 28px; cursor: pointer; color: var(--ink); }
+  @keyframes baIn { from { transform: translateY(10px); opacity: 0; } } @keyframes baNow { from { transform: scale(.85) rotate(-4deg); opacity: 0; } }
+  @media (max-height: 480px) { .ba { width: min(560px, 80vw); padding: 8px 12px 10px; } .ba h3 { font-size: 18px; margin-bottom: 4px; } .ba-ok { margin-top: 6px; } }
 </style>
 </head>
 <body>
@@ -521,17 +536,17 @@
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">지도 © OpenStreetMap</a>
 <div class="loading" id="loading"><div class="ld-box"><b class="ld-title">양일 캠퍼스</b><small>무너진 양평을 다시 세우자!</small><div class="ld-faces" id="ld-faces"></div><div class="ld-bar"><i id="ld-bar"></i></div><p class="ld-tip" id="ld-tip">캠퍼스를 짓는 중…</p></div></div>
 
-<script src="../avatar.js?v=1796364443"></script>
-<script src="../avatar2.js?v=1796364443"></script>
-<script src="../avatar3.js?v=1796364443"></script>
-<script src="../scene.js?v=1796364443"></script>
-<script src="../fullbody.js?v=1796364443"></script>
-<script src="roster.js?v=1796364443"></script>
-<script src="yangpyeong.js?v=1796364443"></script>
-<script src="kits.js?v=1796364443"></script>
-<script src="profiles.js?v=1796364443"></script>
-<script src="ui.js?v=1796364443"></script>
-<script src="audio.js?v=1796364443"></script>
+<script src="../avatar.js?v=1796364445"></script>
+<script src="../avatar2.js?v=1796364445"></script>
+<script src="../avatar3.js?v=1796364445"></script>
+<script src="../scene.js?v=1796364445"></script>
+<script src="../fullbody.js?v=1796364445"></script>
+<script src="roster.js?v=1796364445"></script>
+<script src="yangpyeong.js?v=1796364445"></script>
+<script src="kits.js?v=1796364445"></script>
+<script src="profiles.js?v=1796364445"></script>
+<script src="ui.js?v=1796364445"></script>
+<script src="audio.js?v=1796364445"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
 (function () {
@@ -543,7 +558,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1796364443"></script>
-<script type="module" src="notebook.js?v=1796364443"></script>
+<script type="module" src="kingdom.js?v=1796364445"></script>
+<script type="module" src="notebook.js?v=1796364445"></script>
 </body>
 </html>
