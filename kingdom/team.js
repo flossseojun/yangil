@@ -35,13 +35,13 @@ function drawStages(prog, n, start, th, W, H, pos, tower) {
   const nodes = pts.map(([x, y], i) => { const st = start + i, done = st < prog, cur = st === prog, lock = st > prog, sel = st === stage, sn = starsOf(G, ch, st), key = !tower && st === CHAP_UNLOCK;
     return `<g class="nd${lock ? ' lock' : ''}${cur ? ' cur' : ''}" data-st="${st}">${sel ? `<circle cx="${x}" cy="${y}" r="38" fill="none" stroke="#231c17" stroke-width="4" stroke-dasharray="6 5"/>` : ''}
       <circle class="c" cx="${x}" cy="${y}" r="30" fill="${lock ? '#d9d0bd' : cur ? '#ffd23f' : '#fffaf0'}" stroke="#231c17" stroke-width="4"/>
-      <text x="${x}" y="${y + 9}" text-anchor="middle" font-family="Jua, sans-serif" font-size="26" fill="${lock ? '#8a7a64' : '#231c17'}">${st}</text>
+      <text x="${x}" y="${y + 9}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="26" fill="${lock ? '#8a7a64' : '#231c17'}">${st}</text>
       ${done ? `<path d="M${x + 16} ${y - 26}v-30" stroke="#231c17" stroke-width="3"/><path d="M${x + 16} ${y - 56}l20 7-20 7z" fill="${th[2]}" stroke="#231c17" stroke-width="2"/>` : ''}
-      ${sn ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-size="16" fill="#c98a00">${'★'.repeat(sn)}${'☆'.repeat(3 - sn)}</text>` : key && !done ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="#2b4a3c">다음 동네</text>` : st === 1 && !done && CHAPTERS[ch - 1].dist ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="#2b4a3c">탐험!</text>` : ''}</g>`; }).join('');
+      ${sn ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-size="16" fill="#c98a00">${'★'.repeat(sn)}${'☆'.repeat(3 - sn)}</text>` : key && !done ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="13" fill="#2b4a3c">다음 동네</text>` : st === 1 && !done && CHAPTERS[ch - 1].dist ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="13" fill="#2b4a3c">탐험!</text>` : ''}</g>`; }).join('');
   $('smap').style.background = th[0];
   $('smap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CHAPTERS[ch - 1].place} 스테이지"><rect width="${W}" height="${H}" fill="${th[0]}"/>
     <path d="${road}" fill="none" stroke="#fffaf0" stroke-width="22" stroke-linecap="round"/><path d="${road}" fill="none" stroke="${th[2]}" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" opacity=".6"/>
-    <text x="${W / 2}" y="36" text-anchor="middle" font-family="Jua, sans-serif" font-size="22" fill="#231c17">${CHAPTERS[ch - 1].place} · ${CHAPTERS[ch - 1].boss}</text>${nodes}</svg>`;
+    <text x="${W / 2}" y="36" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="22" fill="#231c17">${CHAPTERS[ch - 1].place} · ${CHAPTERS[ch - 1].boss}</text>${nodes}</svg>`;
 }
 // 양평 지도: 학교에서 출발해 동네를 하나씩 탐험한다
 function renderYP() {
@@ -54,17 +54,17 @@ function renderYP() {
     const fill = !open ? '#d9d0bd' : done ? '#8fd06a' : '#ffd23f', label = c.final ? '본관 옥상' : c.place;
     return `<g class="yp${open ? '' : ' lock'}${open && !done ? ' cur' : ''}" data-ch="${c.n}">${sel ? `<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#231c17" stroke-width="3" stroke-dasharray="5 4"/>` : ''}
       <circle class="c" cx="${x}" cy="${y}" r="${c.final ? 15 : 13}" fill="${c.final ? (open ? '#e5484d' : '#d9d0bd') : fill}" stroke="#231c17" stroke-width="3"/>
-      <text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Jua, sans-serif" font-size="12" fill="${open ? '#231c17' : '#8a7a64'}">${c.final ? '★' : open ? (done ? '✓' : c.n) : '?'}</text>
-      <text x="${x}" y="${y + 29}" text-anchor="middle" font-family="Jua, sans-serif" font-size="11" fill="${open ? '#231c17' : '#8a7a64'}" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${label}</text></g>`; }).join('');
+      <text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="12" fill="${open ? '#231c17' : '#8a7a64'}">${c.final ? '★' : open ? (done ? '✓' : c.n) : '?'}</text>
+      <text x="${x}" y="${y + 29}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="11" fill="${open ? '#231c17' : '#8a7a64'}" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${label}</text></g>`; }).join('');
   const tw = CHAPTERS[TOWER - 1], twOpen = progOf(G, TOWER) > 0, tx = CX + 34, ty = CY - 26;
-  const tower = `<g class="yp${twOpen ? '' : ' lock'}" data-ch="${TOWER}">${ch === TOWER ? `<circle cx="${tx}" cy="${ty}" r="19" fill="none" stroke="#231c17" stroke-width="3" stroke-dasharray="5 4"/>` : ''}<rect x="${tx - 11}" y="${ty - 13}" width="22" height="26" rx="4" fill="${twOpen ? '#c86bff' : '#d9d0bd'}" stroke="#231c17" stroke-width="3"/><text x="${tx}" y="${ty + 30}" text-anchor="middle" font-family="Jua, sans-serif" font-size="11" fill="#231c17" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${tw.place}</text></g>`;
+  const tower = `<g class="yp${twOpen ? '' : ' lock'}" data-ch="${TOWER}">${ch === TOWER ? `<circle cx="${tx}" cy="${ty}" r="19" fill="none" stroke="#231c17" stroke-width="3" stroke-dasharray="5 4"/>` : ''}<rect x="${tx - 11}" y="${ty - 13}" width="22" height="26" rx="4" fill="${twOpen ? '#c86bff' : '#d9d0bd'}" stroke="#231c17" stroke-width="3"/><text x="${tx}" y="${ty + 30}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="11" fill="#231c17" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${tw.place}</text></g>`;
   const done = CHAPTERS.filter(c => c.dist && progOf(G, c.n) > CHAP_UNLOCK).length;
   $('chaps').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="양평 탐험 지도"><rect width="${W}" height="${H}" rx="10" fill="#cfe8b8"/>
-    <path d="M0 ${H - 40} C 90 ${H - 70}, 160 ${H - 20}, 260 ${H - 46} S 400 ${H - 10}, ${W} ${H - 34}" fill="none" stroke="#7fc4e8" stroke-width="22" opacity=".8"/><text x="18" y="${H - 52}" font-family="Jua, sans-serif" font-size="11" fill="#3f7fb8">남한강</text>
+    <path d="M0 ${H - 40} C 90 ${H - 70}, 160 ${H - 20}, 260 ${H - 46} S 400 ${H - 10}, ${W} ${H - 34}" fill="none" stroke="#7fc4e8" stroke-width="22" opacity=".8"/><text x="18" y="${H - 52}" font-family="Seolleim, sans-serif" font-size="11" fill="#3f7fb8">남한강</text>
     <path d="${route}" fill="none" stroke="#fffaf0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="${route}" fill="none" stroke="#c98a00" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="${school[0] - 14}" y="${school[1] - 12}" width="28" height="24" rx="4" fill="#2b4a3c" stroke="#231c17" stroke-width="3"/>
     ${tower}${pins}
-    <rect x="8" y="8" width="150" height="28" rx="8" fill="#2b4a3c" stroke="#231c17" stroke-width="2.5"/><text x="18" y="27" font-family="Jua, sans-serif" font-size="14" fill="#fffaf0">양평 탐험 ${done} / 11</text></svg>`;
+    <rect x="8" y="8" width="150" height="28" rx="8" fill="#2b4a3c" stroke="#231c17" stroke-width="2.5"/><text x="18" y="27" font-family="Seolleim, sans-serif" font-size="14" fill="#fffaf0">양평 탐험 ${done} / 11</text></svg>`;
 }
 function renderMap() {
   const prog = progOf(G, ch), tower = ch === TOWER, n = tower ? 10 : MAX_STAGE, start = tower ? Math.max(1, prog - 4) : 1, th = MAP_THEME[Math.min(13, CHAPTERS[ch - 1].ak || 1)] || MAP_THEME[1];
@@ -79,14 +79,14 @@ function renderMap() {
     return `<g class="nd${lock ? ' lock' : ''}${cur ? ' cur' : ''}" data-st="${st}">
       ${sel ? `<circle cx="${x}" cy="${y}" r="34" fill="none" stroke="#231c17" stroke-width="4" stroke-dasharray="6 5"/>` : ''}
       <circle class="c" cx="${x}" cy="${y}" r="26" fill="${lock ? '#d9d0bd' : cur ? '#ffd23f' : '#fffaf0'}" stroke="#231c17" stroke-width="4"/>
-      <text x="${x}" y="${y + 8}" text-anchor="middle" font-family="Jua, sans-serif" font-size="${tower ? 18 : 22}" fill="${lock ? '#8a7a64' : '#231c17'}">${tower ? st + '층' : st}</text>
+      <text x="${x}" y="${y + 8}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="${tower ? 18 : 22}" fill="${lock ? '#8a7a64' : '#231c17'}">${tower ? st + '층' : st}</text>
       ${done ? `<path d="M${x + 14} ${y - 22}v-30" stroke="#231c17" stroke-width="3"/><path d="M${x + 14} ${y - 52}l20 7-20 7z" fill="${th[2]}" stroke="#231c17" stroke-width="2"/>` : ''}
       ${sn ? `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="16" fill="#c98a00">${'★'.repeat(sn)}${'☆'.repeat(3 - sn)}</text>` : ''}
-      ${lock && st === prog + 1 ? `<text x="${x}" y="${y + 46}" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="#8a7a64">잠김</text>` : ''}</g>`; }).join('');
+      ${lock && st === prog + 1 ? `<text x="${x}" y="${y + 46}" text-anchor="middle" font-family="Seolleim, sans-serif" font-size="13" fill="#8a7a64">잠김</text>` : ''}</g>`; }).join('');
   $('smap').style.background = th[0];
   $('smap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CHAPTERS[ch - 1].place} 스테이지 지도"><rect width="${W}" height="${H}" fill="${th[0]}"/>${deco}
     <path d="${road}" fill="none" stroke="#fffaf0" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="${road}" fill="none" stroke="${th[2]}" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
-    <rect x="10" y="10" width="${CHAPTERS[ch - 1].place.length * 22 + 30}" height="34" rx="9" fill="#2b4a3c" stroke="#231c17" stroke-width="3"/><text x="25" y="35" font-family="Jua, sans-serif" font-size="20" fill="#fff">${CHAPTERS[ch - 1].place}</text>${nodes}</svg>`;
+    <rect x="10" y="10" width="${CHAPTERS[ch - 1].place.length * 22 + 30}" height="34" rx="9" fill="#2b4a3c" stroke="#231c17" stroke-width="3"/><text x="25" y="35" font-family="Seolleim, sans-serif" font-size="20" fill="#fff">${CHAPTERS[ch - 1].place}</text>${nodes}</svg>`;
 }
 function renderTop() {
   renderMap();
@@ -163,7 +163,7 @@ function openProfile(id) {
       <div class="pg" data-pg="pf"><p class="desc">${pf.desc}</p>
       <div class="box"><h3>필살기</h3><div class="skn">${k.skill}</div><div class="skd">${skillDesc(id)}</div></div>
       <div class="box"><h3>레벨</h3><div class="lvrow"><b>Lv.${lv}</b><span class="lvbar"><i style="width:${lv / MAX_LV * 100}%"></i></span>
-        ${lv >= MAX_LV ? '<span style="font-family:Jua">최고 레벨</span>' : G.friends.includes(id) ? `<a class="up" href="./?friend=${id}" style="text-decoration:none">캠퍼스에서 키우기 ›</a><span style="font-size:12px;color:var(--muted);margin-left:6px">경험치 ${xpOf(G, id)}/${xpNeed(lv)} · 전투에 데려가면 쌓여요</span>` : '<span style="font-size:12px;color:var(--muted)">캠퍼스 친구가 되면 키울 수 있어요</span>'}</div>
+        ${lv >= MAX_LV ? '<span style="font-family:Seolleim">최고 레벨</span>' : G.friends.includes(id) ? `<a class="up" href="./?friend=${id}" style="text-decoration:none">캠퍼스에서 키우기 ›</a><span style="font-size:12px;color:var(--muted);margin-left:6px">경험치 ${xpOf(G, id)}/${xpNeed(lv)} · 전투에 데려가면 쌓여요</span>` : '<span style="font-size:12px;color:var(--muted)">캠퍼스 친구가 되면 키울 수 있어요</span>'}</div>
         <div class="skd" style="margin-top:4px">체력 · 공격 · 스킬 +${Math.round((lvMult(lv) - 1) * 100)}% · 전투력 ${fmt(powerOf(G, id))}</div><div class="skd" style="margin-top:4px">장비 · ${gearOf(G, id) ? `${drawIcon(G.gear[id], 14)} ${gearOf(G, id).name} (${gearOf(G, id).desc})` : '없음 (캠퍼스 친구들 → 문구점)'}${awakeOf(G, id) ? ' · <b>각성</b> 체력 · 공격 +10%, 스킬 +30%' : lv >= MAX_LV ? ' · 캠퍼스 친구들 창에서 각성할 수 있어요' : ''}</div></div>
       <div class="box"><h3>친밀도 <span class="hearts">${Array.from({ length: 5 }, (_, i) => drawIcon(i < bond ? 'heart' : 'heartOff', 16)).join('')}</span> · 함께 이길 때마다 +1</h3></div>
       ${st.map((x, i) => `<div class="box"><ul class="story">${i < open ? `<li style="border:0;padding:0"><b>추억 ${i + 1} · ${x.title}</b>${x.text}</li>` : `<li class="lock" style="border:0;padding:0">${drawIcon('lock', 15)}추억 ${i + 1} · 친밀도 ${i + 1}에 열려요</li>`}</ul></div>`).join('')}

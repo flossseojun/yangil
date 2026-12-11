@@ -151,7 +151,7 @@ function ghost(X) {
   floorOf(X, (g) => { for (let j = 0; j < 16; j++) { g.fillStyle = `hsl(28, 30%, ${18 + Math.random() * 6}%)`; g.fillRect(0, j * 32, 512, 32); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, j * 32, 512, 2); g.fillRect(((j * 97) % 5) * 100 + 40, j * 32, 2, 32); } }, [4, 2], { roughness: .7 });
   // 뒷벽 + 칠판 + 창문
   const wall = new THREE.Mesh(new THREE.BoxGeometry(32, 9, .5), new THREE.MeshStandardMaterial({ color: '#2a3350', roughness: .95 })); wall.position.set(0, 4.5, -9); wall.receiveShadow = true; scene.add(wall);
-  const boardT = tex(512, 180, (g, w, h) => { g.fillStyle = '#16302a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 30; i++) g.fillRect(Math.random() * w, Math.random() * h, 60, 6); g.font = '30px Jua, sans-serif'; g.fillStyle = 'rgba(240,244,236,.85)'; g.fillText('야간 자율학습 3교시', 26, 52); g.font = '22px Jua, sans-serif'; g.fillText('떠들면 유령이 온다…', 26, 98); g.fillStyle = 'rgba(255,210,120,.85)'; g.fillText('D-100', 400, 52); g.fillStyle = 'rgba(240,244,236,.6)'; g.fillText('자습 감독: (빈자리)', 26, 144); });
+  const boardT = tex(512, 180, (g, w, h) => { g.fillStyle = '#16302a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 30; i++) g.fillRect(Math.random() * w, Math.random() * h, 60, 6); g.font = '30px Seolleim, sans-serif'; g.fillStyle = 'rgba(240,244,236,.85)'; g.fillText('야간 자율학습 3교시', 26, 52); g.font = '22px Seolleim, sans-serif'; g.fillText('떠들면 유령이 온다…', 26, 98); g.fillStyle = 'rgba(255,210,120,.85)'; g.fillText('D-100', 400, 52); g.fillStyle = 'rgba(240,244,236,.6)'; g.fillText('자습 감독: (빈자리)', 26, 144); });
   const board = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.5), new THREE.MeshStandardMaterial({ map: boardT, emissive: '#ffffff', emissiveMap: boardT, emissiveIntensity: .25 })); board.position.set(0, 4.3, -8.7); scene.add(board);
   const winT = tex(128, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a4a90'); gr.addColorStop(1, '#0a1838'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#e8f0ff'; g.beginPath(); g.arc(84, 38, 18, 0, 7); g.fill(); g.fillStyle = '#2a4a90'; g.beginPath(); g.arc(92, 32, 15, 0, 7); g.fill(); g.strokeStyle = '#141a2a'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); });
   [-10.5, 10.5].forEach(x => { const wn = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ map: winT })); wn.position.set(x, 4.6, -8.7); scene.add(wn); });
@@ -235,7 +235,7 @@ function mainHall(X) {
   const clockT = tex(128, 128, (g) => { g.fillStyle = '#f6eed6'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.strokeStyle = '#2a2420'; g.lineWidth = 6; g.stroke(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.fillStyle = '#2a2420'; g.fillRect(64 + Math.cos(a) * 46 - 3, 64 + Math.sin(a) * 46 - 3, 6, 6); } });
   const clock = new THREE.Mesh(new THREE.CircleGeometry(.5, 28), new THREE.MeshStandardMaterial({ map: clockT, emissive: '#ffffff', emissiveMap: clockT, emissiveIntensity: .45 })); clock.position.set(0, 5.5, .71); hall.add(clock);
   const hand = new THREE.Mesh(new THREE.BoxGeometry(.04, .38, .02), new THREE.MeshBasicMaterial({ color: '#2a2420' })); hand.geometry.translate(0, .17, 0); hand.position.set(0, 5.5, .73); hall.add(hand);
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(.9, .55), new THREE.MeshStandardMaterial({ map: tex(128, 80, (g) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, 128, 80); g.font = '28px Jua, sans-serif'; g.fillStyle = '#ffd23f'; g.textAlign = 'center'; g.fillText('양일고', 64, 50); }), side: THREE.DoubleSide })); flag.position.set(.5, 6.6, 0); hall.add(flag);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(.9, .55), new THREE.MeshStandardMaterial({ map: tex(128, 80, (g) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, 128, 80); g.font = '28px Seolleim, sans-serif'; g.fillStyle = '#ffd23f'; g.textAlign = 'center'; g.fillText('양일고', 64, 50); }), side: THREE.DoubleSide })); flag.position.set(.5, 6.6, 0); hall.add(flag);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.4, 6), railM); pole.position.set(0, 6.6, 0); hall.add(pole);
   const fistM = new THREE.MeshStandardMaterial({ color: '#b8ab92', emissive: '#ff8a3a', emissiveIntensity: .2, flatShading: true });
   const arms = [];
@@ -302,7 +302,7 @@ function station(X) {
   const bld = new THREE.Mesh(new THREE.BoxGeometry(22, 6, 3), [0, 0, 0, 0, 1, 0].map(k => new THREE.MeshStandardMaterial(k ? { map: winT, emissive: '#ffffff', emissiveMap: winT, emissiveIntensity: .5 } : { color: '#4a5a7a' })));
   bld.position.set(1, 3, -11); scene.add(bld);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(23, .5, 4), new THREE.MeshStandardMaterial({ color: '#2b4a3c' })); roof.position.set(1, 6.2, -10.8); scene.add(roof);
-  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#1d3f8a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fff'; g.font = '72px Jua, sans-serif'; g.textAlign = 'center'; g.fillText((X.place || '양평역').replace(' 앞', ''), w / 2, 92); });
+  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#1d3f8a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fff'; g.font = '72px Seolleim, sans-serif'; g.textAlign = 'center'; g.fillText((X.place || '양평역').replace(' 앞', ''), w / 2, 92); });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), new THREE.MeshBasicMaterial({ map: signT })); sign.position.set(1, 7.3, -9.4); scene.add(sign);
   [-7, 9].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, 3.4, 8), railM); p.position.set(x, 1.7, -6); scene.add(p); const l = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), glowBasic('#ffe2a0', 2.2)); l.position.set(x, 3.5, -6); scene.add(l); });
 
@@ -351,7 +351,7 @@ function market(X) {
     const counter = new THREE.Mesh(new THREE.BoxGeometry(3.6, .9, .7), new THREE.MeshStandardMaterial({ color: '#a5774b' })); counter.position.set(0, .45, 1.4); g.add(counter);
     scene.add(g);
   }
-  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#ffd23f'; g.font = '64px Jua, sans-serif'; g.textAlign = 'center'; g.fillText(X.place || '물맑은시장', w / 2, 88); });
+  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#ffd23f'; g.font = '64px Seolleim, sans-serif'; g.textAlign = 'center'; g.fillText(X.place || '물맑은시장', w / 2, 88); });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshBasicMaterial({ map: signT })); sign.position.set(0, 5.6, -8.4); scene.add(sign);
   floatPoints(X, 26, '#ff6a4a', .7, [24, 2, 4]).position.set(-2, 4.2, -7);   // 줄 등불
 
@@ -417,7 +417,7 @@ function parcel(X) {
   const bodyM = new THREE.MeshStandardMaterial({ color: '#c8935a', roughness: .85 }), darkM = new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: .9 });
   const body = cast(new THREE.Mesh(new THREE.BoxGeometry(3, 2.6, 2.4), bodyM)); body.position.y = 1.6; boss.add(body);
   [[0, 1.6, 1.21, 3.02, .32, .02], [0, 1.6, 1.21, .32, 2.62, .02]].forEach(([x, y, z, w, h, d]) => { const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), tapeM); t.position.set(x, y, z); t.rotation.z = .7; boss.add(t); });
-  const lblT = tex(128, 64, (c, w, h) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w, h); c.fillStyle = '#e5484d'; c.font = '28px Jua, sans-serif'; c.textAlign = 'center'; c.fillText('취급주의', w / 2, 40); });
+  const lblT = tex(128, 64, (c, w, h) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w, h); c.fillStyle = '#e5484d'; c.font = '28px Seolleim, sans-serif'; c.textAlign = 'center'; c.fillText('취급주의', w / 2, 40); });
   const lbl = new THREE.Mesh(new THREE.PlaneGeometry(1, .5), new THREE.MeshBasicMaterial({ map: lblT })); lbl.position.set(-.85, .75, 1.22); boss.add(lbl);
   const flaps = [-1, 1].map(sd => { const pv = new THREE.Group(); pv.position.set(0, 2.9, sd * 1.2); const f = cast(new THREE.Mesh(new THREE.BoxGeometry(3, .08, 1.2), bodyM)); f.position.z = -sd * .6; pv.add(f); boss.add(pv); return { pv, sd }; });
   const eyeM = glowBasic('#fff3b0', 2.6);
@@ -463,7 +463,7 @@ function soccer(X) {
   const flagCol = ['#e5484d', '#ffd23f', '#2f8f6b', '#5b8def', '#ff9a3c', '#c86bff'];
   for (let i = 0; i < 18; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.28, .5, 3), new THREE.MeshBasicMaterial({ color: flagCol[i % 6] })); f.rotation.z = Math.PI; f.position.set(-12 + i * 1.4, 7.2 - Math.sin(i / 17 * Math.PI) * .8, -10); scene.add(f); }
   const flagLine = new THREE.Mesh(new THREE.BoxGeometry(25, .03, .03), new THREE.MeshBasicMaterial({ color: '#231c17' })); flagLine.position.set(0, 7.45, -10); scene.add(flagLine);
-  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fffaf0'; g.font = '60px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('즐거운 운동회', w / 2, 86); });
+  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fffaf0'; g.font = '60px Seolleim, sans-serif'; g.textAlign = 'center'; g.fillText('즐거운 운동회', w / 2, 86); });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), new THREE.MeshBasicMaterial({ map: signT })); sign.position.set(-6, 4.6, -11.4); scene.add(sign);
 
   // 보스: 거대한 축구공 (굴러다니며 통통 튄다)
@@ -523,7 +523,7 @@ function tractor(X) {
   scene.add(scare);
   const wrapM = new THREE.MeshStandardMaterial({ color: '#f7f7f2', roughness: .35 });
   [[9, -5], [10.8, -5.4], [12.6, -4.8], [-7.5, -8.5]].forEach(([x, z]) => { const b = cast(new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, 1.3, 20), wrapM)); b.rotation.z = Math.PI / 2; b.position.set(x, .75, z); scene.add(b); });
-  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fffaf0'; g.font = '64px Jua, sans-serif'; g.textAlign = 'center'; g.fillText(X.place || '공흥리', w / 2, 88); });
+  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fffaf0'; g.font = '64px Seolleim, sans-serif'; g.textAlign = 'center'; g.fillText(X.place || '공흥리', w / 2, 88); });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: signT })); sign.position.set(5, 1.6, -6.9); scene.add(sign);
 
   // 보스: 빨간 트랙터 (앞 그릴이 얼굴, 앞 삽이 주먹)
@@ -572,7 +572,7 @@ function dohwaji(X) {
   // 학교 건물 + 축제 현수막
   const bT = tex(256, 128, (c, w, h) => { c.fillStyle = '#efe6da'; c.fillRect(0, 0, w, h); for (let a = 0; a < 8; a++) for (let b = 0; b < 3; b++) { c.fillStyle = '#7fa6c8'; c.fillRect(8 + a * 31, 10 + b * 38, 20, 26); } });
   const bld = new THREE.Mesh(new THREE.BoxGeometry(26, 9, 3), new THREE.MeshStandardMaterial({ map: bT })); bld.position.set(0, 4.5, -15); scene.add(bld);
-  const banT = tex(512, 128, (g, w, h) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, h); const C = ['#ff6b8b', '#ffd23f', '#5b8def', '#2f8f6b', '#c86bff']; g.font = '78px Jua, sans-serif'; g.textAlign = 'center'; const t = '도화지 축제'; let x = w / 2 - g.measureText(t).width / 2; g.textAlign = 'left'; [...t].forEach((ch, i) => { g.fillStyle = C[i % 5]; g.fillText(ch, x, 96); x += g.measureText(ch).width; }); g.strokeStyle = '#231c17'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); });
+  const banT = tex(512, 128, (g, w, h) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, h); const C = ['#ff6b8b', '#ffd23f', '#5b8def', '#2f8f6b', '#c86bff']; g.font = '78px Seolleim, sans-serif'; g.textAlign = 'center'; const t = '도화지 축제'; let x = w / 2 - g.measureText(t).width / 2; g.textAlign = 'left'; [...t].forEach((ch, i) => { g.fillStyle = C[i % 5]; g.fillText(ch, x, 96); x += g.measureText(ch).width; }); g.strokeStyle = '#231c17'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); });
   const ban = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.25), new THREE.MeshBasicMaterial({ map: banT })); ban.position.set(0, 6.6, -13.4); scene.add(ban);
   // 부스 텐트 (줄무늬 지붕)
   const tc = ['#ff6b8b', '#5b8def', '#ffd23f', '#2f8f6b', '#c86bff'];
@@ -639,7 +639,7 @@ function ambulance(X) {
   const hosp = new THREE.Mesh(new THREE.BoxGeometry(18, 13, 4), new THREE.MeshStandardMaterial({ map: hT })); hosp.position.set(-2, 6.5, -16); scene.add(hosp);
   const crossT = tex(128, 128, (c) => { c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.fillStyle = '#2fae6b'; c.fillRect(48, 18, 32, 92); c.fillRect(18, 48, 92, 32); });
   const cross = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ map: crossT })); cross.position.set(-2, 11.5, -13.9); scene.add(cross);
-  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fffaf0'; g.font = '64px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('양평 병원 앞', w / 2, 88); });
+  const signT = tex(512, 128, (g, w, h) => { g.fillStyle = '#2b4a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fffaf0'; g.font = '64px Seolleim, sans-serif'; g.textAlign = 'center'; g.fillText('양평 병원 앞', w / 2, 88); });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshBasicMaterial({ map: signT })); sign.position.set(-2, 2.6, -13.9); scene.add(sign);
   // 가로수 · 신호등 · 버스 정류장
   const trunkM = new THREE.MeshStandardMaterial({ color: '#7a4a2a' }), leafM = new THREE.MeshStandardMaterial({ color: '#5fae4e', roughness: .8 });

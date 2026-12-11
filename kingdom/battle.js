@@ -7,6 +7,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildArena } from './bosses.js';
 import { makeChibi } from './chibi3d.js';
 import { shootAll } from './chibishot.js';
+// 3D 글씨(간판 · 이름표)가 새 글씨체로 그려지도록 잠깐 기다림
+try { await Promise.race([document.fonts.load('20px Seolleim'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
 
 /* ───────── 팀 구성 (팀 편성 화면에서 고른 친구) ───────── */
 const DEFAULT_TEAM = ['junyoung', 'jeonggyu', 'yunsu', 'seojun', 'yejun'];
@@ -270,7 +272,7 @@ function iconTex(kind) {
   const t = tex(128, 128, (g) => {
     g.translate(64, 64); g.lineCap = 'round'; g.lineJoin = 'round';
     const circle = (r, fill, stroke, w = 6) => { g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = fill; g.fill(); if (stroke) { g.lineWidth = w; g.strokeStyle = stroke; g.stroke(); } };
-    const text = (s, size, color, stroke) => { g.font = `bold ${size}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (stroke) { g.lineWidth = 10; g.strokeStyle = stroke; g.strokeText(s, 0, 4); } g.fillStyle = color; g.fillText(s, 0, 4); };
+    const text = (s, size, color, stroke) => { g.font = `bold ${size}px Seolleim, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (stroke) { g.lineWidth = 10; g.strokeStyle = stroke; g.strokeText(s, 0, 4); } g.fillStyle = color; g.fillText(s, 0, 4); };
     const D = {
       soccer: () => { circle(46, '#fff', '#222'); g.fillStyle = '#222'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; g.lineTo(Math.cos(a) * 18, Math.sin(a) * 18); } g.fill(); },
       baseball: () => { circle(44, '#fff', '#bbb'); g.strokeStyle = '#e5484d'; g.lineWidth = 5; g.beginPath(); g.arc(-58, 0, 44, -.7, .7); g.stroke(); g.beginPath(); g.arc(58, 0, 44, Math.PI - .7, Math.PI + .7); g.stroke(); },

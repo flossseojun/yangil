@@ -142,10 +142,10 @@ const paginateIn = (root, prefix = '') => { if (root) root.querySelectorAll('.pg
   const add = () => {
     if (document.getElementById('rotate')) return;
     const st = document.createElement('style');
-    st.textContent = `#rotate{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#2b4a3c;color:#fffaf0;font-family:Jua,sans-serif;text-align:center;padding:24px}
+    st.textContent = `#rotate{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#2b4a3c;color:#fffaf0;font-family:Seolleim,sans-serif;text-align:center;padding:24px}
 #rotate .ph{width:70px;height:116px;border:5px solid #fffaf0;border-radius:14px;position:relative;animation:rot 1.8s ease-in-out infinite}
 #rotate .ph::after{content:'';position:absolute;left:50%;bottom:8px;width:14px;height:4px;margin-left:-7px;border-radius:2px;background:#fffaf0}
-#rotate b{font-size:24px;font-weight:400}#rotate small{font-family:'Gowun Dodum',sans-serif;font-size:14px;opacity:.85}
+#rotate b{font-size:24px;font-weight:400}#rotate small{font-family:Seolleim,sans-serif;font-size:14px;opacity:.85}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}`;
     document.head.appendChild(st);

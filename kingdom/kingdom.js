@@ -5,6 +5,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeChibi } from './chibi3d.js';
 import { shot } from './chibishot.js';
+// 3D 글씨(간판 · 이름표)가 새 글씨체로 그려지도록 잠깐 기다림
+try { await Promise.race([document.fonts.load('20px Seolleim'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
 
 const N = 24;                       // 부지 크기 (N×N 칸)
 const SAVE = 'yangil.kingdom.v1';
@@ -242,7 +244,7 @@ let townBase = null;
   M.P.forEach(([kind, name, x, z]) => {
     if (seen.has(name) || /상인회|별관|마을회관/.test(name) || LANDMARK[kind]) return; seen.add(name);   // 역 · 시장 · 군청은 동네 표지가 대신한다
     const big = kind === 'station' || kind === 'market' || kind === 'river';
-    const draw = (g, w, h) => { const ruined = LANDMARK[kind] && !lmAlive(kind), name2 = ruined ? '무너진 ' + name : name; g.clearRect(0, 0, w, h); g.font = `${big ? 40 : 30}px Jua, sans-serif`; const tw = Math.min(w - 16, g.measureText(name2).width + 40); g.fillStyle = ruined ? '#c9c2b4' : kind === 'river' ? '#dff1fb' : kind === 'station' ? '#ffd23f' : kind === 'market' ? '#ffb4a0' : '#fffaf0'; g.beginPath(); g.roundRect((w - tw) / 2, 8, tw, 64, 14); g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name2, w / 2, 42); g.beginPath(); g.moveTo(w / 2 - 10, 72); g.lineTo(w / 2, 90); g.lineTo(w / 2 + 10, 72); g.closePath(); g.fillStyle = INK; g.fill(); };
+    const draw = (g, w, h) => { const ruined = LANDMARK[kind] && !lmAlive(kind), name2 = ruined ? '무너진 ' + name : name; g.clearRect(0, 0, w, h); g.font = `${big ? 40 : 30}px Seolleim, sans-serif`; const tw = Math.min(w - 16, g.measureText(name2).width + 40); g.fillStyle = ruined ? '#c9c2b4' : kind === 'river' ? '#dff1fb' : kind === 'station' ? '#ffd23f' : kind === 'market' ? '#ffb4a0' : '#fffaf0'; g.beginPath(); g.roundRect((w - tw) / 2, 8, tw, 64, 14); g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name2, w / 2, 42); g.beginPath(); g.moveTo(w / 2 - 10, 72); g.lineTo(w / 2, 90); g.lineTo(w / 2 + 10, 72); g.closePath(); g.fillStyle = INK; g.fill(); };
     const t = sharpTex(360, 96, draw);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); sp.renderOrder = 13; sp.position.set(x, kind === 'river' ? 1 : 6, z); sp.userData.base = big ? 1.35 : 1; sp.userData.lm = !!LANDMARK[kind]; sp.userData.kind = kind; sp.userData.name = name; outside.add(sp); mapLabels.push(sp);
   });
@@ -289,16 +291,16 @@ const distMarks = [];
 function distMarkDraw(d) {
   return (g, w, h) => {
     const lv = distLv(d.id), open = distOpen(d), stock = (window.__kingdom && window.__kingdom.distStock) ? window.__kingdom.distStock(d) : 0;
-    g.clearRect(0, 0, w, h); g.font = '34px Jua, sans-serif'; const label = lv ? d.name : open ? '무너진 ' + d.name : '? ' + d.name;
+    g.clearRect(0, 0, w, h); g.font = '34px Seolleim, sans-serif'; const label = lv ? d.name : open ? '무너진 ' + d.name : '? ' + d.name;
     const tw = Math.min(w - 20, g.measureText(label).width + 56); const x0 = (w - tw) / 2;
     g.fillStyle = lv ? '#fffaf0' : open ? '#ffd23f' : '#c9c2b4'; g.strokeStyle = '#231c17'; g.lineWidth = 5;
     g.beginPath(); g.roundRect(x0, 8, tw, 56, 16); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(w / 2 - 12, 62); g.lineTo(w / 2, 84); g.lineTo(w / 2 + 12, 62); g.fill(); g.stroke();
     g.fillStyle = '#231c17'; g.textAlign = 'center'; g.fillText(label, w / 2 + (lv ? 0 : 0), 48);
-    if (lv) { g.font = '22px Jua, sans-serif'; g.fillStyle = '#c98a00'; g.fillText('★'.repeat(lv) + '☆'.repeat(DIST_MAX - lv), w / 2, 112); }
-    else if (!open) { g.font = '20px Jua, sans-serif'; g.fillStyle = '#fffaf0'; g.strokeStyle = '#231c17'; g.lineWidth = 4; const c = distChap(d), t = c && progOf(G, c.n) > 0 ? '전투로 탐험하기' : '아직 못 가요'; g.strokeText(t, w / 2, 112); g.fillText(t, w / 2, 112); }
-    else if (open) { g.font = '22px Jua, sans-serif'; g.fillStyle = '#fffaf0'; g.strokeStyle = '#231c17'; g.lineWidth = 4; g.strokeText('눌러서 복구', w / 2, 112); g.fillText('눌러서 복구', w / 2, 112); }
-    if (stock) { g.fillStyle = '#e5484d'; g.beginPath(); g.arc(x0 + tw - 4, 12, 13, 0, 7); g.fill(); g.strokeStyle = '#231c17'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.font = '20px Jua, sans-serif'; g.fillText('!', x0 + tw - 4, 19); }
+    if (lv) { g.font = '22px Seolleim, sans-serif'; g.fillStyle = '#c98a00'; g.fillText('★'.repeat(lv) + '☆'.repeat(DIST_MAX - lv), w / 2, 112); }
+    else if (!open) { g.font = '20px Seolleim, sans-serif'; g.fillStyle = '#fffaf0'; g.strokeStyle = '#231c17'; g.lineWidth = 4; const c = distChap(d), t = c && progOf(G, c.n) > 0 ? '전투로 탐험하기' : '아직 못 가요'; g.strokeText(t, w / 2, 112); g.fillText(t, w / 2, 112); }
+    else if (open) { g.font = '22px Seolleim, sans-serif'; g.fillStyle = '#fffaf0'; g.strokeStyle = '#231c17'; g.lineWidth = 4; g.strokeText('눌러서 복구', w / 2, 112); g.fillText('눌러서 복구', w / 2, 112); }
+    if (stock) { g.fillStyle = '#e5484d'; g.beginPath(); g.arc(x0 + tw - 4, 12, 13, 0, 7); g.fill(); g.strokeStyle = '#231c17'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.font = '20px Seolleim, sans-serif'; g.fillText('!', x0 + tw - 4, 19); }
   };
 }
 DISTRICTS.forEach(d => {
@@ -378,7 +380,7 @@ const fixed = new THREE.Group(); scene.add(fixed);
   fixed.add(mesh(new THREE.BoxGeometry(.6, .4, .3), toon('#9aa2aa'), 14.5, .2, N - 2.2, .05));
   for (let i = 0; i < 5; i++) fixed.add(mesh(new THREE.TorusGeometry(.18, .025, 4, 12), toon('#7a8796'), 14.1 + i * .2, .22, N - 2.2));
   [[7.5, 7.6], [16.5, 7.6]].forEach(([x, z]) => { fixed.add(mesh(new THREE.BoxGeometry(2, .25, .9), toon('#a5774b'), x, .12, z, .04)); ['#ff6b8b', '#ffd23f', '#ff9a3c', '#c86bff', '#ffffff'].forEach((c, i) => fixed.add(mesh(new THREE.SphereGeometry(.12, 6, 5), toon(c), x - .7 + i * .35, .32, z + (i % 2 ? .15 : -.15)))); });
-  const stoneT = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#c9c2b4'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b4a3c'; g.font = '34px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('양일', w / 2, 44); });
+  const stoneT = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#c9c2b4'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b4a3c'; g.font = '34px Seolleim, sans-serif'; g.textAlign = 'center'; g.fillText('양일', w / 2, 44); });
   const stone = mesh(new THREE.BoxGeometry(1.2, .8, .4), [toon('#c9c2b4'), toon('#c9c2b4'), toon('#c9c2b4'), toon('#c9c2b4'), new THREE.MeshToonMaterial({ map: stoneT, gradientMap: gradMap() }), toon('#c9c2b4')], 9.4, .4, N - 2.4, .05); stone.rotation.y = .25; fixed.add(stone);
   bake(fixed);
 }
@@ -401,7 +403,7 @@ function refreshDecay(force) {
   if (key === decayKey && !force) return; decayKey = key;
   decay.clear();
   for (let z = 8; z < N - 1; z += 2) [10.5, 13.5].forEach(x => decay.add(alive ? ginkgoTree(x, z, .95 + ((z * 7 + x) % 3) * .08) : bareTree(x, z, .95)));
-  const signT = canvasTex(320, 44, (g, w, h) => { g.fillStyle = signOk ? '#2b4a3c' : '#5a5a52'; g.fillRect(0, 0, w, h); g.fillStyle = signOk ? '#ffd23f' : '#b8b0a0'; g.font = '30px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('양일고등학교', w / 2, 33); if (!signOk) { g.strokeStyle = '#2a2420'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 0); g.lineTo(120, 22); g.lineTo(100, 44); g.moveTo(230, 0); g.lineTo(210, 30); g.stroke(); } });
+  const signT = canvasTex(320, 44, (g, w, h) => { g.fillStyle = signOk ? '#2b4a3c' : '#5a5a52'; g.fillRect(0, 0, w, h); g.fillStyle = signOk ? '#ffd23f' : '#b8b0a0'; g.font = '30px Seolleim, sans-serif'; g.textAlign = 'center'; g.fillText('양일고등학교', w / 2, 33); if (!signOk) { g.strokeStyle = '#2a2420'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 0); g.lineTo(120, 22); g.lineTo(100, 44); g.moveTo(230, 0); g.lineTo(210, 30); g.stroke(); } });
   const sm = new THREE.MeshToonMaterial({ map: signT, gradientMap: gradMap() }), side = toon(signOk ? '#2b4a3c' : '#5a5a52');
   const sign = mesh(new THREE.BoxGeometry(3.6, .55, .14), [side, side, side, side, sm, sm], 12, signOk ? 1.7 : 1.5, N - .2, .03); if (!signOk) sign.rotation.z = -.12; decay.add(sign);
   let sd = 7; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280, wm = toon('#5f9a3e'), wm2 = toon('#7ab04a');
@@ -431,7 +433,7 @@ function windowTex(wall, cols, rows, door) {
     }
   });
 }
-const signTex = (text, lv, bg = '#2b4a3c') => canvasTex(256, 64, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#fffaf0'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#fffaf0'; g.font = '30px Jua, sans-serif'; g.textAlign = 'center'; g.fillText(text, w / 2 - (lv ? 22 : 0), 42); for (let i = 0; i < lv; i++) { g.fillStyle = '#ffd23f'; star(g, w - 52 + (i % 3) * 16, 22 + Math.floor(i / 3) * 18, 7); } });
+const signTex = (text, lv, bg = '#2b4a3c') => canvasTex(256, 64, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#fffaf0'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#fffaf0'; g.font = '30px Seolleim, sans-serif'; g.textAlign = 'center'; g.fillText(text, w / 2 - (lv ? 22 : 0), 42); for (let i = 0; i < lv; i++) { g.fillStyle = '#ffd23f'; star(g, w - 52 + (i % 3) * 16, 22 + Math.floor(i / 3) * 18, 7); } });
 function star(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * .45 : r, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
 const animated = [];   // 연기 · 깃발 · 공처럼 움직이는 것 { obj, kind, t }
 function building(d, lv, floors, door = true) {
@@ -513,7 +515,7 @@ function construction(d) {
     for (let i = 0; i < 9; i++) g.add(mesh(new THREE.ConeGeometry(.08 + R() * .06, .3 + R() * .3, 4), R() < .5 ? weedM : weedM2, (R() - .5) * W, .25, (R() - .5) * D));
   }
   const pz = d.ground ? (sz / 2 - .6) : D / 2 - .1;
-  const sT = canvasTex(256, 96, (c, w, h) => { c.fillStyle = '#e8dcc0'; c.fillRect(0, 0, w, h); c.strokeStyle = INK; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; c.beginPath(); c.moveTo(20, 10); c.lineTo(60, 50); c.lineTo(40, 86); c.stroke(); c.fillStyle = INK; c.font = '28px Jua, sans-serif'; c.textAlign = 'center'; c.fillText('무너진 ' + d.name, w / 2, 42); c.fillStyle = '#e5484d'; c.font = '24px Jua, sans-serif'; c.fillText('눌러서 복구하기', w / 2, 78); });
+  const sT = canvasTex(256, 96, (c, w, h) => { c.fillStyle = '#e8dcc0'; c.fillRect(0, 0, w, h); c.strokeStyle = INK; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; c.beginPath(); c.moveTo(20, 10); c.lineTo(60, 50); c.lineTo(40, 86); c.stroke(); c.fillStyle = INK; c.font = '28px Seolleim, sans-serif'; c.textAlign = 'center'; c.fillText('무너진 ' + d.name, w / 2, 42); c.fillStyle = '#e5484d'; c.font = '24px Seolleim, sans-serif'; c.fillText('눌러서 복구하기', w / 2, 78); });
   const board = mesh(new THREE.BoxGeometry(1.8, .7, .06), [toon('#e8dcc0'), toon('#e8dcc0'), toon('#e8dcc0'), toon('#e8dcc0'), new THREE.MeshToonMaterial({ map: sT, gradientMap: gradMap() }), toon('#e8dcc0')], 0, .9, pz, .03); board.rotation.z = .06; g.add(board);
   [-.7, .7].forEach(x => g.add(mesh(new THREE.BoxGeometry(.06, .7, .06), toon('#8a6440'), x, .35, pz - .02)));
   g.userData.h = 1.6; return g;
@@ -555,7 +557,7 @@ function extrasFor(t, d, lv, g) {
     if (lv >= 2) [[-1, D / 2 + 1], [1, D / 2 + 1]].forEach(([x, z]) => { add(new THREE.BoxGeometry(1, .06, .6), '#ffffff', x, .5, z); [-1, 1].forEach(s => add(new THREE.BoxGeometry(1, .05, .2), '#b07a45', x, .3, z + s * .45)); });
   }
   if (t === 'gym') {
-    if (lv >= 2) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.1), new THREE.MeshBasicMaterial({ map: canvasTex(256, 112, c => { c.fillStyle = '#0a0a14'; c.fillRect(0, 0, 256, 112); c.fillStyle = '#2df0ff'; c.font = '34px Jua, sans-serif'; c.textAlign = 'center'; c.fillText('양일고 파이팅', 128, 66); }) })); sc.position.set(-W / 4, 2.1, D / 2 + .02); g.add(sc); }
+    if (lv >= 2) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.1), new THREE.MeshBasicMaterial({ map: canvasTex(256, 112, c => { c.fillStyle = '#0a0a14'; c.fillRect(0, 0, 256, 112); c.fillStyle = '#2df0ff'; c.font = '34px Seolleim, sans-serif'; c.textAlign = 'center'; c.fillText('양일고 파이팅', 128, 66); }) })); sc.position.set(-W / 4, 2.1, D / 2 + .02); g.add(sc); }
     if (lv >= 3) { add(new THREE.CylinderGeometry(.05, .05, 2, 6), '#888', W / 2 + .6, 1, D / 2 + .5, 0); add(new THREE.BoxGeometry(.6, .45, .04), '#ffffff', W / 2 + .6, 2, D / 2 + .4); add(new THREE.TorusGeometry(.18, .02, 4, 12), '#e5484d', W / 2 + .6, 1.8, D / 2 + .6).rotation.x = Math.PI / 2; }
     if (lv >= 4) [-W / 2 + .3, W / 2 - .3].forEach(x => add(new THREE.BoxGeometry(.3, .2, .2), '#ffe8a0', x, H - .3, D / 2 + .1));
   }
@@ -585,7 +587,7 @@ function fieldModel(d, lv) {
   [-1, 1].forEach(s => { const z = s * (sz / 2 - 1.6), gm = toon('#ffffff'); [-.7, .7].forEach(x => g.add(mesh(new THREE.CylinderGeometry(.04, .04, .7, 6), gm, x, .35, z, .15))); const bar = mesh(new THREE.CylinderGeometry(.04, .04, 1.4, 6), gm, 0, .7, z, .15); bar.rotation.z = Math.PI / 2; g.add(bar); });
   if (lv >= 2) for (let r = 0; r < 3; r++) g.add(mesh(new THREE.BoxGeometry(.6, .3 + r * .3, sz - 3), toon(r % 2 ? '#5b8def' : '#7aa8f0'), sx / 2 - .2 + r * .55 - .1, (.3 + r * .3) / 2, 0, .02));
   if (lv >= 3) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { g.add(mesh(new THREE.CylinderGeometry(.06, .08, 3.4, 6), toon('#9aa2aa'), a * (sx / 2 - .3), 1.7, b * (sz / 2 - .3))); g.add(mesh(new THREE.BoxGeometry(.6, .35, .15), toon('#ffe8a0'), a * (sx / 2 - .3), 3.45, b * (sz / 2 - .3), .06)); });
-  if (lv >= 4) { const sb = mesh(new THREE.BoxGeometry(2, 1, .15), toon('#2a2f36'), 0, 2.4, -sz / 2 + .3, .04); g.add(sb); g.add(mesh(new THREE.CylinderGeometry(.06, .06, 1.9, 6), toon('#9aa2aa'), 0, .95, -sz / 2 + .3)); const sc = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .7), new THREE.MeshBasicMaterial({ map: canvasTex(170, 70, c => { c.fillStyle = '#0a0a14'; c.fillRect(0, 0, 170, 70); c.fillStyle = '#ffd23f'; c.font = '30px Jua, sans-serif'; c.textAlign = 'center'; c.fillText('양일 3 : 0', 85, 46); }) })); sc.position.set(0, 2.4, -sz / 2 + .38); g.add(sc); }
+  if (lv >= 4) { const sb = mesh(new THREE.BoxGeometry(2, 1, .15), toon('#2a2f36'), 0, 2.4, -sz / 2 + .3, .04); g.add(sb); g.add(mesh(new THREE.CylinderGeometry(.06, .06, 1.9, 6), toon('#9aa2aa'), 0, .95, -sz / 2 + .3)); const sc = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .7), new THREE.MeshBasicMaterial({ map: canvasTex(170, 70, c => { c.fillStyle = '#0a0a14'; c.fillRect(0, 0, 170, 70); c.fillStyle = '#ffd23f'; c.font = '30px Seolleim, sans-serif'; c.textAlign = 'center'; c.fillText('양일 3 : 0', 85, 46); }) })); sc.position.set(0, 2.4, -sz / 2 + .38); g.add(sc); }
   // 공 하나 (튀어 다님)
   const ball = mesh(new THREE.SphereGeometry(.16, 12, 8), toon('#ffffff'), 0, .2, 1, .1); g.add(ball); animated.push({ kind: 'ball', obj: ball, t: 0 });
   g.userData.h = 1.2; return g;
@@ -656,7 +658,7 @@ function makeDeco(t) {
   else if (t === 'flags') { [-.9, .9].forEach(x => add(new THREE.CylinderGeometry(.03, .04, 1.4, 6), '#6b7078', x, .7, 0, 0)); add(new THREE.BoxGeometry(1.8, .015, .015), '#444', 0, 1.3, 0, 0); ['#e5484d', '#ffd23f', '#5b8def', '#2f8f6b', '#c86bff', '#ff9a3c', '#ffffff'].forEach((c, i) => { const f = add(new THREE.ConeGeometry(.08, .2, 3), c, -.75 + i * .25, 1.19, 0, .04); f.rotation.x = Math.PI; }); }
   else if (t === 'parasol') { add(new THREE.CylinderGeometry(.025, .025, 1.3, 6), '#ddd', 0, .65, 0, 0); add(new THREE.ConeGeometry(.6, .3, 8), '#e5484d', 0, 1.35, 0); add(new THREE.ConeGeometry(.3, .16, 8), '#ffffff', 0, 1.47, 0, 0); add(new THREE.CylinderGeometry(.3, .3, .05, 14), '#fffaf0', 0, .5, 0); add(new THREE.CylinderGeometry(.04, .04, .5, 6), '#ddd', 0, .25, 0, 0); }
   else if (t === 'booth') { [[-.8, -.8], [.8, -.8], [-.8, .8], [.8, .8]].forEach(([x, z]) => add(new THREE.CylinderGeometry(.04, .04, 1.3, 6), '#ffffff', x, .65, z, 0)); const roof = add(new THREE.ConeGeometry(1.25, .55, 4), '#e5484d', 0, 1.55, 0); roof.rotation.y = Math.PI / 4; add(new THREE.BoxGeometry(1.5, .5, .4), '#ffd23f', 0, .25, .55); add(new THREE.BoxGeometry(1.5, .06, .5), '#fffaf0', 0, .53, .55); }
-  else if (t === 'banner') { [-.9, .9].forEach(x => add(new THREE.CylinderGeometry(.03, .04, 1.4, 6), '#8a5a34', x, .7, 0, 0)); const tx = canvasTex(256, 64, (g2, w, h) => { g2.fillStyle = '#fffaf0'; g2.fillRect(0, 0, w, h); g2.strokeStyle = '#e5484d'; g2.lineWidth = 8; g2.strokeRect(4, 4, w - 8, h - 8); g2.fillStyle = '#e5484d'; g2.font = '38px Jua, sans-serif'; g2.textAlign = 'center'; g2.fillText('양일고 파이팅!', w / 2, 46); }); const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.75, .44), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide })); pl.position.set(0, 1.1, 0); g.add(pl); }
+  else if (t === 'banner') { [-.9, .9].forEach(x => add(new THREE.CylinderGeometry(.03, .04, 1.4, 6), '#8a5a34', x, .7, 0, 0)); const tx = canvasTex(256, 64, (g2, w, h) => { g2.fillStyle = '#fffaf0'; g2.fillRect(0, 0, w, h); g2.strokeStyle = '#e5484d'; g2.lineWidth = 8; g2.strokeRect(4, 4, w - 8, h - 8); g2.fillStyle = '#e5484d'; g2.font = '38px Seolleim, sans-serif'; g2.textAlign = 'center'; g2.fillText('양일고 파이팅!', w / 2, 46); }); const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.75, .44), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide })); pl.position.set(0, 1.1, 0); g.add(pl); }
   else if (t === 'xmas') { add(new THREE.CylinderGeometry(.06, .08, .25, 6), '#7a4a2a', 0, .12, 0); [[.45, .5, .45], [.36, .45, .8], [.25, .4, 1.1]].forEach(([r, h, y]) => add(new THREE.ConeGeometry(r, h, 10), '#2f8f4e', 0, y, 0)); add(new THREE.OctahedronGeometry(.1), '#ffd23f', 0, 1.38, 0); ['#e5484d', '#ffd23f', '#5b8def', '#ffffff', '#e5484d'].forEach((c, i) => { const a = i * 1.3; add(new THREE.SphereGeometry(.045, 6, 5), c, Math.cos(a) * (.3 - i * .03), .45 + i * .16, Math.sin(a) * (.3 - i * .03), 0); }); }
   bake(g); return g;
 }
@@ -680,7 +682,7 @@ FAC_ORDER.forEach(t => { if (facOpen(t)) addFac(t); });
 /* ───────── 구역: 열린 곳은 잔디 · 담장, 잠긴 곳은 숲 · 자물쇠 ───────── */
 const zoneG = {};
 const plainGrass = (w, h) => canvasTex(w * 32, h * 32, (g, W, H) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { g.fillStyle = (i + j) % 2 ? '#93d271' : '#8bcb69'; g.fillRect(i * 32, j * 32, 32, 32); } for (let k = 0; k < w * h * 3; k++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.1)' : 'rgba(40,90,30,.12)'; g.fillRect(Math.random() * W, Math.random() * H, 2, 3); } });
-const lockTex = name => canvasTex(240, 120, (g, w, h) => { g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(6, 6, w - 12, 82, 16); g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.moveTo(w / 2 - 14, 88); g.lineTo(w / 2, 112); g.lineTo(w / 2 + 14, 88); g.closePath(); g.fillStyle = '#fffaf0'; g.fill(); g.stroke(); g.fillStyle = '#ffd23f'; g.fillRect(24, 38, 30, 26); g.lineWidth = 4; g.strokeRect(24, 38, 30, 26); g.beginPath(); g.arc(39, 38, 10, Math.PI, 0); g.stroke(); g.fillStyle = INK; g.font = '30px Jua, sans-serif'; g.textAlign = 'left'; g.fillText(name, 66, 48); g.font = '20px Jua, sans-serif'; g.fillStyle = '#e5484d'; g.fillText('눌러서 넓히기', 66, 74); });
+const lockTex = name => canvasTex(240, 120, (g, w, h) => { g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(6, 6, w - 12, 82, 16); g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.moveTo(w / 2 - 14, 88); g.lineTo(w / 2, 112); g.lineTo(w / 2 + 14, 88); g.closePath(); g.fillStyle = '#fffaf0'; g.fill(); g.stroke(); g.fillStyle = '#ffd23f'; g.fillRect(24, 38, 30, 26); g.lineWidth = 4; g.strokeRect(24, 38, 30, 26); g.beginPath(); g.arc(39, 38, 10, Math.PI, 0); g.stroke(); g.fillStyle = INK; g.font = '30px Seolleim, sans-serif'; g.textAlign = 'left'; g.fillText(name, 66, 48); g.font = '20px Seolleim, sans-serif'; g.fillStyle = '#e5484d'; g.fillText('눌러서 넓히기', 66, 74); });
 function buildZone(k) {
   if (zoneG[k]) scene.remove(zoneG[k]);
   if (k === 'core') return;
@@ -826,7 +828,7 @@ function stepPeople(dt) {
   });
 }
 // 선물: 가끔 친구 머리 위에 '!'가 뜬다 → 누르면 자원
-const giftTex = canvasTex(80, 96, g => { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(40, 40, 34, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.moveTo(30, 70); g.lineTo(40, 92); g.lineTo(50, 70); g.fillStyle = '#ffd23f'; g.fill(); g.fillStyle = INK; g.font = 'bold 48px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('!', 40, 57); });
+const giftTex = canvasTex(80, 96, g => { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(40, 40, 34, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); g.beginPath(); g.moveTo(30, 70); g.lineTo(40, 92); g.lineTo(50, 70); g.fillStyle = '#ffd23f'; g.fill(); g.fillStyle = INK; g.font = 'bold 48px Seolleim, sans-serif'; g.textAlign = 'center'; g.fillText('!', 40, 57); });
 let giftT = 12;
 function stepGifts(dt) {
   giftT -= dt; if (giftT > 0) return; giftT = 35 + Math.random() * 35;
