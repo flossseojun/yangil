@@ -745,7 +745,8 @@ $('go').onclick = () => { if (RAID_ON) skipWaves(); KS.play(['', 'ginkgo', 'neon
 $('r-retry').onclick = () => location.reload();
 $('r-camp').onclick = () => { location.href = './'; };
 $('b-auto').onclick = () => { auto = !auto; $('b-auto').classList.toggle('on', auto); };
-$('b-speed').onclick = () => { speed = speed === 1 ? 2 : 1; $('b-speed').textContent = '×' + speed; $('b-speed').classList.toggle('on', speed === 2); };
+// 속도: 보통은 ×1 · ×2, 레이드에서만 ×4까지 (게임 시계도 같이 빨라져서 60초 안에 주는 피해는 그대로)
+$('b-speed').onclick = () => { const S = RAID_ON ? [1, 2, 4] : [1, 2]; speed = S[(S.indexOf(speed) + 1) % S.length]; $('b-speed').textContent = '×' + speed; $('b-speed').classList.toggle('on', speed > 1); };
 $('b-pause').onclick = () => { paused = !paused; $('b-pause').innerHTML = drawIcon(paused ? 'play' : 'pause', 18); };
 addEventListener('keydown', e => { const i = '12345'.indexOf(e.key); if (i >= 0) useSkill(SKILL_ORDER[i]); if (e.key === ' ') $('b-pause').click(); });
 
