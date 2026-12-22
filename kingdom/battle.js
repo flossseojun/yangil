@@ -36,8 +36,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'high' ? 2 : GFX === '
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-scene.background = tex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a1d4a'); gr.addColorStop(.45, '#8a3f5e'); gr.addColorStop(.7, '#f08a4b'); gr.addColorStop(1, '#ffd08a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-scene.fog = new THREE.Fog('#b0566a', 16, 40);
+scene.background = tex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5aa0e6'); gr.addColorStop(.6, '#a8d8f5'); gr.addColorStop(1, '#fff2cf'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+scene.fog = new THREE.Fog('#d5e6ea', 20, 46);
 const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
 const camBase = new THREE.Vector3();
 function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.position.set(-.6, 6.8, 16.5 * Math.max(1, 1.6 / camera.aspect)); camera.lookAt(-.4, 1.0, -.6); camBase.copy(camera.position); camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
@@ -48,8 +48,8 @@ composer.addPass(bloom); composer.addPass(new OutputPass());
 addEventListener('resize', () => { composer.setSize(innerWidth, innerHeight); }); 
 addEventListener('resize', resize); resize(); composer.setSize(innerWidth, innerHeight); composer.setPixelRatio(Math.min(devicePixelRatio, 2));
 
-const hemi = new THREE.HemisphereLight('#ffb98a', '#2a2040', .55); scene.add(hemi);
-const sun = new THREE.DirectionalLight('#ffb070', 2.2); sun.position.set(-8, 7, -6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+const hemi = new THREE.HemisphereLight('#fffbe8', '#7a7a4a', 1.05); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff2d0', 1.9); sun.position.set(-7, 11, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 10, bottom: -6, near: 1, far: 40 }); sun.shadow.bias = -.0005; scene.add(sun);
 const fill = new THREE.DirectionalLight('#8fa8ff', .55); fill.position.set(6, 5, 10); scene.add(fill);
 const faceLight = new THREE.DirectionalLight('#fff4e8', .6); faceLight.position.set(-3, 5, 14); scene.add(faceLight);   // 친구 얼굴이 잘 보이게
@@ -617,7 +617,7 @@ function finish(win) {
   const left = alive().length, stars = win ? (left === 5 ? 3 : left >= 3 ? 2 : 1) : 0;
   const base = win ? { know: 20 + stars * 10, snack: 10 + stars * 8, power: 8 + stars * 6, coin: 12 + stars * 6 } : { know: 5, snack: 3, power: 0, coin: 3 };
   const rw = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.round(v * SM.reward)]));
-  const g = loadCampus(); let unlocked = false, chapOpen = 0, bondUp = [], newStars = 0, tickets = 0, gearGot = null, lvUps = [], xpGain = 0, trainMsg = '', treasureGot = null, xpRows = [], trainGear = [];
+  const g = loadCampus(); let unlocked = false, chapOpen = 0, bondUp = [], newStars = 0, tickets = 0, gearGot = null, lvUps = [], xpGain = 0, trainMsg = '', treasureGot = null, xpRows = [], trainGear = [], broke = false;
   if (g && TRAIN) {   // 요일 훈련 결과: 그날 자원만 많이
     const k = TRAIN.kind, m = win ? 1 : .25, R = SM.reward;
     Object.keys(rw).forEach(r => { rw[r] = 0; });
@@ -638,6 +638,9 @@ function finish(win) {
     xpGain = Math.round((win ? 30 : 10) * (1 + (effStage(CH, IN_TOWER ? 5 + STAGE : STAGE) - 1) * .15));
     PICK.forEach(id => { if (!(g.friends || []).includes(id)) return; const lv0 = lvOf(g, id), xp0 = xpOf(g, id), up = addXp(g, id, xpGain); xpRows.push({ id, lv0, xp0, lv1: lvOf(g, id), xp1: xpOf(g, id), up }); if (up) lvUps.push([id, lvOf(g, id)]); });
     if (win) { g.bond = g.bond || {}; PICK.forEach(id => { g.bond[id] = (g.bond[id] || 0) + 1; bondUp.push(id); }); const nexts = CHAPTERS.filter(c => prevOf(c.n) === CH0 && c.n !== CH0 && !progOf(g, c.n)).map(c => c.n); if (STAGE >= progOf(g, CH0) && STAGE < maxStageOf(CH0)) { setProg(g, CH0, STAGE + 1); unlocked = true; saveSel(CH0, STAGE + 1); } if (STAGE >= CHAP_UNLOCK) nexts.forEach(n => { setProg(g, n, 1); chapOpen = chapOpen ? [].concat(chapOpen, n) : n; }); }
+    // 처음 깬 스테이지: 돌파 장면 + 팀 편성 지도에서 길이 열리게 적어 둔다
+    broke = win && (unlocked || (STAGE === maxStageOf(CH0) && !starsOf(g, CH0, STAGE)));
+    if (broke) try { localStorage.setItem(BRK_KEY, JSON.stringify({ ch: CH0, st: STAGE })); } catch (e) {}
     // 별: 처음 얻은 별마다 보너스
     if (win) { g.star = g.star || {}; const key = CH0 + '-' + STAGE, had2 = g.star[key] || 0; if (stars > had2) { newStars = stars - had2; g.star[key] = stars; const bk = Math.round(15 * newStars * SM.reward), bs = Math.round(10 * newStars * SM.reward); g.res.know += bk; g.res.snack += bs; rw.know += bk; rw.snack += bs; } }
     if (chapOpen) { const k = [].concat(chapOpen).length * 2; g.ticket = (g.ticket || 0) + k; tickets += k; }   // 챕터를 처음 깨면 뽑기권 2장
@@ -671,6 +674,7 @@ function finish(win) {
       ${chips.length ? `<div class="rt-chips">${chips.map(([ic, tx, c], i) => `<span style="--c:${c};animation-delay:${.6 + i * .15}s">${drawIcon(ic, 18)}${tx}</span>`).join('')}</div>` : ''}
       ${!win && !TRAIN ? `<div class="rt-tip">${drawIcon('info', 16)}<span>캠퍼스에서 친구를 레벨업하거나 장비를 끼우면 더 세져요</span></div>` : ''}`;
     $('r-rw').innerHTML = RES_ORDER.filter(k => rw[k]).map(k => `<span class="rs">${drawIcon(k, 20)}<b data-n="${rw[k]}">+0</b></span>`).join('');
+    const showResult = () => {
     $('result').hidden = false;
     setTimeout(() => {   // 숫자 올라가기 · 경험치 바 채우기
       const t0 = performance.now(), nums = [...document.querySelectorAll('#r-rw [data-n]')];
@@ -678,6 +682,13 @@ function finish(win) {
       tick();
       document.querySelectorAll('.rt-xp u').forEach(u => { if (u.dataset.up === '1') { u.style.width = '100%'; setTimeout(() => { u.style.transition = 'none'; u.style.width = '0%'; void u.offsetWidth; u.style.transition = ''; u.style.width = u.dataset.to + '%'; const f = u.closest('.rt-f'); f.classList.add('pop'); const l = f.querySelector('[data-lv]'); l.textContent = l.dataset.lv; KS.fx('levelup'); }, 700); } else u.style.width = u.dataset.to + '%'; });
     }, 350);
+    };
+    if (!broke) return showResult();
+    const newTown = [].concat(chapOpen || []).filter(Boolean).map(n => CHAPTERS[n - 1].place);
+    stageBreak({
+      title: `${stageName(CH0, STAGE)} 돌파!`, st: STAGE, max: maxStageOf(CH0), start: IN_TOWER ? Math.max(1, STAGE - 2) : 1, unit: IN_TOWER ? '층' : '',
+      sub: newTown.length ? `새로운 곳 「${newTown.join(', ')}」까지 길이 열렸어요!` : STAGE >= maxStageOf(CH0) ? `${CHD.place} 완전 정복!` : STAGE === 1 && CHD.dist ? `${CHD.place} 탐험 성공! 캠퍼스에서 복구할 수 있어요` : `${stageName(CH0, STAGE + 1)}로 가는 길이 열렸어요!`,
+    }, showResult);
   }, win ? 1300 : 800);
   if (win) { flash('#ffd27a', 10, bossCenter, 1.2); shake(.3, .6); tween(1.2, k => { boss.rotation.z = -k * .35; boss.position.y = -k * .8; }); }
 }

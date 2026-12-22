@@ -73,7 +73,7 @@ function ginkgo(X) {
 /* ───────── 2. 다목적관 · LED 스크린 ───────── */
 function led(X) {
   const { scene, tex, cast } = X;
-  lights(X, { sky: [['#04030c', 0], ['#120a2c', .5], ['#26104a', .8], ['#3a1454', 1]], fog: ['#140a2c', 15, 40], hemi: ['#8a7bff', '#0a0618', .5], sun: ['#d6c8ff', 1.5, [-6, 10, -4]], fill: ['#ff3aa8', .9] });
+  lights(X, { sky: [['#5a9be0', 0], ['#a8d4f5', .6], ['#eaf4ff', 1]], fog: ['#cfe0f0', 20, 46], hemi: ['#ffffff', '#6a6a8a', 1.05], sun: ['#fff4e0', 1.8, [-6, 11, 6]], fill: ['#d8c8ff', .5] });
   // 체육관 마루 + 코트 선
   floorOf(X, (g) => {
     for (let i = 0; i < 16; i++) { g.fillStyle = `hsl(28, 40%, ${22 + (i % 3) * 3 + Math.random() * 2}%)`; g.fillRect(i * 32, 0, 32, 512); }
@@ -291,7 +291,7 @@ function mainHall(X) {
 /* ───────── 6. 양평역 · 폭주 기관차 ───────── */
 function station(X) {
   const { scene, tex, cast } = X;
-  lights(X, { sky: [['#2a2f5a', 0], ['#c0607a', .55], ['#ffb27a', 1]], fog: ['#b06a7a', 18, 42], hemi: ['#ffe0d0', '#4a3a40', .9], sun: ['#ffc59a', 1.6, [6, 10, 8]], fill: ['#8ab0ff', .5] });
+  lights(X, { sky: [['#5aa0e6', 0], ['#a8d8f5', .6], ['#eef6ff', 1]], fog: ['#cfe2ee', 20, 46], hemi: ['#ffffff', '#6a7a6a', 1.05], sun: ['#fff4e0', 1.8, [6, 11, 8]], fill: ['#c0e0ff', .5] });
   floorOf(X, (g) => { g.fillStyle = '#8a8580'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = `hsl(30, 6%, ${46 + Math.random() * 8}%)`; g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } g.fillStyle = '#ffd23f'; g.fillRect(0, 230, 512, 26); g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 32; i++) g.fillRect(i * 16 + 4, 236, 8, 14); });
   // 철로 (뒤쪽)
   const railM = new THREE.MeshStandardMaterial({ color: '#4a4f5a', metalness: .6, roughness: .4 }), slpM = new THREE.MeshStandardMaterial({ color: '#5a4636' });
@@ -339,7 +339,7 @@ function station(X) {
 /* ───────── 7. 물맑은시장 · 떡볶이 대왕 ───────── */
 function market(X) {
   const { scene, tex, cast } = X;
-  lights(X, { sky: [['#3a1d3a', 0], ['#a0402a', .55], ['#ffb05a', 1]], fog: ['#8a4a3a', 18, 42], hemi: ['#ffe0c0', '#5a3020', .95], sun: ['#ffb070', 1.5, [6, 10, 8]], fill: ['#ff8a5a', .5] });
+  lights(X, { sky: [['#6ab0ea', 0], ['#c0e2f5', .6], ['#fff2d8', 1]], fog: ['#e2e6dc', 20, 46], hemi: ['#fffaf0', '#8a6a4a', 1.05], sun: ['#fff0d0', 1.8, [6, 11, 8]], fill: ['#ffe0c0', .5] });
   floorOf(X, (g) => { g.fillStyle = '#7a6a5a'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { g.fillStyle = `hsl(28, 14%, ${36 + Math.random() * 10}%)`; g.fillRect(i * 32 + 1 + (j % 2) * 16, j * 32 + 1, 30, 30); } });
   // 가게들 + 줄무늬 차양
   const awn = ['#e5484d', '#2f8f6b', '#5b8def', '#ff9a3c', '#c86bff'];

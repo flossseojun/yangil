@@ -32,15 +32,17 @@ function teamTagCount(s) { const tags = teamTags(team); return Object.keys(tags)
 const MAP_THEME = { 1: ['#f7e7b0', '#e9b949', '#c98a00'], 2: ['#e2dcf7', '#9d86f0', '#6c4fd1'], 3: ['#d3dbef', '#7f90c8', '#3a4a8a'], 4: ['#e9e1d0', '#8fbf8a', '#2b4a3c'], 5: ['#fff0c8', '#ffd23f', '#c98a00'], 6: ['#dceaf7', '#8ab8e8', '#2f6fb8'], 7: ['#ffe4d6', '#ff9a7a', '#e0573b'], 8: ['#f3e2c8', '#c8935a', '#7a5230'], 9: ['#dff2dc', '#7cc47a', '#2f8f6b'], 10: ['#eef5d6', '#b5d16a', '#6a8a3a'], 11: ['#f6e6f6', '#e09ad8', '#a04aa0'], 12: ['#e4eef6', '#8ab8e8', '#e5304d'], 13: ['#dcecf6', '#7ab8d8', '#2f6f98'] };
 function drawStages(prog, n, start, th, W, H, pos, tower) {
   const pts = Array.from({ length: n }, (_, i) => pos(i)), road = 'M' + pts.map(p => p.join(',')).join(' L');
-  const nodes = pts.map(([x, y], i) => { const st = start + i, done = st < prog, cur = st === prog, lock = st > prog, sel = st === stage, sn = starsOf(G, ch, st), key = !tower && st === CHAP_UNLOCK;
+  const nodes = pts.map(([x, y], i) => { const st = start + i, sn = starsOf(G, ch, st), done = st < prog || (!tower && st === MAX_STAGE && sn > 0), cur = st === prog && !done, lock = st > prog, sel = st === stage, key = !tower && st === CHAP_UNLOCK;
     return `<g class="nd${lock ? ' lock' : ''}${cur ? ' cur' : ''}" data-st="${st}">${sel ? `<circle cx="${x}" cy="${y}" r="38" fill="none" stroke="#231c17" stroke-width="4" stroke-dasharray="6 5"/>` : ''}
       <circle class="c" cx="${x}" cy="${y}" r="30" fill="${lock ? '#d9d0bd' : cur ? '#ffd23f' : '#fffaf0'}" stroke="#231c17" stroke-width="4"/>
       <text x="${x}" y="${y + 9}" text-anchor="middle" font-family="Jua, sans-serif" font-size="26" fill="${lock ? '#8a7a64' : '#231c17'}">${st}</text>
-      ${done ? `<path d="M${x + 16} ${y - 26}v-30" stroke="#231c17" stroke-width="3"/><path d="M${x + 16} ${y - 56}l20 7-20 7z" fill="${th[2]}" stroke="#231c17" stroke-width="2"/>` : ''}
+      ${done ? `<g class="fl"><path d="M${x + 16} ${y - 26}v-30" stroke="#231c17" stroke-width="3"/><path d="M${x + 16} ${y - 56}l20 7-20 7z" fill="${th[2]}" stroke="#231c17" stroke-width="2"/></g>` : ''}
       ${sn ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-size="16" fill="#c98a00">${'★'.repeat(sn)}${'☆'.repeat(3 - sn)}</text>` : key && !done ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="#2b4a3c">다음 동네</text>` : st === 1 && !done && CHAPTERS[ch - 1].dist ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="#2b4a3c">탐험!</text>` : ''}</g>`; }).join('');
+  // 뚫은 구간은 동네 색으로 칠하고, 아직 못 간 구간은 벽돌이 막고 있다
+  const segs = pts.slice(1).map((p, i) => { const a = pts[i], st = start + i; return st < prog ? `<path class="sg" data-sg="${st}" d="M${a.join(',')} L${p.join(',')}" fill="none" stroke="${th[2]}" stroke-width="17" stroke-linecap="round"/>` : brickWall((a[0] + p[0]) / 2, (a[1] + p[1]) / 2, .62); }).join('');
   $('smap').style.background = th[0];
   $('smap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CHAPTERS[ch - 1].place} 스테이지"><rect width="${W}" height="${H}" fill="${th[0]}"/>
-    <path d="${road}" fill="none" stroke="#fffaf0" stroke-width="22" stroke-linecap="round"/><path d="${road}" fill="none" stroke="${th[2]}" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" opacity=".6"/>
+    <path d="${road}" fill="none" stroke="#231c17" stroke-width="24" stroke-linecap="round"/><path d="${road}" fill="none" stroke="#c9bfab" stroke-width="17" stroke-linecap="round"/>${segs}
     <text x="${W / 2}" y="36" text-anchor="middle" font-family="Jua, sans-serif" font-size="22" fill="#231c17">${CHAPTERS[ch - 1].place} · ${CHAPTERS[ch - 1].boss}</text>${nodes}</svg>`;
 }
 // 양평 지도: 학교에서 출발해 동네를 하나씩 탐험한다
@@ -189,3 +191,22 @@ $('auto').onclick = autoPick;
 $('go').onclick = () => { save(); try { localStorage.removeItem('yangil.kingdom.train'); } catch (e) {} location.href = 'battle.html'; };
 if (typeof KS !== 'undefined') { KS.play('campus'); KS.bind($('b-music')); document.addEventListener('click', e => { if (e.target.closest('button, .card, .slot, .ch')) KS.fx('click'); }, true); }
 render();
+// 방금 깬 스테이지가 있으면: 깃발이 꽂히고 → 벽이 부서지고 → 길이 칠해지고 → 다음 스테이지가 켜진다
+function playBreak() {
+  let b = null; try { b = JSON.parse(localStorage.getItem(BRK_KEY)); localStorage.removeItem(BRK_KEY); } catch (e) {}
+  if (!b || b.ch !== ch || ch === TOWER || calmMotion()) return;
+  const m = $('smap'), svg = m.querySelector('svg'), nd = s => m.querySelector(`.nd[data-st="${s}"]`), box = e => { e.style.transformBox = 'fill-box'; e.style.transformOrigin = 'center'; return e; };
+  const now = nd(b.st), next = nd(b.st + 1), sg = m.querySelector(`[data-sg="${b.st}"]`), fl = now && now.querySelector('.fl');
+  if (fl) { box(fl).style.transformOrigin = '0 100%'; fl.animate([{ transform: 'translateY(-40px) scale(1.4)', opacity: 0 }, { transform: 'translateY(0) scale(1, .8)', opacity: 1, offset: .7 }, { transform: 'none' }], { duration: 420, delay: 300, fill: 'backwards' }); setTimeout(() => KS.fx('hit'), 600); }
+  if (sg && next) {
+    const L = sg.getTotalLength(), p = sg.getPointAtLength(L / 2), t = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    t.innerHTML = brickWall(p.x, p.y, .62); svg.appendChild(t); sg.style.visibility = 'hidden';
+    const c = next.querySelector('.c'), f = c.getAttribute('fill'); c.setAttribute('fill', '#d9d0bd');
+    const wall = t.firstElementChild;
+    setTimeout(() => wall.animate([0, 4, -4, 5, -5, 3, 0].map(d => ({ transform: `translateX(${d}px)` })), { duration: 350 }), 850);
+    setTimeout(() => { if (!sg.isConnected) return; KS.fx('break'); bustWall(wall, .9); sg.style.visibility = ''; paintRoad(sg, 450); }, 1200);
+    setTimeout(() => { if (!sg.isConnected) return; c.setAttribute('fill', f); KS.fx('levelup'); box(next).animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.35)', offset: .45 }, { transform: 'none' }], { duration: 450 }); t.remove(); }, 1950);
+  }
+  if (b.st === CHAP_UNLOCK) CHAPTERS.filter(c => prevOf(c.n) === ch && c.n !== ch).forEach(c => { const y = $('chaps').querySelector(`[data-ch="${c.n}"]`); if (y) box(y).animate([{ transform: 'scale(0)' }, { transform: 'scale(1.7)', offset: .5 }, { transform: 'none' }], { duration: 700, delay: 2300, fill: 'backwards' }); });
+}
+playBreak();

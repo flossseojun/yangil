@@ -352,6 +352,8 @@ const bossChOf = (ch, st) => ch === TOWER ? TOWER_BOSSES[(st - 1) % TOWER_BOSSES
 const stageMulOf = (ch, st) => ch === TOWER ? chapMul(12, 2 + st) : chapMul(ch, st);
 const stageName = (ch, st) => ch === TOWER ? `탑 ${st}층` : ch + '-' + st;
 // 별: 스테이지마다 가장 좋았던 별 수를 저장한다 (g.star['1-3'] = 2)
+// 그 동네에서 깬 스테이지 수 (마지막 5는 진행 숫자가 안 오르니 별로 안다)
+const clearedOf = (g, ch) => starsOf(g, ch, MAX_STAGE) ? MAX_STAGE : Math.min(MAX_STAGE - 1, Math.max(0, progOf(g, ch) - 1));
 const starsOf = (g, ch, st) => ((g && g.star) || {})[ch + '-' + st] || 0;
 const totalStars = g => Object.values((g && g.star) || {}).reduce((a, b) => a + b, 0);
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };

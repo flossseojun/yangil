@@ -343,7 +343,7 @@ town.addEventListener('click', e => {
   if (e.target === town || e.target.closest('[data-close]')) { town.hidden = true; return; }
   const t = e.target.closest('[data-tw]'); if (t) { const d = K.DISTRICTS.find(x => x.id === t.dataset.tw); town.hidden = true; KS.fx('click'); K.flyTo(d.at[0], d.at[1], .55, 1, () => openDist(d.id)); return; }
   if (e.target.closest('[data-twall]')) { town.hidden = true; K.flyTo(20, 30, .16, 1.2); return; }
-  if (e.target.closest('[data-twhome]')) { town.hidden = true; K.flyTo(12, 13, 1.05, 1); }
+  if (e.target.closest('[data-twhome]')) { town.hidden = true; K.flyTo(...K.HOME, 1); }
 });
 $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.fx('click'); openTown(); });
 
@@ -352,7 +352,7 @@ $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.f
 {
   const M = typeof YP_MAP !== 'undefined' ? YP_MAP : null;
   if (M) {
-    const MAXC = 36, MAXP = 70;
+    const MAXC = 36, MAXP = 120;
     const carBody = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, .42, .55), new THREE.MeshToonMaterial({ color: '#ffffff' }), MAXC);
     const carTop = new THREE.InstancedMesh(new THREE.BoxGeometry(.55, .3, .48), new THREE.MeshToonMaterial({ color: '#dfeaf2' }), MAXC);
     const pedBody = new THREE.InstancedMesh(new THREE.CylinderGeometry(.1, .13, .38, 6), new THREE.MeshToonMaterial({ color: '#ffffff' }), MAXP);
@@ -375,13 +375,15 @@ $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.f
       return { r, i, t: Math.random(), dir: Math.random() < .5 ? 1 : -1, sp: carMode ? 2.4 + Math.random() * 1.6 : .45 + Math.random() * .3, lane: carMode ? (r.cls >= 2 ? .35 : .15) : (Math.random() - .5) * .5 };
     }
     function rebuild() {
-      const r = K.restore(), sig = K.DISTRICTS.map(d => K.distLv(d.id)).join(''); if (sig === R) return; R = sig;
-      const ls = K.GFX === 'low' ? .35 : K.GFX === 'high' ? 1.3 : 1, nc = Math.min(MAXC, Math.round(r * 44 * ls)), np = Math.min(MAXP, Math.round(r * 50 * ls));   // 그래픽 설정에 따라 동네 사람 수
+      const r = K.restore(), S = K.stageSum(), sig = K.DISTRICTS.map(d => K.distLv(d.id) + '' + K.distShown(d)).join(); if (sig === R) return; R = sig;
+      const ls = K.GFX === 'low' ? .35 : K.GFX === 'high' ? 1.3 : 1, nc = Math.min(MAXC, Math.round((r * 44 + S * 1.2) * ls)), np = Math.min(MAXP, Math.round((r * 50 + S * 2.5) * ls));   // 그래픽 설정에 따라 동네 사람 수
       cars.length = 0; peds.length = 0;
       for (let k = 0; k < nc; k++) { const a = spawnRoad(roads, true); if (a) cars.push(a); }
       for (let k = 0; k < np; k++) { const a = spawnRoad(roads, false); if (a) peds.push(a); }
       // 살아난 명소 앞에는 사람이 모인다
       LMP.forEach(l => { if (K.lmAlive(l.kind)) for (let k = 0; k < 8 && peds.length < MAXP; k++) peds.push({ home: l, x: l.x + (Math.random() - .5) * 8, z: l.z + (Math.random() - .5) * 8, tx: l.x, tz: l.z, sp: .5 }); });
+      // 학교 앞 거리: 주민이 돌아온 만큼 북적인다
+      for (let k = 0, m = Math.round(Math.min(46, S * 1.5) * Math.max(.6, ls)); k < m && peds.length < MAXP; k++) { const h = { x: 13.5, z: 28.7, w: Math.min(44, 14 + S), d: 1.7, big: 1.9 }; peds.push({ home: h, x: h.x + (Math.random() - .5) * h.w, z: h.z + (Math.random() - .5) * h.d, tx: h.x, tz: h.z, sp: .7 + Math.random() * .5 }); }
       carBody.count = carTop.count = cars.length; pedBody.count = pedHead.count = peds.length;
     }
     const dm = new THREE.Object3D();
@@ -404,9 +406,9 @@ $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.f
       cars.forEach((a, i) => { const q = walk(a, d); dm.position.set(q.x, -.18, q.z); dm.rotation.set(0, q.ang, 0); dm.updateMatrix(); carBody.setMatrixAt(i, dm.matrix); dm.position.y = .1; dm.translateX(-.08); dm.updateMatrix(); carTop.setMatrixAt(i, dm.matrix); });
       peds.forEach((a, i) => {
         let x, z, bob = Math.abs(Math.sin(t * 8 + i)) * .04;
-        if (a.home) { const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz); if (l < .1) { a.tx = a.home.x + (Math.random() - .5) * 10; a.tz = a.home.z + (Math.random() - .5) * 10; } else { a.x += dx / l * a.sp * d; a.z += dz / l * a.sp * d; } x = a.x; z = a.z; }
+        if (a.home) { const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz); if (l < .1) { a.tx = a.home.w ? Math.max(a.home.x - a.home.w / 2, Math.min(a.home.x + a.home.w / 2, a.x + (Math.random() - .5) * 16)) : a.home.x + (Math.random() - .5) * 10; a.tz = a.home.z + (Math.random() - .5) * (a.home.d || 10); } else { a.x += dx / l * a.sp * d; a.z += dz / l * a.sp * d; } x = a.x; z = a.z; }
         else { const q = walk(a, d); x = q.x; z = q.z; }
-        dm.rotation.set(0, 0, 0); dm.position.set(x, -.2 + bob, z); dm.updateMatrix(); pedBody.setMatrixAt(i, dm.matrix); dm.position.y = .07 + bob; dm.updateMatrix(); pedHead.setMatrixAt(i, dm.matrix);
+        const sz = a.home && a.home.big || 1; dm.rotation.set(0, 0, 0); dm.scale.setScalar(sz); dm.position.set(x, -.39 + .19 * sz + bob, z); dm.updateMatrix(); pedBody.setMatrixAt(i, dm.matrix); dm.position.y = -.39 + .46 * sz + bob; dm.updateMatrix(); pedHead.setMatrixAt(i, dm.matrix); dm.scale.setScalar(1);
       });
       [carBody, carTop, pedBody, pedHead].forEach(m => { m.instanceMatrix.needsUpdate = true; });
     });
@@ -878,67 +880,12 @@ setEl.addEventListener('change', e => { if (e.target.dataset.vol === 'sfx') KS.f
   addEventListener('resize', () => { if (!pop.hidden) place(); });
 }
 
-/* ───────── 9. 낮과 밤: 실제 시간에 맞춰 하늘이 바뀌고, 밤에는 불이 켜진다 ───────── */
-const SKY = [   // [시, 하늘, 반구빛, 햇빛 세기, 햇빛 색, 밤 정도]
-  [0, '#141a33', .38, .15, '#9fb4ff', 1], [5, '#1d2448', .42, .18, '#9fb4ff', 1], [6.2, '#f2b49a', .9, .9, '#ffc59a', .45], [7.5, '#bfe3f5', 1.15, 1.7, '#fff3d6', 0],
-  [16.5, '#bfe3f5', 1.15, 1.7, '#fff3d6', 0], [18, '#f0956a', .95, 1.05, '#ffb27a', .35], [19.4, '#232a52', .5, .25, '#9fb4ff', .9], [24, '#141a33', .38, .15, '#9fb4ff', 1],
-];
-let hourOverride = null; { const q = new URLSearchParams(location.search).get('hour'); if (q != null && !isNaN(+q)) hourOverride = +q; }
-const hourNow = () => { if (hourOverride != null) return hourOverride; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
-const hemi = K.scene.children.find(o => o.isHemisphereLight), cA = new THREE.Color(), cB = new THREE.Color();
-const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,240,190,1)'); gr.addColorStop(.35, 'rgba(255,214,110,.85)'); gr.addColorStop(1, 'rgba(255,200,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const winMat = new THREE.PointsMaterial({ color: '#ffd36b', size: 3.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false });
-const lampMat = new THREE.PointsMaterial({ map: glowTex, size: 34, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-let townWin = null, campWin = null, lampPts = null, nightN = 0;
-// 무너진 건물 문턱값: kingdom.js와 같은 방법으로 다시 계산한다 (재건된 건물만 불이 켜지게)
-const TOWN_B = (() => {
-  const M = typeof YP_MAP !== 'undefined' ? YP_MAP : null; if (!M) return [];
-  const LM = M.P.filter(p => K.LANDMARK[p[0]]).map(p => [p[2], p[3], K.LANDMARK[p[0]][0]]);
-  let sd = 11; const rnd2 = () => (sd = (sd * 9301 + 49297) % 233280) / 233280, out = [];
-  M.B.forEach(([lv, f]) => { if (f.length < 6) return; let cx = 0, cz = 0; for (let k = 0; k < f.length; k += 2) { cx += f[k]; cz += f[k + 1]; } cx /= f.length / 2; cz /= f.length / 2;
-    const d = Math.hypot(cx - 12, cz - 6); let t = Math.min(.97, .03 + .92 * Math.pow(Math.min(1, d / 300), .8) + rnd2() * .05); LM.forEach(([x, z, th]) => { if (Math.hypot(cx - x, cz - z) < 16) t = Math.min(t, th - .005); });
-    out.push({ f, cx, cz, h: Math.max(.6, lv * .66), lv, thr: t }); });
-  return out;
-})();
-let winR = -1, winSig = '';
-function buildLights() {
-  const r = K.restore(), wsig = K.DISTRICTS.map(d => K.distLv(d.id)).join('') + Math.round(r * 100);
-  if (wsig !== winR) {
-    winR = wsig; if (townWin) K.scene.remove(townWin);
-    const pos = [];
-    TOWN_B.forEach((b, i) => { const di = K.distOf(b.cx, b.cz); if (di >= 0 ? !K.distLv(K.DISTRICTS[di].id) : r < b.thr) return; const floors = Math.min(4, Math.max(1, b.lv)), f = b.f, n = f.length / 2;
-      for (let e = 0; e < Math.min(n - 1, 4); e++) { const ax = f[e * 2], az = f[e * 2 + 1], bx = f[e * 2 + 2], bz = f[e * 2 + 3]; let mx = (ax + bx) / 2, mz = (az + bz) / 2; const ox = mx - b.cx, oz = mz - b.cz, ol = Math.hypot(ox, oz) || 1; mx += ox / ol * .08; mz += oz / ol * .08;
-        for (let fl = 0; fl < floors; fl++) if ((i * 7 + e * 3 + fl * 5) % 3) pos.push(mx, -.4 + .35 + fl * .66, mz); } });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); townWin = new THREE.Points(g, winMat); townWin.frustumCulled = false; K.scene.add(townWin);
-  }
-  const sig = K.FAC_ORDER.map(t => K.lvOfFac(t)).join('') + '|' + G.b.filter(b => b.t === 'lamp').map(b => b.x + ',' + b.z).join(';');
-  if (sig !== winSig) {
-    winSig = sig; if (campWin) K.scene.remove(campWin); if (lampPts) K.scene.remove(lampPts);
-    const pos = [];
-    K.FAC_ORDER.forEach(t => { const d = K.FAC[t], m = K.meshes.get(t); if (!K.lvOfFac(t) || !K.facOpen(t) || d.ground || !m) return; const [x0, z0] = d.at, [w, dd] = d.size, top = Math.min(4, (m.userData.h || 2) - .5);
-      for (let y = .7; y < top; y += .75) { for (let x = x0 + .5; x < x0 + w; x += .9) { pos.push(x, y, z0 + dd + .04); pos.push(x, y, z0 - .04); } for (let z = z0 + .5; z < z0 + dd; z += .9) { pos.push(x0 + w + .04, y, z); pos.push(x0 - .04, y, z); } } });
-    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); campWin = new THREE.Points(g, winMat); campWin.frustumCulled = false; K.scene.add(campWin);
-    const lp = []; G.b.filter(b => b.t === 'lamp').forEach(b => lp.push(b.x + .5, 1.65, b.z + .5));
-    [[10.4, N0 - .2], [13.6, N0 - .2]].forEach(([x, z]) => lp.push(x, 1.8, z));   // 정문 기둥
-    g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lampPts = new THREE.Points(g, lampMat); lampPts.frustumCulled = false; K.scene.add(lampPts);
-  }
-}
-const N0 = 24;
-function applySky() {
-  const h = ((hourNow() % 24) + 24) % 24; let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] <= h) i++;
-  const a = SKY[i], b = SKY[i + 1], k = (h - a[0]) / ((b[0] - a[0]) || 1), lerp = (x, y) => x + (y - x) * k;
-  K.scene.background.copy(cA.set(a[1]).lerp(cB.set(b[1]), k));
-  nightN = lerp(a[5], b[5]);
-  if (hemi) { hemi.intensity = lerp(a[2], b[2]); hemi.color.copy(cA.set('#fff7e0').lerp(cB.set('#8fa0d8'), nightN)); }
-  K.sun.intensity = lerp(a[3], b[3]); K.sun.color.copy(cA.set(a[4]).lerp(cB.set(b[4]), k));
-  if (K.townU) K.townU.uNight.value = Math.max(0, Math.min(1, (nightN - .2) * 1.4));
-  winMat.opacity = Math.max(0, Math.min(1, (nightN - .25) * 1.6)); lampMat.opacity = winMat.opacity * .95;
-  document.body.classList.toggle('night', nightN > .5);
-}
-let skyT = 99, lightT = 99;
-K.HOOK.tick.push(dt => { if ((skyT += dt) > 20) { skyT = 0; applySky(); } if ((lightT += dt) > 3) { lightT = 0; buildLights(); } });
-buildLights(); applySky();
-const setHour = h => { hourOverride = h; applySky(); };
+/* ───────── 9. 하늘: 언제나 맑은 낮 ───────── */
+const hemi = K.scene.children.find(o => o.isHemisphereLight);
+K.scene.background.copy(new THREE.Color('#bfe3f5'));
+if (hemi) { hemi.intensity = 1.15; hemi.color.set('#fff7e0'); }
+K.sun.intensity = 1.7; K.sun.color.set('#fff3d6');
+if (K.townU) K.townU.uNight.value = 0;
 
 /* ───────── 10. 학교 행사: 달마다 바뀌는 행사 미션 · 포인트 · 뽑기권 ───────── */
 const EVENTS = [
@@ -1021,4 +968,4 @@ let evT = 0; K.HOOK.tick.push(dt => { if ((evT += dt) > 2) { evT = 0; syncEV(); 
 
 if (G.decoRefund) { setTimeout(() => K.toast(`꾸미기가 없어져서 쓴 체력 ${G.decoRefund}을 돌려받았어요`), 2500); delete G.decoRefund; }
 K.save();
-Object.assign(K, { openTown, openDist, openADV, openEV, evState, setHour, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });
+Object.assign(K, { openTown, openDist, openADV, openEV, evState, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });

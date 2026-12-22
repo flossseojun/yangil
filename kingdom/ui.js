@@ -170,3 +170,67 @@ addEventListener('DOMContentLoaded', () => {
   if (typeof KS === 'undefined' || KS.__buzz) return; KS.__buzz = true;
   const fx = KS.fx.bind(KS); KS.fx = name => { fx(name); if (BUZZ[name]) buzz(BUZZ[name]); };
 });
+
+// ───────── 돌파: 길을 막은 벽이 부서지고 다음 스테이지까지 길이 열린다 (전투 결과 · 팀 편성 지도가 같이 쓴다) ─────────
+const BRK_KEY = 'yangil.kingdom.brk';
+const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 벽돌 벽 (가운데 x, y · 크기 s)
+function brickWall(x, y, s = 1, cls = '') {
+  const C = ['#c8683f', '#b8552f', '#d97b4e'], out = [];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < (r % 2 ? 3 : 2); c++) {
+    const w = r % 2 && c !== 1 ? 9 : 18, bx = r % 2 ? [-18, -9, 9][c] : [-18, 0][c];
+    out.push(`<rect class="bk" x="${x + bx * s}" y="${y + (r * 12 - 30) * s}" width="${w * s}" height="${12 * s}" rx="${2 * s}" fill="${C[(r + c) % 3]}" stroke="#231c17" stroke-width="${2.4 * s}"/>`);
+  }
+  return `<g class="wall ${cls}">${out.join('')}</g>`;
+}
+function bustWall(wall, s = 1) {
+  wall.querySelectorAll('.bk').forEach(b => {
+    b.style.transformBox = 'fill-box'; b.style.transformOrigin = 'center';
+    const dx = (50 + Math.random() * 130) * s, up = (30 + Math.random() * 90) * s, rot = (Math.random() - .3) * 900;
+    b.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * .55}px, ${-up}px) rotate(${rot * .5}deg)`, opacity: 1, offset: .4, easing: 'cubic-bezier(.4,0,1,.6)' }, { transform: `translate(${dx}px, ${120 * s}px) rotate(${rot}deg)`, opacity: 0 }], { duration: 750 + Math.random() * 250, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'forwards' });
+  });
+}
+// 길이 st → st+1로 칠해진다
+function paintRoad(p, dur = 500) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: dur, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }); }
+// 전투에서 처음 깬 순간에 한 번 (누르면 넘어감)
+function stageBreak({ title, sub, st, max, start = 1, unit = '' }, done) {
+  if (!document.getElementById('brk-css')) {
+    const c = document.createElement('style'); c.id = 'brk-css';
+    c.textContent = `.brk{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(27,46,38,.86);overflow:hidden;cursor:pointer;font-family:Jua,sans-serif}
+.brk h2{margin:0;font-weight:400;font-size:clamp(40px,13vh,84px);line-height:1.1;color:#ffd23f;-webkit-text-stroke:10px #231c17;paint-order:stroke fill}
+.brk p{margin:0;min-height:1.5em;font-size:clamp(16px,5vh,26px);color:#fffaf0}
+.brk svg{width:min(94vw,980px);max-height:56vh;overflow:visible}
+.brk .wh{position:absolute;inset:0;background:#fffaf0;opacity:0;pointer-events:none}`;
+    document.head.appendChild(c);
+  }
+  const X = i => 80 + i * 130, Y = 110, last = st >= max, n = Math.min(5, max), k = st - start, xs = X(k), goal = last ? xs + 105 : X(k + 1), wx = (xs + goal) / 2, W = Math.max(X(n - 1), goal) + 80;
+  const node = i => { const s = start + i, cl = s <= st, nx = s === st + 1; return `<g class="n${nx ? ' nx' : ''}"><circle cx="${X(i)}" cy="${Y}" r="30" fill="${cl ? '#fffaf0' : '#a9a08e'}" stroke="#231c17" stroke-width="5"/><text x="${X(i)}" y="${Y + 9}" text-anchor="middle" font-size="${unit ? 19 : 28}" fill="#231c17">${s}${unit}</text>${cl ? `<g class="fl${s === st ? ' now' : ''}"><path d="M${X(i)} ${Y - 32}v-40" stroke="#231c17" stroke-width="4"/><path d="M${X(i)} ${Y - 72}l28 10-28 10z" fill="#e5484d" stroke="#231c17" stroke-width="3"/></g>` : ''}</g>`; };
+  const el = document.createElement('div'); el.className = 'brk';
+  el.innerHTML = `<h2>${title}</h2><svg viewBox="0 0 ${W} 190" role="img" aria-label="${title}"><path d="M${X(0)} ${Y}H${W - 80}" stroke="#231c17" stroke-width="26" stroke-linecap="round"/><path d="M${X(0)} ${Y}H${W - 80}" stroke="#8d8573" stroke-width="16" stroke-linecap="round"/>${k ? `<path d="M${X(0)} ${Y}H${xs}" stroke="#ffd23f" stroke-width="16"/>` : ''}<path class="rd" d="M${xs} ${Y}H${goal}" stroke="#ffd23f" stroke-width="16"/>
+    ${Array.from({ length: n }, (_, i) => node(i)).join('')}${last ? `<g class="n nx"><path d="M${goal} ${Y - 38}l11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z" fill="#a9a08e" stroke="#231c17" stroke-width="5" stroke-linejoin="round"/></g>` : ''}
+    ${brickWall(wx, Y - 6, 1.25)}<circle class="ball" cx="${xs}" cy="${Y}" r="17" fill="#fff3b0" stroke="#231c17" stroke-width="4"/></svg><p></p><i class="wh"></i>`;
+  document.body.appendChild(el);
+  const q = s => el.querySelector(s), T = [], at = (ms, f) => T.push(setTimeout(f, ms)), fx = n => { if (typeof KS !== 'undefined') KS.fx(n); };
+  let ended = false; const end = () => { if (ended) return; ended = true; T.forEach(clearTimeout); el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }); setTimeout(() => el.remove(), 180); done && done(); };
+  el.onclick = end;
+  const opened = () => { q('.ball').remove(); q('p').textContent = sub; const nx = q('.nx'); if (nx) nx.firstElementChild.setAttribute('fill', '#ffd23f'); };
+  if (calmMotion()) { q('.wall').remove(); opened(); at(1800, end); return el; }
+  const rd = q('.rd'); rd.style.visibility = 'hidden';
+  const box = e => { e.style.transformBox = 'fill-box'; e.style.transformOrigin = 'center'; return e; };
+  q('h2').animate([{ transform: 'scale(2.4)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: .7 }, { transform: 'none' }], { duration: 380, easing: 'ease-in' });
+  const fl = box(q('.fl.now')); fl.style.transformOrigin = '0 100%'; fl.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: .7 }, { transform: 'none' }], { duration: 350, delay: 200, fill: 'backwards' });
+  // 두 번 들이받고 세 번째에 뚫는다
+  const D = wx - xs - 38, ball = q('.ball'), svg = q('svg');
+  ball.animate([{ transform: 'none' }, { transform: `translateX(${D}px)`, offset: .3, easing: 'ease-out' }, { transform: `translateX(${D * .45}px)`, offset: .5, easing: 'ease-in' }, { transform: `translateX(${D}px)`, offset: .68, easing: 'ease-out' }, { transform: `translateX(${D * .2}px)`, offset: .86, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: `translateX(${D}px)` }], { duration: 1000, delay: 350, easing: 'ease-in', fill: 'forwards' });
+  const jolt = a => { q('.wall').animate([{ transform: 'none' }, { transform: `translateX(${a}px)` }, { transform: `translateX(${-a / 2}px)` }, { transform: 'none' }], { duration: 160 }); fx('hit'); };
+  at(650, () => jolt(5)); at(1030, () => jolt(9));
+  at(1350, () => {
+    fx('break'); bustWall(q('.wall'), 1.5); q('.wh').animate([{ opacity: .85 }, { opacity: 0 }], { duration: 320 });
+    svg.animate([0, 9, -8, 6, -4, 2, 0].map((d, i) => ({ transform: `translate(${d}px, ${i % 2 ? -d / 2 : d / 2}px)` })), { duration: 380 });
+    ball.animate([{ transform: `translateX(${D}px)` }, { transform: `translateX(${goal - xs}px)` }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    rd.style.visibility = ''; paintRoad(rd, 420);
+  });
+  at(1770, () => { opened(); fx('fanfare'); const nx = q('.nx'); if (nx) box(nx).animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.35)', offset: .45 }, { transform: 'none' }], { duration: 420 }); });
+  at(3000, end);
+  return el;
+}
