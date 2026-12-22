@@ -459,40 +459,55 @@ const statOf = (id, lv) => { const r = ROLES[kitOf(id).role], m = lvMult(lv), b 
 function frBlock(id) { const lv = lvOf(G, id); if (lv >= MAX_LV) return '최고 레벨'; return canPay(upCost(lv)) ? '' : '자원 부족'; }
 const teamIds = () => { try { return JSON.parse(localStorage.getItem(TEAM_KEY)) || []; } catch (e) { return []; } };
 const gearIcon = (t, n = 16) => drawIcon(t, n);
+// ── 친구 도감: 왼쪽 큰 무대(고른 친구) + 오른쪽 카드 모음 ──
+const bustCache = {}, bustJobs = [];
+const bustOf = id => bustCache[id] || faceSVG(id);
+function queueBust(id) { if (bustCache[id] || bustJobs.includes(id)) return; bustJobs.push(id); if (bustJobs.length === 1) setTimeout(shootBusts, 30); }
+function shootBusts() { const t0 = performance.now(); while (bustJobs.length && performance.now() - t0 < 40) { const id = bustJobs.shift(); try { bustCache[id] = shot(id, { kind: 'bust', w: 160, h: 160, face: 'happy', turn: .3 }); } catch (e) { bustCache[id] = faceSVG(id); } fr.querySelectorAll(`img[data-b="${id}"]`).forEach(i => { i.src = bustCache[id]; }); } if (bustJobs.length) setTimeout(shootBusts, 0); }
+const stageImg = id => { try { return fullShot(id); } catch (e) { return faceSVG(id); } };
+let frSort = 'team';
+const SORTS = [['team', '팀 먼저'], ['lv', '레벨'], ['pow', '전투력'], ['role', '역할']];
+function frSorted() {
+  const L = G.friends.filter(id => frRole === 'all' || kitOf(id).role === frRole), T = teamIds(), ro = id => ROLE_ORDER.indexOf(kitOf(id).role);
+  const by = { team: (a, b) => (T.includes(b) - T.includes(a)) || powerOf(G, b) - powerOf(G, a), lv: (a, b) => lvOf(G, b) - lvOf(G, a) || powerOf(G, b) - powerOf(G, a), pow: (a, b) => powerOf(G, b) - powerOf(G, a), role: (a, b) => ro(a) - ro(b) || powerOf(G, b) - powerOf(G, a) };
+  return L.sort(by[frSort]);
+}
+function frStage(id) {
+  const f = K.rosterOf(id), k = kitOf(id), r = ROLES[k.role], lv = lvOf(G, id), max = lv >= MAX_LV, aw = awakeOf(G, id), gq = G.gear[id], now = statOf(id, lv), nx = statOf(id, Math.min(MAX_LV, lv + 1));
+  const topHp = ROLES.tank.hp * lvMult(MAX_LV) * 1.3, topAtk = ROLES.striker.atk * lvMult(MAX_LV) * 1.3, bar = (v, t, n) => `<i><u style="width:${Math.min(100, v / t * 100)}%"></u>${n != null && !max ? `<s style="width:${Math.min(100, n / t * 100)}%"></s>` : ''}</i>`;
+  const owned = GEAR_ORDER.filter(t => (G.items[t] || 0) > 0), quote = ((typeof PROFILES !== 'undefined' && PROFILES[id] && PROFILES[id].lines) || [])[0] || '';
+  const btn = max ? (aw ? `<button class="claim big" disabled>각성 완료</button>` : `<button class="claim big aw${canPay(AWAKE_COST) ? '' : ' lack'}" data-awake="${id}">각성하기<small>${resText(AWAKE_COST, 11)}</small></button>`)
+    : `<button class="claim big${canPay(upCost(lv)) ? '' : ' lack'}" data-frup="${id}">레벨업<small>${resText(upCost(lv), 11)}</small></button>`;
+  return `<section class="fx-stage${aw ? ' awake' : ''}" style="--rc:${r.color}">
+    <div class="fx-art"><span class="fx-rays"></span><img src="${stageImg(id)}" alt="${f.name}"><span class="fx-role">${roleIcon(k.role, 13)} ${r.name}</span>${teamIds().includes(id) ? '<span class="fx-team">팀</span>' : ''}${aw ? '<span class="fx-aw">각성</span>' : ''}
+      <div class="fx-name"><small>${f.title || ''}</small><b>${f.name}</b></div></div>
+    <div class="fx-info">
+      <div class="fx-lvrow"><span class="fx-lv">Lv.<b>${lv}</b><small>/${MAX_LV}</small></span><span class="fx-pow">전투력 <b>${fmt(powerOf(G, id))}</b></span></div>
+      <div class="fx-xp"><u style="width:${max ? 100 : xpOf(G, id) / xpNeed(lv) * 100}%"></u><em>${max ? 'MAX' : `경험치 ${xpOf(G, id)}/${xpNeed(lv)}`}</em></div>
+      <div class="fx-st"><b>체력</b>${bar(now.hp, topHp, nx.hp)}<span>${fmt(now.hp)}${max ? '' : `<em>+${fmt(nx.hp - now.hp)}</em>`}</span></div>
+      <div class="fx-st atk"><b>공격</b>${bar(now.atk, topAtk, nx.atk)}<span>${fmt(now.atk)}${max ? '' : `<em>+${fmt(nx.atk - now.atk)}</em>`}</span></div>
+      <div class="fx-sk"><b>${k.skill}</b><small>${r.desc}${aw ? ' · 각성 +30%' : ''}</small></div>
+      <div class="fx-row"><span class="fx-bond">${hearts(Math.min(5, (G.bond || {})[id] || 0))}</span>
+        <span class="fx-gear">${gq ? `<button class="mini on" data-unequip="${id}" title="빼기">${gearIcon(gq, 18)} ${STATIONERY[gq].name} ✕</button>` : owned.length ? owned.slice(0, 3).map(t => `<button class="mini" data-equip="${id}" data-t="${t}">${gearIcon(t, 16)}×${G.items[t]}</button>`).join('') : '<small>장비 없음</small>'}</span></div>
+      ${quote ? `<p class="fx-q">“${quote}”</p>` : ''}
+      ${btn}
+    </div></section>`;
+}
+function frCards(list) {
+  return list.map(id => {
+    const f = K.rosterOf(id), k = kitOf(id), r = ROLES[k.role], lv = lvOf(G, id), aw = awakeOf(G, id), gq = G.gear[id], max = lv >= MAX_LV, can = max ? !aw && canPay(AWAKE_COST) : canPay(upCost(lv)); queueBust(id);
+    return `<button class="fk${frOpen === id ? ' on' : ''}${aw ? ' awake' : ''}${can ? ' can' : ''}" data-pick="${id}" style="--rc:${r.color}">
+      <span class="fk-bg"></span><img data-b="${id}" src="${bustOf(id)}" alt=""><span class="fk-lv">${max ? 'MAX' : 'Lv.' + lv}</span><span class="fk-r">${roleIcon(k.role, 12)}</span>${gq ? `<span class="fk-g">${gearIcon(gq, 13)}</span>` : ''}${teamIds().includes(id) ? '<span class="fk-t">팀</span>' : ''}
+      <b>${f.name}</b><span class="fk-xp"><u style="width:${max ? 100 : xpOf(G, id) / xpNeed(lv) * 100}%"></u></span></button>`;
+  }).join('');
+}
 function frList() {
-  const solo = frOpen && G.friends.includes(frOpen);
-  const list = solo ? [frOpen] : G.friends.filter(id => frRole === 'all' || kitOf(id).role === frRole)
-    .sort((a, b) => (teamIds().includes(b) - teamIds().includes(a)) || lvOf(G, b) - lvOf(G, a) || ROLE_ORDER.indexOf(kitOf(a).role) - ROLE_ORDER.indexOf(kitOf(b).role));
+  const list = frSorted(); if (!list.includes(frOpen)) frOpen = list[0] || null;
   const roles = [['all', `전체 ${G.friends.length}`]].concat(ROLE_ORDER.filter(r => G.friends.some(id => kitOf(id).role === r)).map(r => [r, ROLES[r].name]));
-  const body = list.map(id => {
-    const f = K.rosterOf(id), k = kitOf(id), r = ROLES[k.role], lv = lvOf(G, id), why = frBlock(id), open = frOpen === id, aw = awakeOf(G, id), gq = G.gear[id];
-    const now = statOf(id, lv), nx = statOf(id, Math.min(MAX_LV, lv + 1));
-    const owned = GEAR_ORDER.filter(t => (G.items[t] || 0) > 0);
-    const det = open ? `<div class="fr-det">
-        <div><b>체력</b> ${fmt(now.hp)}${lv < MAX_LV ? ` → <em>${fmt(nx.hp)}</em>` : ''}</div>
-        <div><b>공격</b> ${fmt(now.atk)}${lv < MAX_LV ? ` → <em>${fmt(nx.atk)}</em>` : ''}</div>
-        <div><b>스킬</b> ${k.skill} · ${r.desc}${aw ? ' · <em>각성 +30%</em>' : ''}</div>
-        <div><b>친밀도</b> ${hearts(Math.min(5, (G.bond || {})[id] || 0))}</div>
-        <div class="fr-gear"><b>장비</b>${gq ? `${gearIcon(gq)} ${STATIONERY[gq].name} <small>${STATIONERY[gq].desc}</small> <button class="mini" data-unequip="${id}">빼기</button>` : '<small>없음</small>'}
-          ${owned.length ? `<span class="fr-own">${owned.map(t => `<button class="mini" data-equip="${id}" data-t="${t}">${gearIcon(t)}${STATIONERY[t].name} ×${G.items[t]}</button>`).join('')}</span>` : `<small>· 문구점에서 살 수 있어요</small>`}</div>
-        ${lv >= MAX_LV && !aw ? `<div class="fr-aw"><button class="claim aw${canPay(AWAKE_COST) ? '' : ' lack'}" data-awake="${id}">각성하기 <small>${resText(AWAKE_COST, 11)}</small></button><small>체력 · 공격 +10%, 스킬 +30%</small></div>` : ''}</div>` : '';
-    return `<div class="fr-c${open ? ' on' : ''}${aw ? ' awake' : ''}" data-fr="${id}" style="--rc:${r.color}">
-      <img src="${faceSVG(id)}" alt="">
-      <div class="fr-m"><b>${teamIds().includes(id) ? '<span class="tm-tag">팀</span>' : ''}${f.name}${aw ? ' <span class="aw-tag">각성</span>' : ''}</b><small>${roleIcon(k.role, 12)} ${r.name} · 전투력 ${fmt(powerOf(G, id))}</small>
-        <div class="fr-lv"><span>Lv.${lv}</span><i title="경험치"><u style="width:${lv >= MAX_LV ? 100 : xpOf(G, id) / xpNeed(lv) * 100}%"></u></i><span>${lv >= MAX_LV ? 'MAX' : `${xpOf(G, id)}/${xpNeed(lv)}`}</span></div></div>
-      <button class="gslot${gq ? ' on' : ''}" data-slot="${id}" aria-label="장비 칸">${gq ? gearIcon(gq, 22) : '<i>+</i>'}</button>
-      <button class="claim${why === '자원 부족' ? ' lack' : ''}" data-frup="${id}" ${why === '최고 레벨' ? 'disabled' : ''}>${lv >= MAX_LV ? (aw ? '각성 완료' : '최고') : `레벨업<small>${resText(upCost(lv), 11)}</small>`}</button>${det}</div>`;
-  }).join('');
-  if (solo) return `<button class="mini fr-back" data-frback>◀ 친구 목록</button><div class="fr-list solo">${body}</div>`;
-  const grid = list.map(id => {
-    const f = K.rosterOf(id), k = kitOf(id), r = ROLES[k.role], lv = lvOf(G, id), aw = awakeOf(G, id), gq = G.gear[id], max = lv >= MAX_LV, can = max ? !aw && canPay(AWAKE_COST) : canPay(upCost(lv));
-    return `<div class="fc${can ? ' can' : ''}${aw ? ' awake' : ''}${max ? ' max' : ''}" role="button" tabindex="0" data-tapup="${id}" style="--rc:${r.color}">
-      <span class="fc-lv">Lv.${lv}</span>${gq ? `<span class="fc-g">${gearIcon(gq, 14)}</span>` : ''}<button class="fc-i" data-finfo="${id}" aria-label="${f.name} 자세히">i</button>
-      <img src="${faceSVG(id)}" alt=""><b>${teamIds().includes(id) ? '<i class="fc-t">팀</i>' : ''}${f.name}</b>
-      <span class="fc-xp"><u style="width:${max ? 100 : xpOf(G, id) / xpNeed(lv) * 100}%"></u></span>
-      <span class="fc-c">${max ? (aw ? '각성 완료' : '각성하기') : `${roleIcon(k.role, 10)} ${resText(upCost(lv), 10)}`}</span></div>`;
-  }).join('');
-  return `<div class="fr-tools"><button class="claim alt" data-autogear>알아서 끼우기</button><small>친구를 누르면 바로 레벨업! · <b>i</b>는 자세히 · 전투에 데려가도 경험치가 쌓여요</small></div><div class="nbtabs fr-tabs">${roles.map(([k, n]) => `<button class="${frRole === k ? 'on' : ''}" data-role="${k}">${k === 'all' ? '' : roleIcon(k, 12)}${n}</button>`).join('')}</div><div class="fr-grid pg" data-pg="fr-${frRole}">${grid}</div>`;
+  return `<div class="fx">${frOpen ? frStage(frOpen) : ''}<section class="fx-side">
+    <div class="fx-tools"><div class="fx-roles">${roles.map(([k, n]) => `<button class="${frRole === k ? 'on' : ''}" data-role="${k}" style="${k === 'all' ? '' : `--rc:${ROLES[k].color}`}">${k === 'all' ? '' : roleIcon(k, 12)}${n}</button>`).join('')}</div>
+      <div class="fx-sort">${SORTS.map(([k, n]) => `<button class="${frSort === k ? 'on' : ''}" data-sort="${k}">${n}</button>`).join('')}<button class="fx-auto" data-autogear>장비 알아서</button></div></div>
+    <div class="fx-grid">${frCards(list)}</div></section></div>`;
 }
 function frShop() {
   const worn = t => Object.values(G.gear).filter(x => x === t).length;
@@ -502,17 +517,19 @@ function frShop() {
 function openFR() {
   flags.fr = true;
   const total = G.friends.reduce((a, id) => a + powerOf(G, id), 0);
-  fr.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="친구들"><div class="sh-top"><b>친구들</b><span class="nbres">${resText(G.res, 14)}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
+  fr.innerHTML = `<div class="sheet nbs${frTab === 'list' ? ' fx-sheet' : ''}" role="dialog" aria-label="친구들"><div class="sh-top"><b>친구들</b>${frTab === 'list' ? `<span class="fx-sum">${G.friends.length}명 · 모두의 전투력 <b>${fmt(total)}</b></span>` : ''}<span class="nbres">${resText(G.res, 14)}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <div class="nbtabs"><button class="${frTab === 'list' ? 'on' : ''}" data-frtab="list">친구 강화</button><button class="${frTab === 'shop' ? 'on' : ''}" data-frtab="shop">문구점</button></div>
-    ${frOpen && frTab === 'list' ? '' : `<p class="fr-sum">캠퍼스 친구 ${G.friends.length}명 · 모두의 전투력 <b>${fmt(total)}</b></p>`}
+    ${frTab === 'list' ? '' : `<p class="fr-sum">캠퍼스 친구 ${G.friends.length}명 · 모두의 전투력 <b>${fmt(total)}</b></p>`}
     ${frTab === 'list' ? frList() : frShop()}</div>`;
   fr.hidden = false; paginateIn(fr, 'fr-');
 }
 fr.addEventListener('click', e => {
   if (e.target === fr || e.target.closest('[data-close]')) { fr.hidden = true; return; }
-  const keep = fr.querySelector('.sheet') ? fr.querySelector('.sheet').scrollTop : 0, redraw = () => { openFR(); fr.querySelector('.sheet').scrollTop = keep; };
+  const keep = fr.querySelector('.sheet') ? fr.querySelector('.sheet').scrollTop : 0, gk = fr.querySelector('.fx-grid') ? fr.querySelector('.fx-grid').scrollTop : 0, redraw = () => { openFR(); fr.querySelector('.sheet').scrollTop = keep; const g2 = fr.querySelector('.fx-grid'); if (g2) g2.scrollTop = gk; };
   const tb = e.target.closest('[data-frtab]'); if (tb) { KS.fx('click'); frTab = tb.dataset.frtab; openFR(); return; }
   const rb = e.target.closest('[data-role]'); if (rb) { KS.fx('click'); frRole = rb.dataset.role; frOpen = null; openFR(); return; }
+  const so = e.target.closest('[data-sort]'); if (so) { KS.fx('click'); frSort = so.dataset.sort; openFR(); return; }
+  const pk = e.target.closest('[data-pick]'); if (pk) { const gs = fr.querySelector('.fx-grid'), top = gs ? gs.scrollTop : 0; KS.fx('pop'); frOpen = pk.dataset.pick; openFR(); const g2 = fr.querySelector('.fx-grid'); if (g2) g2.scrollTop = top; const st = fr.querySelector('.fx-art img'); if (st) st.animate([{ transform: 'translateY(14px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.5,.5,1)' }); return; }
   if (e.target.closest('[data-frback]')) { KS.fx('click'); frOpen = null; openFR(); return; }
   const sl = e.target.closest('[data-slot]'); if (sl) { KS.fx('pop'); frOpen = sl.dataset.slot; redraw(); return; }
   if (e.target.closest('[data-autogear]')) { const n = autoGear(); KS.fx(n ? 'build' : 'click'); K.toast(n ? `장비 ${n}개를 알아서 끼웠어요` : '끼울 장비가 없어요. 문구점이나 전투에서 얻어요'); redraw(); return; }
@@ -527,7 +544,8 @@ fr.addEventListener('click', e => {
     Object.entries(cost).forEach(([k, n]) => { G.res[k] -= n; }); G.lv[id] = lv + 1; G.xp = G.xp || {}; G.xp[id] = 0; G.stat.lvup = (G.stat.lvup || 0) + 1;
     K.save(); K.hud(); refreshBadge(); KS.fx('levelup'); K.toast(`${K.rosterOf(id).name} Lv.${lv + 1}!`);
     const p = K.people.find(q => q.id === id); if (p) K.sayText(p, lv + 1 >= MAX_LV ? '최고 레벨! 이제 각성할 수 있대!' : '나 더 강해진 것 같아!');
-    frOpen = id; redraw(); return;
+    frOpen = id; redraw(); const st = fr.querySelector('.fx-stage'); if (st) { st.classList.add('lvup'); st.querySelector('.fx-art').insertAdjacentHTML('beforeend', `<em class="fx-pop">Lv.${lv + 1}!</em>`); }
+    const card = fr.querySelector(`[data-pick="${id}"]`); if (card) card.classList.add('up'); return;
   }
   const fi = e.target.closest('[data-finfo]'); if (fi) { KS.fx('pop'); frOpen = fi.dataset.finfo; openFR(); return; }
   const tu = e.target.closest('[data-tapup]');
