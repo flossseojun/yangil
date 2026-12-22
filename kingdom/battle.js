@@ -15,14 +15,22 @@ try { PICK = (JSON.parse(localStorage.getItem(TEAM_KEY)) || []).slice(0, 5); } c
 if (!PICK.length) PICK = DEFAULT_TEAM.slice();
 const CAMP = loadCampus() || { res: { know: 0, snack: 0, power: 0 }, b: [], friends: [] };
 const CB = campusBonus(CAMP);
-const FX = teamFx(PICK); FX.heal *= CB.heal; FX.charge *= CB.charge;
+// 레이드 교대 출격: 친구를 전투력이 비슷하게 5명씩 조로 나눈다 (최대 4조 · 20명)
+const SQUADS = [PICK];
+function makeSquads(ids) { const L = ids.slice().sort((a, b) => powerOf(CAMP, b) - powerOf(CAMP, a)).slice(0, 20), n = Math.max(1, Math.ceil(L.length / 5)), S = Array.from({ length: n }, () => []); L.forEach((id, i) => { const row = Math.floor(i / n), k = row % 2 ? n - 1 - i % n : i % n; S[k].push(id); }); return S; }
+const FX = {};
+function setFx(ids) { Object.assign(FX, teamFx(ids)); FX.heal *= CB.heal; FX.charge *= CB.charge; }
+setFx(PICK);
 // 요일 훈련: 캠퍼스 모험 창에서 시작하면 그날 자원을 많이 주는 짧은 전투가 된다
 const TRAIN = trainActive(CAMP), TK = TRAIN && TRAIN_KINDS[TRAIN.kind];
-const SEL = TRAIN ? (() => { const ch = TK.ch; return { ch, st: Math.max(1, Math.round(trainStage(CAMP) - (ch - 1) * 2.5)) }; })() : loadSel(CAMP);
-const CH0 = SEL.ch, STAGE = SEL.st, CH = bossChOf(CH0, STAGE), CHD = CHAPTERS[CH - 1], IN_TOWER = !TRAIN && CH0 === TOWER;   // CH = 나오는 보스의 챕터
+// 반 대항 레이드: 캠퍼스 레이드 창에서 시작하면 이번 주 보스와 60초 동안 싸워 준 피해를 반 점수에 더한다
+const RAID_ON = !TRAIN && (() => { try { const r = JSON.parse(localStorage.getItem(RAID_GO)); return !!(r && r.week === raidWeek() && Date.now() - r.ts < 30 * 60e3 && raidCls()); } catch (e) { return false; } })();
+if (RAID_ON) { const own = [...new Set((CAMP.friends || []).filter(id => ROSTER.some(f => f.id === id)))]; if (own.length) { SQUADS.splice(0, 1, ...makeSquads(own)); PICK = SQUADS[0]; setFx(PICK); } }
+const SEL = RAID_ON ? { ch: raidBossCh(), st: 3 } : TRAIN ? (() => { const ch = TK.ch; return { ch, st: Math.max(1, Math.round(trainStage(CAMP) - (ch - 1) * 2.5)) }; })() : loadSel(CAMP);
+const CH0 = SEL.ch, STAGE = SEL.st, CH = bossChOf(CH0, STAGE), CHD = CHAPTERS[CH - 1], IN_TOWER = !TRAIN && !RAID_ON && CH0 === TOWER;   // CH = 나오는 보스의 챕터
 const AK = akOf(CH);   // 무대 · 보스 모습 종류 (bosses.js)
-const SM = TRAIN ? Object.assign({}, stageMulOf(CH0, STAGE), { hp: stageMulOf(CH0, STAGE).hp * .7 }) : stageMulOf(CH0, STAGE), SID = TRAIN ? '요일 훈련' : stageName(CH0, STAGE), PLACE = TRAIN ? `요일 훈련 · ${TK.name}` : IN_TOWER ? `도전의 탑 ${STAGE}층` : CHD.place;
-document.getElementById('stg').textContent = SID; document.getElementById('st-sub').textContent = TRAIN ? 'TRAINING' : 'STAGE ' + SID;
+const SM = TRAIN ? Object.assign({}, stageMulOf(CH0, STAGE), { hp: stageMulOf(CH0, STAGE).hp * .7 }) : stageMulOf(CH0, STAGE), SID = RAID_ON ? '레이드' : TRAIN ? '요일 훈련' : stageName(CH0, STAGE), PLACE = RAID_ON ? clsName(raidCls().cls) : TRAIN ? `요일 훈련 · ${TK.name}` : IN_TOWER ? `도전의 탑 ${STAGE}층` : CHD.place;
+document.getElementById('stg').textContent = SID; document.getElementById('st-sub').textContent = RAID_ON ? 'CLASS RAID' : TRAIN ? 'TRAINING' : 'STAGE ' + SID;
 document.getElementById('st-place').textContent = PLACE; document.getElementById('st-title').textContent = PLACE; document.getElementById('boss-name').textContent = CHD.boss;
 document.getElementById('st-desc').innerHTML = `보스 · ${CHD.boss}${IN_TOWER ? ` · ${CHD.place}에서` : STAGE > 1 ? ` (강화 ${STAGE - 1}단계)` : ''} · 추천 전투력 ${SM.rec.toLocaleString('ko-KR')}<br><small>잡몹을 물리치면 보스가 깨어나요 · ${CHD.desc}</small>`;
 const nameOf = id => (ROSTER.find(f => f.id === id) || { name: id }).name;
@@ -60,18 +68,22 @@ const BOLT = { blaster: '#ffb84d', mage: '#b48bff', healer: '#7dff9e', support: 
 const CUT_BG = { tank: '#1c3358', striker: '#5a2018', blaster: '#5a3010', mage: '#2a1d55', healer: '#14503a', support: '#4a3c10' };
 // 앞줄(방어·돌격)은 보스 앞, 뒷줄은 뒤에서
 const FRONT = [[2.5, .7], [2.3, -1.0], [1.1, .2]], BACK = [[-1.0, 1.1], [-2.6, -.6], [-4.1, .9], [-.2, -1.4], [-5.4, -.4]];
-const ordered = PICK.slice().sort((a, b) => ROLE_ORDER.indexOf(kitOf(a).role) - ROLE_ORDER.indexOf(kitOf(b).role));
-let fi = 0, bi = 0;
-const STATS = Object.fromEntries(ordered.map(id => {
-  const k = kitOf(id), r = ROLES[k.role], front = !!r.melee && fi < FRONT.length, home = front ? FRONT[fi++] : BACK[bi++] || [-5, 0];
-  const bst = boostOf(CAMP, id), lvm = lvMult(lvOf(CAMP, id)) * bst.skill, lvs = lvMult(lvOf(CAMP, id)), magic = ['blaster', 'mage'].includes(k.role) ? CB.magic : 1, frontB = r.melee ? CB.front : 1;
-  return [id, { lvm, role: k.role, hp: Math.round(r.hp * FX.hp * lvs * bst.hp * frontB * CB.mood), atk: r.atk * (r.melee ? FX.melee : FX.ranged) * lvs * bst.atk * magic * CB.atk, rate: r.rate, melee: front, home, cd: r.cd / FX.charge / bst.charge, awake: awakeOf(CAMP, id), skill: k.skill, who: `${nameOf(id)} · ${introOf(id)}`, c1: CUT_BG[k.role], bg: CUT_BG[k.role], bolt: BOLT[k.role] || '#ffffff', color: r.color }];
-}));
+const ordered = [], STATS = {};
+function buildStats(ids) {
+  ordered.splice(0, ordered.length, ...ids.slice().sort((a, b) => ROLE_ORDER.indexOf(kitOf(a).role) - ROLE_ORDER.indexOf(kitOf(b).role)));
+  let fi = 0, bi = 0; Object.keys(STATS).forEach(k => delete STATS[k]);
+  ordered.forEach(id => {
+    const k = kitOf(id), r = ROLES[k.role], front = !!r.melee && fi < FRONT.length, home = front ? FRONT[fi++] : BACK[bi++] || [-5, 0];
+    const bst = boostOf(CAMP, id), lvm = lvMult(lvOf(CAMP, id)) * bst.skill, lvs = lvMult(lvOf(CAMP, id)), magic = ['blaster', 'mage'].includes(k.role) ? CB.magic : 1, frontB = r.melee ? CB.front : 1;
+    STATS[id] = { lvm, role: k.role, hp: Math.round(r.hp * FX.hp * lvs * bst.hp * frontB * CB.mood), atk: r.atk * (r.melee ? FX.melee : FX.ranged) * lvs * bst.atk * magic * CB.atk, rate: r.rate, melee: front, home, cd: r.cd / FX.charge / bst.charge, awake: awakeOf(CAMP, id), skill: k.skill, who: `${nameOf(id)} · ${introOf(id)}`, c1: CUT_BG[k.role], bg: CUT_BG[k.role], bolt: BOLT[k.role] || '#ffffff', color: r.color };
+  });
+}
+buildStats(PICK);
 const SKILL_ORDER = ordered;
 document.getElementById('syn').innerHTML = teamSynergy(PICK).filter(x => x.on).map(x => `<b>${x.name}</b>${x.desc}`).join(' · ');
-const SYNERGY = FX.skill;
+let SYNERGY = FX.skill;
 const LAYERS = [13000, 13000, 13000].map(x => Math.round(x * SM.hp));     // 보스 체력 3겹
-const TIME_LIMIT = 100;   // 잡몹 웨이브 + 보스
+const TIME_LIMIT = RAID_ON ? RAID_TIME : 100;   // 잡몹 웨이브 + 보스
 
 /* ───────── 작은 도구 ───────── */
 const $ = id => document.getElementById(id);
@@ -99,7 +111,7 @@ function spriteTex(id, pose, expr, cb) {
   const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 240; c.height = 504; c.getContext('2d').drawImage(img, 0, 0, 240, 504); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; cb(t); };
   img.src = svgURL(kitSVG(id, pose, expr));
 }
-const units = ordered.map(id => {
+function makeUnit(id) {
   const st = STATS[id];
   const spr = makeChibi(id, { scale: 1.3, noShadow: true, lookUp: .2 }); spr.position.set(st.home[0] - 9, 0, st.home[1]);
   const u = { id, st, hp: st.hp, max: st.hp, home: new THREE.Vector3(st.home[0], 0, st.home[1]), pos: new THREE.Vector3(st.home[0] - 9, 0, st.home[1]), atkT: rnd(0, st.rate), gauge: rnd(.25, .55), shield: 0, shieldT: 0, dead: false, spr, ch: spr.userData.chibi, hitT: 0, lunge: 0, step: 0 };
@@ -109,7 +121,8 @@ const units = ordered.map(id => {
   scene.add(spr, u.ring, u.shadow, u.bubble);
   const bar = document.createElement('div'); bar.className = 'unit'; bar.innerHTML = '<div class="bar"><i></i></div>'; $('hud').appendChild(bar); u.bar = bar;
   return u;
-});
+}
+const units = ordered.map(makeUnit);
 const U = id => units.find(u => u.id === id);
 const alive = () => units.filter(u => !u.dead);
 let buffT = 0;   // 지원 스킬: 팀 공격력 +40%
@@ -123,11 +136,12 @@ function damageBoss(n, opts = {}) {
   if (mobsAlive().length) { damageMob(n, opts); return; }   // 잡몹이 보스를 지킨다
   if (opts.normal && B.blind > 0) { if (Math.random() < .35) popText(bossCenter.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(0, 1.2), 1)), 'block', 'MISS'); return; }
   const crit = opts.crit ?? Math.random() < .15, dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * (B.vanish > 0 ? .5 : 1) * rnd(.92, 1.08));
-  B.hp -= dmg; B.flashT = .12; KS.fx(crit ? 'crit' : 'hit');
+  B.hp -= dmg; B.flashT = .12; KS.fx(crit ? 'crit' : 'hit'); if (RAID_ON) { raidDmg += dmg; const el = $('raid-dmg'); if (el) el.querySelector('b').textContent = fmt(raidDmg); }
   const at = bossCenter.clone().add(new THREE.Vector3(rnd(-1.2, 1.2), rnd(-.6, 1.4), 1));
   popText(at, crit || opts.big ? 'big' : 'mid', fmt(dmg) + (crit ? '<small>크리티컬!</small>' : ''));
   if (opts.big || crit) shake(crit ? .12 : .08);
   while (B.hp <= 0 && !B.dead) {
+    if (RAID_ON && B.layer >= LAYERS.length - 1) { B.hp += LAYERS[B.layer]; B.trail = LAYERS[B.layer]; raidRage++; B.stagger = 1; popText(bossCenter.clone().add(new THREE.Vector3(0, 2.2, 0)), 'info', `광폭화 ${raidRage}단계! 계속 때려!`); flash(ARENA.hitColor, 7, bossCenter, .7); shake(.2, .4); KS.fx('break'); break; }
     if (B.layer >= LAYERS.length - 1) { B.hp = 0; B.dead = true; finish(true); break; }
     B.layer++; const carry = -B.hp; B.hp = LAYERS[B.layer] - carry; B.trail = LAYERS[B.layer]; B.stagger = 1.4;
     cancelBombs(); popText(bossCenter.clone().add(new THREE.Vector3(0, 2.2, 0)), 'info', ARENA.onLayer(B.layer)); $('boss-name').textContent = ARENA.name(); KS.fx('break'); if (revealed()) { KS.fx('reveal'); KS.play('maker'); }
@@ -142,7 +156,7 @@ function hurt(u, n, cls = 'taken') {
   if (u.shield > 0) { const used = Math.min(u.shield, left); u.shield -= used; left -= used; if (used) popText(u.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'block', '막음 ' + fmt(used)); }
   if (left <= 0) return;
   u.hp -= left; u.hitT = .18; if (u.hp > 0) { u.ch.play('hit'); KS.fx('ouch'); } popText(u.pos.clone().add(new THREE.Vector3(.3, 2.3, 0)), cls, '-' + fmt(left));
-  if (u.hp <= 0) { u.hp = 0; u.dead = true; u.ch.set('down'); KS.fx('down'); u.ring.visible = false; if (!alive().length) finish(false); }
+  if (u.hp <= 0) { u.hp = 0; u.dead = true; u.ch.set('down'); KS.fx('down'); u.ring.visible = false; if (!alive().length) { if (RAID_ON && squadNo < SQUADS.length - 1) nextSquad(); else finish(false); } }
 }
 function heal(u, n) { if (u.dead) return; if (u.sleep > 0) wakeUnit(u, '깼다!'); if (n > 0) { u.ch.face('happy', .8); KS.fx('heal'); } const v = Math.min(u.max - u.hp, Math.round(n)); u.hp += v; popText(u.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), 'heal', '+' + fmt(v)); flash('#7dff9e', 2.4, u.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), .6); }
 
@@ -150,7 +164,7 @@ function heal(u, n) { if (u.dead) return; if (u.sleep > 0) wakeUnit(u, '깼다!'
 const MOBS = [], WAVE_SIZE = [4], WAVES = WAVE_SIZE.length;   // 짧고 시원하게: 웨이브 1번
 let wave = 0, mobKills = 0, firstSpawn = false, combo = 0, comboT = 0, bestCombo = 0;
 // 이미 깬 스테이지는 웨이브를 건너뛰고 바로 보스전도 할 수 있다
-const CLEARED = !TRAIN && !IN_TOWER && STAGE < progOf(CAMP, CH0);
+const CLEARED = !TRAIN && !RAID_ON && !IN_TOWER && STAGE < progOf(CAMP, CH0);
 const mobsAlive = () => MOBS.filter(m => !m.dead);
 const MOB_NAME = { 1: '은행 열매', 2: '고장 난 모니터', 3: '꼬마 유령', 4: '벽돌 졸개', 5: '졸개', 6: '표 검사 로봇', 7: '떡꼬치', 8: '골판지 상자', 9: '탱탱볼', 10: '볏단 꼬마', 11: '크레파스', 12: '꼬마 반창고', 13: '아기 도마뱀' };
 const mobName = () => MOB_NAME[AK] || '졸개';
@@ -408,15 +422,18 @@ function cutIn(id) {
   setTimeout(() => el.classList.remove('show'), 1150);
 }
 // 스킬 버튼
+function renderSkills() {
 $('skills').innerHTML = SKILL_ORDER.map(id => {
   const u = U(id), src = svgURL(kitHeadSVG(id));
   return `<div class="sk" data-id="${id}" style="--bg:linear-gradient(160deg, ${u.st.bg}, #0d0b14)"><div class="face"><img src="${src}" alt=""></div><div class="cd"></div><span class="ult">READY</span><b>${u.st.skill}</b></div>`;
 }).join('');
 // 3D 친구 사진: 스킬 카드(상반신) · 컷인(필살기 자세 전신)
-const CUT_IMG = {};
 shootAll(SKILL_ORDER.flatMap(id => [{ id, kind: 'bust', w: 164, h: 164, face: 'normal' }, { id, kind: 'full', w: 320, h: 560, pose: 'cast', face: 'fight', turn: .5 }]), (j, url) => {
   if (j.kind === 'bust') { const img = document.querySelector(`.sk[data-id="${j.id}"] .face img`); if (img) img.src = url; } else CUT_IMG[j.id] = url;
 });
+}
+const CUT_IMG = {};
+renderSkills();
 $('skills').addEventListener('click', e => { const k = e.target.closest('.sk'); if (k) useSkill(k.dataset.id); });
 function skillUI() {
   document.querySelectorAll('.sk').forEach(el => {
@@ -611,6 +628,22 @@ $('b-voice').onclick = () => { voiceOn = !voiceOn; $('b-voice').innerHTML = draw
 $('b-voice').innerHTML = drawIcon(voiceOn ? 'sound' : 'mute', 20); $('b-pause').innerHTML = drawIcon('pause', 18);
 
 /* ───────── 진행 ───────── */
+let raidDmg = 0, raidRage = 0, squadNo = 0, squadT = 0;
+const RAID_ALL = [].concat(...SQUADS);
+const squadLen = () => RAID_TIME / SQUADS.length;
+function nextSquad() {
+  if (over || squadNo >= SQUADS.length - 1) return;
+  squadNo++; squadT = 0; const ids = SQUADS[squadNo];
+  // 앞 조는 손 흔들며 빠지고
+  units.forEach(u => { const o = u; o.bar.remove(); tween(.6, k => { o.spr.position.x -= .25; o.spr.position.y = Math.sin(k * Math.PI) * .4; o.ring.visible = o.shadow.visible = false; }, () => scene.remove(o.spr, o.ring, o.shadow, o.bubble)); });
+  PICK = ids; setFx(ids); SYNERGY = FX.skill; buildStats(ids);
+  units.splice(0, units.length, ...ordered.map(makeUnit)); units.forEach(u => { u.gauge = Math.max(u.gauge, .6); });
+  queue.length = 0; renderSkills();
+  const syn = teamSynergy(ids).filter(x => x.on).map(x => x.name).join(' · ');
+  const el = document.createElement('div'); el.className = 'squad-in'; el.innerHTML = `<small>교대 출격</small><b>${squadNo + 1}조 출격!</b><span>${ids.map(nameOf).join(' · ')}${syn ? `<br>${syn}` : ''}</span>`; document.body.appendChild(el); setTimeout(() => el.remove(), 1900);
+  KS.fx('fanfare'); shake(.12, .3); units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 500 + i * 250));
+  const sq = $('raid-sq'); if (sq) sq.textContent = `${squadNo + 1} / ${SQUADS.length}조`;
+}
 let started = false, over = false, paused = false, speed = 1, clockT = TIME_LIMIT, introT = 1.6;
 function finish(win) {
   if (over) return; over = true; KS.jingle(win);
@@ -618,7 +651,16 @@ function finish(win) {
   const base = win ? { know: 20 + stars * 10, snack: 10 + stars * 8, power: 8 + stars * 6, coin: 12 + stars * 6 } : { know: 5, snack: 3, power: 0, coin: 3 };
   const rw = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.round(v * SM.reward)]));
   const g = loadCampus(); let unlocked = false, chapOpen = 0, bondUp = [], newStars = 0, tickets = 0, gearGot = null, lvUps = [], xpGain = 0, trainMsg = '', treasureGot = null, xpRows = [], trainGear = [], broke = false;
-  if (g && TRAIN) {   // 요일 훈련 결과: 그날 자원만 많이
+  let raidMsg = '';
+  if (g && RAID_ON) {   // 레이드 결과: 준 피해를 이번 주 기록에 더하고 서버에 올린다
+    const r = raidMine(g), d = Math.round(raidDmg), k = Math.min(3, d / 400000);
+    Object.keys(rw).forEach(x => { rw[x] = Math.round([60, 40, 30, 40][RES_ORDER.indexOf(x)] * (1 + k) || 0); g.res[x] = (g.res[x] || 0) + rw[x]; });
+    xpGain = Math.round(40 * (1 + k)); RAID_ALL.forEach(id => { if (!(g.friends || []).includes(id)) return; const lv0 = lvOf(g, id), xp0 = xpOf(g, id), up = addXp(g, id, xpGain); xpRows.push({ id, lv0, xp0, lv1: lvOf(g, id), xp1: xpOf(g, id), up }); if (up) lvUps.push([id, lvOf(g, id)]); });
+    const nb = d > r.best; r.cls = r.cls || raidCls().cls; r.total += d; r.best = Math.max(r.best, d); r.runs++; r.today++; r.pend += d;
+    if (r.today >= RAID_TRY) try { localStorage.removeItem(RAID_GO); } catch (e) {}
+    raidMsg = { d, nb, total: r.total, left: Math.max(0, RAID_TRY - r.today), cls: r.cls };
+    saveCampus(g); raidSend(g, () => saveCampus(g));
+  } else if (g && TRAIN) {   // 요일 훈련 결과: 그날 자원만 많이
     const k = TRAIN.kind, m = win ? 1 : .25, R = SM.reward;
     Object.keys(rw).forEach(r => { rw[r] = 0; });
     if (['know', 'snack', 'power', 'coin'].includes(k)) rw[k] = Math.round({ know: 180, snack: 140, power: 110, coin: 110 }[k] * R * m);
@@ -657,6 +699,7 @@ function finish(win) {
     $('r-time').innerHTML = win ? `${Math.round(TIME_LIMIT - clockT)}초 만에 ${josa(ARENA.name(), '을', '를')} 쓰러뜨렸다 · 남은 친구 ${left}명${newStars ? `<br><b style="color:#ffd779">새 별 ${newStars}개 · 보너스 받음!</b>` : stars < 3 ? `<br><small>친구를 더 많이 살리면 별을 더 받아요</small>` : ''}${unlocked ? `<br><b style="color:#ffd779">${IN_TOWER ? `탑 ${STAGE + 1}층` : `스테이지 ${CH0}-${STAGE + 1}`} 열림!</b>` : ''}${chapOpen ? [].concat(chapOpen).map(n => `<br><b style="color:#9dffb0">새 챕터 「${CHAPTERS[n - 1].place}」 열림!</b>`).join('') : ''}<br>함께한 친구들 경험치 +${xpGain}${lvUps.length ? ` · <b style="color:#ffd779">${lvUps.map(([id, l]) => `${nameOf(id)} Lv.${l}`).join(', ')} 레벨 업!</b>` : ''}${treasureGot ? `<br><b style="color:#ffd23f">학교 보물 · ${TREASURES[treasureGot].name}! (${TREASURES[treasureGot].desc})</b>` : ''}${gearGot ? `<br><b style="color:#9ad5ff">장비 획득 · ${STATIONERY[gearGot].name}! (${STATIONERY[gearGot].desc})</b>` : ''}${tickets ? `<br><b style="color:#ffd779">뽑기권 ${tickets}장 받음! 캠퍼스 뽑기에서 써요</b>` : ''}${bondUp.length ? `<br>함께한 친구들 친밀도 +1` : ''}` : `${josa(ARENA.name(), '이', '가')} 너무 강했다. 캠퍼스에서 친구를 키우거나 건물을 지어 보자.`;
     $('r-rw').innerHTML = RES_ORDER.filter(k => rw[k]).map(k => `<span class="rs">${drawIcon(k, 20)}+${rw[k]}</span>`).join('');
     if (TRAIN) { $('r-sub').textContent = 'TRAINING'; $('r-title').textContent = win ? '훈련 성공!' : '훈련 실패…'; }
+    if (RAID_ON) { $('r-sub').textContent = 'CLASS RAID'; $('r-title').textContent = raidMsg.nb ? '최고 기록!' : '레이드 끝!'; $('r-stars').innerHTML = ''; }
     // 그림으로 보여 주는 결과: 기록 칩 · 친구 경험치 바 · 획득 카드 · 보상 숫자
     const chips = [];
     if (win && newStars) chips.push(['star', `새 별 ${newStars}개`, '#ffe58a']);
@@ -670,14 +713,17 @@ function finish(win) {
     const pct = (lv, xp) => lv >= MAX_LV ? 100 : Math.round(xp / xpNeed(lv) * 100);
     const team = xpRows.map(r => `<div class="rt-f${r.up ? ' up' : ''}"><img src="${svgURL(kitHeadSVG(r.id))}" alt=""><b>${nameOf(r.id)}</b><span class="rt-lv">Lv.<i data-lv="${r.lv1}">${r.lv0}</i></span><i class="rt-xp"><u style="width:${pct(r.lv0, r.xp0)}%" data-to="${pct(r.lv1, r.xp1)}" data-up="${r.up ? 1 : 0}"></u></i><small>+${xpGain}</small>${r.up ? '<em>LEVEL UP!</em>' : ''}${win && bondUp.includes(r.id) ? `<span class="rt-h">${drawIcon('heart', 12)}+1</span>` : ''}</div>`).join('');
     $('r-time').innerHTML = `<div class="rt-stat">${win || TRAIN ? `<span><small>걸린 시간</small><b>${Math.round(TIME_LIMIT - clockT)}초</b></span>` : ''}<span><small>남은 친구</small><b>${left} / ${units.length}</b></span><span><small>잡몹 처치</small><b>${mobKills}</b></span>${bestCombo > 1 ? `<span><small>최고 콤보</small><b>${bestCombo}</b></span>` : ''}${TRAIN ? `<span><small>오늘 남은 훈련</small><b>${Math.max(0, TRAIN_MAX - ((loadCampus() || {}).train || { n: 0 }).n)}번</b></span>` : ''}</div>
-      ${team ? `<div class="rt-team">${team}</div>` : ''}
+      ${team ? `<div class="rt-team${xpRows.length > 5 ? ' many' : ''}">${team}</div>` : ''}
       ${chips.length ? `<div class="rt-chips">${chips.map(([ic, tx, c], i) => `<span style="--c:${c};animation-delay:${.6 + i * .15}s">${drawIcon(ic, 18)}${tx}</span>`).join('')}</div>` : ''}
-      ${!win && !TRAIN ? `<div class="rt-tip">${drawIcon('info', 16)}<span>캠퍼스에서 친구를 레벨업하거나 장비를 끼우면 더 세져요</span></div>` : ''}`;
+      ${RAID_ON ? `<div class="raid-res"><small>${clsName(raidMsg.cls)}에 더한 피해</small><b data-n="${raidMsg.d}">0</b><span>친구 ${RAID_ALL.length}명 · ${SQUADS.length}조 출격 · 내 이번 주 합계 ${fmt(raidMsg.total)} · 광폭화 ${raidRage}단계 · 오늘 남은 도전 ${raidMsg.left}번</span></div>` : ''}
+      ${!win && !TRAIN && !RAID_ON ? `<div class="rt-tip">${drawIcon('info', 16)}<span>캠퍼스에서 친구를 레벨업하거나 장비를 끼우면 더 세져요</span></div>` : ''}`;
     $('r-rw').innerHTML = RES_ORDER.filter(k => rw[k]).map(k => `<span class="rs">${drawIcon(k, 20)}<b data-n="${rw[k]}">+0</b></span>`).join('');
     const showResult = () => {
     $('result').hidden = false;
     setTimeout(() => {   // 숫자 올라가기 · 경험치 바 채우기
-      const t0 = performance.now(), nums = [...document.querySelectorAll('#r-rw [data-n]')];
+      const t0 = performance.now(), nums = [...document.querySelectorAll('#r-rw [data-n]')], rb = document.querySelector('.raid-res [data-n]');
+      if (rb) { const t1 = performance.now(), go = () => { const k = Math.min(1, (performance.now() - t1) / 1400); rb.textContent = fmt(+rb.dataset.n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(go); }; go(); }
+      if (RAID_ON && !raidMsg.left) { $('r-retry').hidden = true; }
       const tick = () => { const k = Math.min(1, (performance.now() - t0) / 900); nums.forEach(el => { el.textContent = '+' + Math.round(+el.dataset.n * (1 - Math.pow(1 - k, 3))); }); if (k < 1) requestAnimationFrame(tick); };
       tick();
       document.querySelectorAll('.rt-xp u').forEach(u => { if (u.dataset.up === '1') { u.style.width = '100%'; setTimeout(() => { u.style.transition = 'none'; u.style.width = '0%'; void u.offsetWidth; u.style.transition = ''; u.style.width = u.dataset.to + '%'; const f = u.closest('.rt-f'); f.classList.add('pop'); const l = f.querySelector('[data-lv]'); l.textContent = l.dataset.lv; KS.fx('levelup'); }, 700); } else u.style.width = u.dataset.to + '%'; });
@@ -694,7 +740,8 @@ function finish(win) {
 }
 $('go-boss').hidden = !CLEARED;
 $('go-boss').onclick = () => { skipWaves(); $('go').click(); };
-$('go').onclick = () => { KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon', 'ginkgo', 'neon', 'storm', 'ghost'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
+if (RAID_ON) { document.getElementById('st-title').textContent = `반 대항 레이드 · ${clsName(raidCls().cls)}`; document.getElementById('st-desc').innerHTML = `이번 주 보스 · ${CHD.boss} · 60초 동안 준 피해가 우리 반 점수가 돼요<br><b class="sq-list">${SQUADS.length > 1 ? `친구 ${RAID_ALL.length}명 · ${SQUADS.length}조가 ${Math.round(squadLen())}초씩 교대 출격` : '한 조로 출격'}</b><small>쓰러뜨려도 광폭화해서 계속돼요 · 오늘 남은 도전 ${raidLeftTries(CAMP)}번</small>`; $('go-boss').hidden = true; document.body.insertAdjacentHTML('beforeend', `<div id="raid-dmg"><small>${clsName(raidCls().cls)} · 준 피해 · <em id="raid-sq">1 / ${SQUADS.length}조</em></small><b>0</b></div>`); }
+$('go').onclick = () => { if (RAID_ON) skipWaves(); KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon', 'ginkgo', 'neon', 'storm', 'ghost'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
 $('r-retry').onclick = () => location.reload();
 $('r-camp').onclick = () => { location.href = './'; };
 $('b-auto').onclick = () => { auto = !auto; $('b-auto').classList.toggle('on', auto); };
@@ -707,6 +754,7 @@ function step(dt) {
   if (!started || over) return;
   if (introT > 0) { introT -= dt; }
   clockT -= dt; if (clockT <= 0) { clockT = 0; finish(false); }
+  if (RAID_ON && !over && SQUADS.length > 1 && (squadT += dt) >= squadLen() && squadNo < SQUADS.length - 1) nextSquad();
   // 보스
   B.flashT = Math.max(0, B.flashT - dt); B.taunt = Math.max(0, B.taunt - dt); buffT = Math.max(0, buffT - dt); weakT = Math.max(0, weakT - dt); hasteT = Math.max(0, hasteT - dt); veilT = Math.max(0, veilT - dt); B.blind = Math.max(0, B.blind - dt); B.vanish = Math.max(0, B.vanish - dt); B.nerf = Math.max(0, B.nerf - dt);
   if (B.burn > 0) { B.burn -= dt; B.burnT += dt; if (B.burnT >= 1) { B.burnT = 0; damageBoss(150, { crit: false }); } }

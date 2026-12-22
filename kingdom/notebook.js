@@ -862,6 +862,71 @@ advBtn.innerHTML = drawIcon('compass', 24) + '<i class="badge" id="adv-n" hidden
 advBtn.onclick = () => { KS.fx('click'); openADV(); };
 let advT = 0; K.HOOK.tick.push(dt => { if ((advT += dt) < 2) return; advT = 0; advBtn.classList.toggle('locked', !expOpen()); const n = advDot(), el = $('adv-n'); if (el) { el.textContent = n; el.hidden = !n; } if (!adv.hidden && advTab === 'exp' && !pickDest) { const sc = adv.querySelector('.sheet').scrollTop; openADV(); adv.querySelector('.sheet').scrollTop = sc; } });
 
+/* ───────── 8¼. 반 대항 레이드: 이번 주 보스 · 반 순위 · 도전 ───────── */
+// 캠퍼스로 돌아오면 레이드 모드를 끈다 (레이드 창의 도전하기로만 켜진다 · 전투 화면의 팀 바꾸기는 그대로 레이드)
+try { localStorage.removeItem(RAID_GO); } catch (e) {}
+const rd = document.createElement('div'); rd.className = 'modal'; rd.id = 'rd'; rd.hidden = true; document.body.appendChild(rd);
+let rdEdit = false, rdGrade = 0, rdLastRank = null;
+const rdFmt = n => Math.round(n).toLocaleString('ko-KR');
+function rdSetup() {
+  const c = raidCls(), cur = c ? c.cls.split('-') : [], g = rdGrade || +cur[0] || 0;
+  return `<div class="rd-set"><p>레이드 점수는 <b>반</b>으로 모여요. 닉네임과 내 반을 정해 주세요.<br><small>한 주에 한 판이라도 하면 그 주가 끝날 때까지 반을 바꿀 수 없어요.</small></p>
+    <label class="rd-nick"><b>닉네임</b><input id="rd-nick" maxlength="10" placeholder="2~10자, 별명도 좋아요" value="${(raidNick() || '').replace(/"/g, '&quot;')}"></label>
+    <div class="rd-pick"><b>학년</b><span>${[1, 2, 3].map(n => `<button class="${g === n ? 'on' : ''}" data-rdg="${n}">${n}학년</button>`).join('')}</span></div>
+    ${g ? `<div class="rd-pick"><b>반</b><span class="rd-cls">${Array.from({ length: RAID_CLASSES }, (_, i) => `<button class="${c && c.cls === g + '-' + (i + 1) ? 'on' : ''}" data-rdc="${g}-${i + 1}">${i + 1}반</button>`).join('')}</span></div>` : ''}
+  </div>`;
+}
+function rdBoardHtml(B, mine) {
+  if (!B) return `<p class="rd-msg">${RAID.err || '반 순위를 불러오는 중…'}</p>`;
+  if (!B.rows.length) return `<p class="rd-msg">아직 이번 주 기록이 없어요. 우리 반이 첫 번째가 되어 봐요!</p>`;
+  const top = B.rows[0].dmg || 1;
+  return `<ol class="rd-board">${B.rows.map((r, i) => `<li class="${r.cls === mine ? 'me' : ''}"><span class="rd-no n${i + 1}">${i + 1}</span><div><b>${clsName(r.cls)}${r.cls === mine ? ' <i>우리 반</i>' : ''}</b><small>${r.n}명 참여 · MVP ${r.top ? r.top.nick : ''}</small><u style="width:${Math.max(3, r.dmg / top * 100)}%"></u></div><em>${rdFmt(r.dmg)}</em></li>`).join('')}</ol>`;
+}
+async function openRD() {
+  const r = raidMine(G), c = raidCls(), ch = raidBossCh(), C = CHAPTERS[ch - 1], need = rdEdit || !c || !raidNick();
+  const B = need ? null : RAID.board[raidWeek()] || null, left = raidLeftTries(G);
+  let last = '';
+  if (G.raidLast && !G.raidLast.claimed && !need) {
+    const rk = rdLastRank, prize = rk == null ? null : rk < 3 ? RAID_PRIZE[rk] : RAID_JOIN;
+    last = `<div class="rd-last"><b>지난주 결과 · ${clsName(G.raidLast.cls)} ${rk == null ? '확인 중…' : `<em>${rk + 1}위</em>`}</b><small>내가 준 피해 ${rdFmt(G.raidLast.total)}</small>${prize ? `<button class="claim" data-rdprize>보상 받기 <small>${resText(prize, 11)}</small></button>` : ''}</div>`;
+  }
+  rd.innerHTML = `<div class="sheet nbs rd-sheet" role="dialog" aria-label="반 대항 레이드"><div class="sh-top"><b>반 대항 레이드</b><span class="rd-left">${raidLeftText()}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
+    ${need ? rdSetup() + `<button class="claim rd-ok" data-rdok>정했어요</button>` : `
+    <div class="rd-top">
+      <div class="rd-boss" style="--bc:${['#e5484d', '#ff9a3c', '#6c4fd1', '#2f8f6b', '#3f7fb8'][ch % 5]}"><small>이번 주 보스 · ${C.place}</small><b>${C.boss}</b><span>60초 동안 최대한 많이 때리기 · 쓰러뜨리면 광폭화해서 계속돼요</span></div>
+      <div class="rd-me"><small>${clsName(c.cls)} · ${raidNick()} ${raidLocked(G) ? '' : '<button class="link" data-rdedit>바꾸기</button>'}</small>
+        <div class="rd-stat"><span><small>이번 주 내 피해</small><b>${rdFmt(r.total)}</b></span><span><small>최고 한 판</small><b>${rdFmt(r.best)}</b></span></div>
+        ${r.pend ? `<small class="rd-pend">${rdFmt(r.pend)} 올리는 중… (인터넷이 되면 자동으로 올라가요)</small>` : ''}
+        <button class="claim rd-go${left ? '' : ' lack'}" data-rdgo ${left ? '' : 'disabled'}>${left ? `도전하기 <small>오늘 ${left}/${RAID_TRY}번 남음 · 지금 팀으로</small>` : '오늘 도전 끝 <small>내일 다시 3번!</small>'}</button></div>
+    </div>${last}
+    <h3 class="rd-h">반 순위 <small>매주 월요일 0시에 새 보스 · 1~3위 반은 큰 보상, 참여만 해도 보상</small></h3>
+    ${rdBoardHtml(B, c.cls)}`}</div>`;
+  rd.hidden = false;
+  if (need) { const i = rd.querySelector('#rd-nick'); if (i && !i.value) i.focus(); return; }
+  if (!B) { const b = await raidBoard(); if (b && !rd.hidden && !rdEdit) openRD(); else if (!b && !rd.hidden) { const m = rd.querySelector('.rd-msg'); if (m) m.textContent = RAID.err || '순위를 불러오지 못했어요.'; } }
+  if (G.raidLast && !G.raidLast.claimed && rdLastRank == null) { const b = await raidBoard(G.raidLast.week); if (b) { const i = b.rows.findIndex(x => x.cls === G.raidLast.cls); rdLastRank = i < 0 ? 99 : i; if (!rd.hidden) openRD(); } }
+}
+rd.addEventListener('click', e => {
+  if (e.target === rd || e.target.closest('[data-close]')) { rd.hidden = true; rdEdit = false; return; }
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.rdg) { KS.fx('click'); const nk = rd.querySelector('#rd-nick'); if (nk) raidSetNick(nk.value.trim()); rdGrade = +b.dataset.rdg; openRD(); return; }
+  if (b.dataset.rdc) { KS.fx('pop'); rd.querySelectorAll('[data-rdc]').forEach(x => x.classList.toggle('on', x === b)); rd.dataset.pick = b.dataset.rdc; return; }
+  if (b.dataset.rdok != null) {
+    const nk = (rd.querySelector('#rd-nick') || {}).value || '', why = raidNickProblem(nk), pick = rd.dataset.pick || (raidCls() || {}).cls;
+    if (why) { K.toast(why); return; } if (!pick) { K.toast('학년과 반을 골라 주세요'); return; }
+    raidSetNick(nk.trim()); raidSetCls(pick); rdEdit = false; rdGrade = 0; delete rd.dataset.pick; KS.fx('fanfare'); K.toast(`${clsName(pick)}으로 레이드에 참여해요!`); openRD(); return;
+  }
+  if (b.dataset.rdedit != null) { KS.fx('click'); rdEdit = true; openRD(); return; }
+  if (b.dataset.rdprize != null) { const rk = rdLastRank, p = rk < 3 ? RAID_PRIZE[rk] : RAID_JOIN; give(p); G.raidLast.claimed = true; K.save(); K.hud(); KS.fx('fanfare'); K.toast(rk < 3 ? `우리 반 ${rk + 1}위 보상!` : '레이드 참여 보상!'); openRD(); return; }
+  if (b.dataset.rdgo != null) { if (!raidLeftTries(G)) return; KS.fx('click'); try { localStorage.setItem(RAID_GO, JSON.stringify({ week: raidWeek(), ts: Date.now() })); localStorage.removeItem('yangil.kingdom.train'); } catch (e) {} K.save(); location.href = 'battle.html'; }
+});
+const rdBtn = document.createElement('button'); rdBtn.className = 'rbtn'; rdBtn.id = 'b-raid'; rdBtn.setAttribute('aria-label', '레이드');
+rdBtn.innerHTML = drawIcon('trophy', 24) + '<i class="badge" id="rd-n" hidden>0</i>'; $('b-fight').before(rdBtn);
+rdBtn.onclick = () => { KS.fx('click'); openRD(); };
+let rdT = 0; K.HOOK.tick.push(dt => { if ((rdT += dt) < 2) return; rdT = 0; const n = raidLeftTries(G), el = $('rd-n'); if (el) { el.textContent = n; el.hidden = !n || !raidCls(); } });
+// 못 올린 피해가 있으면 들어올 때 올린다
+if (G.raid && G.raid.pend > 0) setTimeout(() => raidSend(G, () => K.save()), 3000);
+
 /* ───────── 8⅓. 설정: 그래픽 · 소리 크기 · 진동 ───────── */
 const setEl = document.createElement('div'); setEl.className = 'modal'; setEl.id = 'set'; setEl.hidden = true; document.body.appendChild(setEl);
 function openSet() {
@@ -977,7 +1042,7 @@ let evT = 0; K.HOOK.tick.push(dt => { if ((evT += dt) > 2) { evT = 0; syncEV(); 
 /* ───────── 아래 이름 달린 바: 자주 쓰는 버튼을 한 줄로 ───────── */
 {
   const dock = document.createElement('nav'); dock.className = 'dock'; dock.setAttribute('aria-label', '주요 메뉴');
-  const DOCK = [['b-req', '의뢰'], ['b-note', '수첩'], ['b-friends', '친구들'], ['b-gacha', '뽑기'], ['b-adv', '모험'], ['b-fight', '전투']];
+  const DOCK = [['b-req', '의뢰'], ['b-note', '수첩'], ['b-friends', '친구들'], ['b-gacha', '뽑기'], ['b-adv', '모험'], ['b-raid', '레이드'], ['b-fight', '전투']];
   DOCK.forEach(([id, label]) => { const b = $(id); if (!b) return; b.querySelectorAll(':scope > span').forEach(x => x.remove()); b.insertAdjacentHTML('beforeend', `<span class="dk">${label}</span>`); dock.appendChild(b); });
   const fb = $('b-friends'); if (fb) { const ic = fb.querySelector('svg'); if (ic) { ic.insertAdjacentHTML('beforebegin', drawIcon('friends', 24)); ic.remove(); } }
   const gb = $('b-gacha'); if (gb) { const ic = gb.querySelector('svg'); if (ic) { ic.insertAdjacentHTML('beforebegin', drawIcon('capsule', 24)); ic.remove(); } }
@@ -986,4 +1051,4 @@ let evT = 0; K.HOOK.tick.push(dt => { if ((evT += dt) > 2) { evT = 0; syncEV(); 
 
 if (G.decoRefund) { setTimeout(() => K.toast(`꾸미기가 없어져서 쓴 체력 ${G.decoRefund}을 돌려받았어요`), 2500); delete G.decoRefund; }
 K.save();
-Object.assign(K, { openTown, openDist, openADV, openEV, evState, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });
+Object.assign(K, { openRD, openTown, openDist, openADV, openEV, evState, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });

@@ -480,6 +480,28 @@
   @media (orientation: portrait) { .fx { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .fx-art { min-height: 150px; max-height: 190px; } .fx-sheet { height: 92vh; } .fx-q { display: none; } }
   .fx-sheet .nbtabs { margin: 4px 0 0; } .fx-sheet .nbtabs button { padding: 3px 0 !important; font-size: 14px !important; }
   @media (max-height: 480px) { .fx-art { min-height: 70px; } .fx-sk { flex-direction: row; padding: 1px 8px; } .fx-sk b { font-size: 13px; } .fx-st { font-size: 11px; } .fx-lv b { font-size: 20px; } .fx-xp { height: 12px; } .fx-sheet .sh-top { margin-bottom: 0; } .fx { margin-top: 4px; } .fx-grid { grid-auto-rows: 110px; } .fx-sheet { height: 96vh; padding: 6px 10px !important; } .fx-sheet .nbtabs button { padding: 2px 0 !important; } .fx-info { gap: 3px; padding: 5px 9px 7px; } .fx-q, .fx-sk small { display: none; } .claim.big { font-size: 16px; padding: 3px 0; } .fx-name b { font-size: 20px; } .fx-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 6px; } }
+  /* ── 반 대항 레이드 ── */
+  .rd-sheet { width: min(860px, 98vw) !important; } .rd-left { margin-left: 10px; font-family: Jua, sans-serif; font-size: 13px; color: #c0392b; }
+  .rd-top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 8px; margin-top: 6px; }
+  .rd-boss { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 120px; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); color: #fff; background: repeating-conic-gradient(from 0deg at 80% 40%, rgba(255,255,255,.12) 0 9deg, transparent 9deg 22deg), linear-gradient(150deg, #231c17, var(--bc)); }
+  .rd-boss small { font-family: Jua, sans-serif; font-size: 12px; color: #ffd23f; } .rd-boss b { font-family: Jua, sans-serif; font-weight: 400; font-size: 32px; line-height: 1.1; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; } .rd-boss span { font-size: 11px; opacity: .9; }
+  .rd-me { display: flex; flex-direction: column; gap: 4px; background: #fff; border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); padding: 8px 10px; } .rd-me > small { font-family: Jua, sans-serif; font-size: 13px; }
+  .rd-stat { display: flex; gap: 6px; } .rd-stat span { flex: 1; display: flex; flex-direction: column; background: #f6efe0; border-radius: 8px; padding: 2px 8px; } .rd-stat small { font-size: 11px; color: var(--sub); } .rd-stat b { font-family: Jua, sans-serif; font-weight: 400; font-size: 20px; }
+  .rd-pend { font-size: 11px; color: #c98a00; } .rd-go { display: flex; flex-direction: column; align-items: center; font-size: 18px; padding: 5px 0; } .rd-go small { font-size: 11px; }
+  .rd-last { display: flex; align-items: center; gap: 10px; margin-top: 8px; background: #fff3c4; border: 2.5px solid var(--ink); border-radius: 12px; padding: 5px 10px; } .rd-last b { font-family: Jua, sans-serif; font-weight: 400; } .rd-last em { font-style: normal; color: #c0392b; } .rd-last small { font-size: 11px; color: var(--sub); } .rd-last .claim { margin-left: auto; }
+  .rd-h { font-family: Jua, sans-serif; font-weight: 400; font-size: 17px; margin: 10px 0 4px; } .rd-h small { font-size: 11px; color: var(--sub); }
+  .rd-board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .rd-board li { display: flex; align-items: center; gap: 8px; background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; padding: 4px 10px; } .rd-board li.me { background: #fff8d8; box-shadow: 0 0 0 3px #ffd23f; }
+  .rd-board li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; } .rd-board b { font-family: Jua, sans-serif; font-weight: 400; font-size: 15px; } .rd-board b i { font-style: normal; font-size: 11px; background: var(--yellow); border: 1.5px solid var(--ink); border-radius: 5px; padding: 0 4px; } .rd-board small { font-size: 11px; color: var(--sub); }
+  .rd-board u { display: block; height: 6px; margin-top: 2px; border-radius: 3px; background: linear-gradient(90deg, #ff9a3c, #e5484d); } .rd-board em { font-style: normal; font-family: Jua, sans-serif; font-size: 17px; }
+  .rd-no { width: 28px; height: 28px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--ink); font-family: Jua, sans-serif; background: #ece2cc; } .rd-no.n1 { background: #ffd23f; } .rd-no.n2 { background: #d9dde3; } .rd-no.n3 { background: #e8b07a; }
+  .rd-msg { font-size: 13px; color: var(--sub); text-align: center; padding: 10px; }
+  .rd-set p { font-size: 14px; margin: 6px 0; } .rd-set small { color: var(--sub); }
+  .rd-nick, .rd-pick { display: flex; align-items: center; gap: 8px; margin: 6px 0; } .rd-nick b, .rd-pick > b { font-family: Jua, sans-serif; font-weight: 400; min-width: 52px; }
+  .rd-nick input { flex: 1; font: inherit; font-size: 16px; padding: 5px 9px; border: 2.5px solid var(--ink); border-radius: 10px; }
+  .rd-pick span { display: flex; flex-wrap: wrap; gap: 5px; } .rd-pick button { font-family: Jua, sans-serif; font-size: 14px; padding: 4px 12px; border: 2.5px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 2px 0 var(--ink); } .rd-pick button.on { background: var(--yellow); }
+  .rd-cls button { min-width: 52px; } .rd-ok { width: 100%; margin-top: 8px; font-size: 18px; }
+  @media (max-height: 480px) { .rd-boss { min-height: 96px; } .rd-boss b { font-size: 26px; } .rd-h { margin-top: 6px; } }
   /* ── 손맛: 날아가는 자원 · 자원 칸 통통 ── */
   .flyres { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -50%); transition: left .55s cubic-bezier(.5,0,.8,.6), top .55s cubic-bezier(.2,.6,.4,1), transform .55s; filter: drop-shadow(0 2px 0 #231c17); }
   .flyres.go { transform: translate(-50%, -50%) scale(.65); }
@@ -577,17 +599,18 @@
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">지도 © OpenStreetMap</a>
 <div class="loading" id="loading"><div class="ld-box"><b class="ld-title">양일 캠퍼스</b><small>무너진 양평을 다시 세우자!</small><div class="ld-faces" id="ld-faces"></div><div class="ld-bar"><i id="ld-bar"></i></div><p class="ld-tip" id="ld-tip">캠퍼스를 짓는 중…</p></div></div>
 
-<script src="../avatar.js?v=1797910000"></script>
-<script src="../avatar2.js?v=1797910000"></script>
-<script src="../avatar3.js?v=1797910000"></script>
-<script src="../scene.js?v=1797910000"></script>
-<script src="../fullbody.js?v=1797910000"></script>
-<script src="roster.js?v=1797910000"></script>
-<script src="yangpyeong.js?v=1797910000"></script>
-<script src="kits.js?v=1797910000"></script>
-<script src="profiles.js?v=1797910000"></script>
-<script src="ui.js?v=1797910000"></script>
-<script src="audio.js?v=1797910000"></script>
+<script src="../avatar.js?v=1797960000"></script>
+<script src="../avatar2.js?v=1797960000"></script>
+<script src="../avatar3.js?v=1797960000"></script>
+<script src="../scene.js?v=1797960000"></script>
+<script src="../fullbody.js?v=1797960000"></script>
+<script src="roster.js?v=1797960000"></script>
+<script src="yangpyeong.js?v=1797960000"></script>
+<script src="kits.js?v=1797960000"></script>
+<script src="profiles.js?v=1797960000"></script>
+<script src="ui.js?v=1797960000"></script>
+<script src="raid.js?v=1797960000"></script>
+<script src="audio.js?v=1797960000"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
 (function () {
@@ -599,7 +622,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1797910000"></script>
-<script type="module" src="notebook.js?v=1797910000"></script>
+<script type="module" src="kingdom.js?v=1797960000"></script>
+<script type="module" src="notebook.js?v=1797960000"></script>
 </body>
 </html>
