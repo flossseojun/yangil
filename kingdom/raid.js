@@ -64,12 +64,30 @@ async function raidBoard(week = raidWeek()) {
   const c = RAID.board[week]; if (c && Date.now() - c.at < 30000) return c;
   if (!(await raidInit())) return null;
   try {
-    const snap = await RAID.db.collection('raid').where('week', '==', week).get(), by = {}, me = [];
-    snap.forEach(d => { const x = d.data(); const k = x.cls; by[k] = by[k] || { cls: k, dmg: 0, n: 0, top: null }; by[k].dmg += x.dmg; by[k].n++; if (!by[k].top || x.dmg > by[k].top.dmg) by[k].top = { nick: x.nick, dmg: x.dmg }; if (x.uid === RAID.uid) me.push(x); });
+    const snap = await RAID.db.collection('raid').where('week', '==', week).get(), by = {}, me = [], players = [];
+    snap.forEach(d => { const x = d.data(); const k = x.cls; players.push({ uid: x.uid, nick: x.nick, cls: x.cls, dmg: x.dmg }); by[k] = by[k] || { cls: k, dmg: 0, n: 0, top: null }; by[k].dmg += x.dmg; by[k].n++; if (!by[k].top || x.dmg > by[k].top.dmg) by[k].top = { nick: x.nick, dmg: x.dmg }; if (x.uid === RAID.uid) me.push(x); });
     const rows = Object.values(by).sort((a, b) => b.dmg - a.dmg);
-    return (RAID.board[week] = { at: Date.now(), rows, me: me[0] || null });
+    players.sort((a, b) => b.dmg - a.dmg);
+    return (RAID.board[week] = { at: Date.now(), rows, players, me: me[0] || null });
   } catch (e) { console.warn(e); RAID.err = '순위를 불러오지 못했어요.'; return null; }
 }
 // 지난주 반 순위 보상
 const RAID_PRIZE = [{ know: 600, snack: 400, power: 300, coin: 500 }, { know: 400, snack: 260, power: 200, coin: 320 }, { know: 260, snack: 180, power: 130, coin: 220 }];
 const RAID_JOIN = { know: 120, snack: 80, power: 60, coin: 100 };
+// 개인 순위 1~3등 추가 보상 · 다음 한 주 동안 칭호
+const RAID_MVP = [{ know: 400, coin: 400, power: 200 }, { know: 260, coin: 260, power: 130 }, { know: 160, coin: 160, power: 80 }];
+const RAID_TITLE = ['레이드 왕', '레이드 2등', '레이드 3등'];
+// 반 응원: 정해진 문구와 이모지만 고른다 (한 사람이 한 주에 한 개, 30초마다 바꿀 수 있음)
+const CHEER_MSG = ['가자 우리 반!', '오늘도 3판 완료!', '1등 가즈아', '광폭화 봤다', '보스 잡으러 간다', '조금만 더!', '역전 간다', '내가 캐리함', '다들 고생했어', '내일도 달리자', 'MVP 누구냐', '우리 반 최고'];
+const CHEER_EMO = ['🔥', '💪', '👑', '⚡', '🎉', '😎', '👊', '🏆'];
+async function raidCheers(cls, week = raidWeek()) {
+  if (!(await raidInit())) return null;
+  try { const snap = await RAID.db.collection('cheer').where('week', '==', week).where('cls', '==', cls).get(), out = []; snap.forEach(d => out.push(d.data())); return out.sort((a, b) => (b.ts ? b.ts.toMillis() : 0) - (a.ts ? a.ts.toMillis() : 0)).slice(0, 20); }
+  catch (e) { console.warn(e); return null; }
+}
+async function raidCheer(msg, emo) {
+  const c = raidCls(); if (!c || !raidNick()) return '먼저 반과 닉네임을 정해 주세요';
+  if (!(await raidInit())) return RAID.err;
+  try { await RAID.db.collection('cheer').doc(raidWeek() + '_' + RAID.uid).set({ uid: RAID.uid, nick: raidNick(), week: raidWeek(), cls: c.cls, msg, emo, ts: firebase.firestore.FieldValue.serverTimestamp() }); return ''; }
+  catch (e) { console.warn(e); return '응원은 30초에 한 번 바꿀 수 있어요'; }
+}

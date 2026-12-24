@@ -64,6 +64,21 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 반 응원: 정해진 문구 번호와 이모지 번호만. 한 사람이 한 주에 하나(주_uid), 30초마다 바꿀 수 있다.
+    function cheerOk(d, id) {
+      return d.keys().hasOnly(['uid', 'nick', 'week', 'cls', 'msg', 'emo', 'ts'])
+        && d.uid == request.auth.uid && id == d.week + '_' + request.auth.uid
+        && okNick(d.nick) && d.week is string && d.week.matches('^W[0-9]{4,5}$')
+        && d.cls is string && d.cls.matches('^[1-3]-([1-9]|1[0-2])$')
+        && d.msg is int && d.msg >= 0 && d.msg < 12 && d.emo is int && d.emo >= 0 && d.emo < 8 && d.ts == request.time;
+    }
+    match /cheer/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && cheerOk(request.resource.data, id);
+      allow update: if request.auth != null && cheerOk(request.resource.data, id) && request.time > resource.data.ts + duration.value(30, 's');
+      allow delete: if false;
+    }
+
     // 플레이 통계: 날짜별 숫자만. 누구나 읽고, 로그인(익명)하면 한 번에 한 칸씩 1만 더할 수 있다. 지울 수 없다.
     function statKeys() { return ['visits', 'users', 'starts', 'r11', 'r12', 'r21', 'r22', 'r31', 'r32', 'grads']; }
     // 칸 하나가 그대로이거나 정확히 1만 늘었는지

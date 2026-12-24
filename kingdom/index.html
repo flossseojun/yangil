@@ -495,6 +495,13 @@
   .rd-board li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; } .rd-board b { font-family: Jua, sans-serif; font-weight: 400; font-size: 15px; } .rd-board b i { font-style: normal; font-size: 11px; background: var(--yellow); border: 1.5px solid var(--ink); border-radius: 5px; padding: 0 4px; } .rd-board small { font-size: 11px; color: var(--sub); }
   .rd-board u { display: block; height: 6px; margin-top: 2px; border-radius: 3px; background: linear-gradient(90deg, #ff9a3c, #e5484d); } .rd-board em { font-style: normal; font-family: Jua, sans-serif; font-size: 17px; }
   .rd-no { width: 28px; height: 28px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--ink); font-family: Jua, sans-serif; background: #ece2cc; } .rd-no.n1 { background: #ffd23f; } .rd-no.n2 { background: #d9dde3; } .rd-no.n3 { background: #e8b07a; }
+  .rd-tabs { display: flex; align-items: center; gap: 5px; margin: 10px 0 6px; } .rd-tabs button { font-family: Jua, sans-serif; font-size: 15px; padding: 4px 12px; border: 2.5px solid var(--ink); border-radius: 10px 10px 4px 4px; background: #fff; color: var(--ink); cursor: pointer; } .rd-tabs button.on { background: var(--ink); color: #ffd23f; } .rd-tabs small { margin-left: auto; font-size: 11px; color: var(--sub); }
+  .rd-board li.gap { justify-content: center; border: 0; background: none; padding: 0; } .rd-note { font-size: 11px; color: var(--sub); margin: 6px 0 0; text-align: center; }
+  .rd-ttl { font-style: normal; font-size: 11px; background: linear-gradient(90deg, #ffd23f, #ff9a3c); border: 1.5px solid var(--ink); border-radius: 6px; padding: 0 5px; }
+  .rd-cheer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rd-cpick { display: flex; flex-direction: column; gap: 6px; } .rd-cpick span { display: flex; flex-wrap: wrap; gap: 4px; }
+  .rd-cpick span button { font-family: Jua, sans-serif; font-size: 13px; padding: 3px 8px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; color: var(--ink); cursor: pointer; } .rd-cpick .emo button { font-size: 18px; padding: 1px 6px; } .rd-cpick span button.on { background: var(--yellow); box-shadow: 0 2px 0 var(--ink); }
+  .rd-clist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 210px; overflow-y: auto; } .rd-clist li { display: flex; align-items: center; gap: 6px; background: #fff; border: 2px solid var(--ink); border-radius: 12px 12px 12px 3px; padding: 3px 9px; } .rd-clist li.me { background: #fff8d8; } .rd-clist li span { font-size: 18px; } .rd-clist li b { font-family: Jua, sans-serif; font-weight: 400; font-size: 14px; } .rd-clist li small { margin-left: auto; font-size: 11px; color: var(--sub); } .rd-clist li.rd-msg { border: 0; background: none; }
+  @media (orientation: portrait) { .rd-cheer { grid-template-columns: 1fr; } }
   .rd-msg { font-size: 13px; color: var(--sub); text-align: center; padding: 10px; }
   .rd-set p { font-size: 14px; margin: 6px 0; } .rd-set small { color: var(--sub); }
   .rd-nick, .rd-pick { display: flex; align-items: center; gap: 8px; margin: 6px 0; } .rd-nick b, .rd-pick > b { font-family: Jua, sans-serif; font-weight: 400; min-width: 52px; }
@@ -563,6 +570,7 @@
   #prog .pg-r span { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font-size: 13px; margin-bottom: 3px; } #prog .pg-r span b { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #prog .pg-r small { flex: 0 0 auto; font-size: 11px; color: #2f7a4a; }
   #prog .pg-p { padding: 3px 8px; font-size: 12px; background: #e4f3dc; border-bottom: 2px dashed #e0d6c2; } #prog .pg-p b { font-weight: 400; font-size: 16px; color: #2f7a4a; }
   #prog .pg-p { display: flex; align-items: baseline; gap: 3px; } #prog .pg-p span { margin-left: auto; }
+  .unlock-bn.lm b { color: #c98a00; }
   .unlock-bn.shop { top: 9%; }
   .unlock-bn em { font-style: normal; color: #2f7a4a; font-family: Jua, sans-serif; } #prog .pg-r i { display: flex; gap: 3px; font-style: normal; }
   #prog u { flex: 1; text-align: center; text-decoration: none; font-size: 13px; line-height: 18px; border: 2px solid var(--ink); border-radius: 5px; background: #cfc6b3; color: #7a6d5c; } #prog u.on { background: var(--yellow); color: var(--ink); } #prog .full u.on { background: #6fc95a; } #prog u.nx { background: #fff; color: var(--ink); border-style: dashed; }
@@ -599,18 +607,18 @@
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">지도 © OpenStreetMap</a>
 <div class="loading" id="loading"><div class="ld-box"><b class="ld-title">양일 캠퍼스</b><small>무너진 양평을 다시 세우자!</small><div class="ld-faces" id="ld-faces"></div><div class="ld-bar"><i id="ld-bar"></i></div><p class="ld-tip" id="ld-tip">캠퍼스를 짓는 중…</p></div></div>
 
-<script src="../avatar.js?v=1797960000"></script>
-<script src="../avatar2.js?v=1797960000"></script>
-<script src="../avatar3.js?v=1797960000"></script>
-<script src="../scene.js?v=1797960000"></script>
-<script src="../fullbody.js?v=1797960000"></script>
-<script src="roster.js?v=1797960000"></script>
-<script src="yangpyeong.js?v=1797960000"></script>
-<script src="kits.js?v=1797960000"></script>
-<script src="profiles.js?v=1797960000"></script>
-<script src="ui.js?v=1797960000"></script>
-<script src="raid.js?v=1797960000"></script>
-<script src="audio.js?v=1797960000"></script>
+<script src="../avatar.js?v=1798110000"></script>
+<script src="../avatar2.js?v=1798110000"></script>
+<script src="../avatar3.js?v=1798110000"></script>
+<script src="../scene.js?v=1798110000"></script>
+<script src="../fullbody.js?v=1798110000"></script>
+<script src="roster.js?v=1798110000"></script>
+<script src="yangpyeong.js?v=1798110000"></script>
+<script src="kits.js?v=1798110000"></script>
+<script src="profiles.js?v=1798110000"></script>
+<script src="ui.js?v=1798110000"></script>
+<script src="raid.js?v=1798110000"></script>
+<script src="audio.js?v=1798110000"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
 (function () {
@@ -622,7 +630,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1797960000"></script>
-<script type="module" src="notebook.js?v=1797960000"></script>
+<script type="module" src="kingdom.js?v=1798110000"></script>
+<script type="module" src="notebook.js?v=1798110000"></script>
 </body>
 </html>
