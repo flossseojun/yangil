@@ -122,7 +122,8 @@ const CLUB_EXTRA = {
 const CLUB_NAME = { sona: '소나', medi: '메디하트', chem: '프롤로그 화학부', eng: '프롤로그 공학부', zec: 'ZEC', bcast: '방송부', seed: '시드핸즈', squid: '버터구이', sport: '운동부', choa: '초아', council: '학생회' };
 const clubsOf = id => [kitOf(id).tag].concat(CLUB_EXTRA[id] || []).filter(Boolean);
 const SYNERGIES = [
-  { id: 'invent', tags: ['chem', 'eng'], name: '발명', need: '프롤로그 화학부 + 공학부', test: tags => tags.chem >= 1 && tags.eng >= 1, desc: '스킬 피해 +15%', fx: { skill: 1.15 } },
+  { id: 'invent', tags: ['chem'], name: '폭발 실험', need: '프롤로그 화학부 2명', test: tags => tags.chem >= 2, desc: '스킬 피해 +15%', fx: { skill: 1.15 } },
+  { id: 'engine', tags: ['eng'], name: '공학 설계', need: '프롤로그 공학부 2명', test: tags => tags.eng >= 2, desc: '모두 최대 체력 +10% · 스킬 충전 +10%', fx: { hp: 1.1, charge: 1.1 } },
   { id: 'code', tags: ['sona'], name: '코딩', need: '소나 2명', test: tags => tags.sona >= 2, desc: '원거리 공격 +20%', fx: { ranged: 1.2 } },
   { id: 'city', tags: ['zec'], name: '도시 설계', need: 'ZEC 2명', test: tags => tags.zec >= 2, desc: '모두 최대 체력 +15%', fx: { hp: 1.15 } },
   { id: 'cheer', tags: ['bcast'], name: '응원 방송', need: '방송부 2명', test: tags => tags.bcast >= 2, desc: '스킬 충전 +15%', fx: { charge: 1.15 } },
