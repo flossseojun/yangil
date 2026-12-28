@@ -118,9 +118,8 @@ const CLUB_EXTRA = {
   seojun: ['squid'], hyeongseop: ['squid'], jiyong: ['eng'],
   sia: ['choa'], sion: ['choa'], jiho: ['choa'],
   yejunsim: ['council'], jejun: ['council'], minah: ['council'], minjeong: ['council'],
-  soyul: ['hoop'], yul: ['hoop'], bojun: ['bat'], intak: ['bat'],
 };
-const CLUB_NAME = { sona: '소나', medi: '메디하트', chem: '프롤로그 화학부', eng: '프롤로그 공학부', zec: 'ZEC', bcast: '방송부', seed: '시드핸즈', squid: '버터구이', sport: '운동부', choa: '초아', council: '학생회', hoop: '농구', bat: '야구' };
+const CLUB_NAME = { sona: '소나', medi: '메디하트', chem: '프롤로그 화학부', eng: '프롤로그 공학부', zec: 'ZEC', bcast: '방송부', seed: '시드핸즈', squid: '버터구이', sport: '운동부', choa: '초아', council: '학생회' };
 const clubsOf = id => [kitOf(id).tag].concat(CLUB_EXTRA[id] || []).filter(Boolean);
 const SYNERGIES = [
   { id: 'invent', tags: ['chem', 'eng'], name: '발명', need: '프롤로그 화학부 + 공학부', test: tags => tags.chem >= 1 && tags.eng >= 1, desc: '스킬 피해 +15%', fx: { skill: 1.15 } },
@@ -132,8 +131,6 @@ const SYNERGIES = [
   { id: 'sport', tags: ['sport'], name: '체육부', need: '운동부 친구 3명', test: tags => tags.sport >= 3, desc: '근접 공격 +15%', fx: { melee: 1.15 } },
   { id: 'star', tags: ['choa'], name: '별빛 관측', need: '초아(울 사이언스) 2명', test: tags => tags.choa >= 2, desc: '스킬 피해 +10% · 충전 +10%', fx: { skill: 1.1, charge: 1.1 } },
   { id: 'council', tags: ['council'], name: '학생회 결재', need: '학생회 2명', test: tags => tags.council >= 2, desc: '모두 최대 체력 +10% · 받는 피해 -5%', fx: { hp: 1.1, guard: .95 } },
-  { id: 'hoop', tags: ['hoop'], name: '골밑 콤비', need: '농구 2명', test: tags => tags.hoop >= 2, desc: '근접 공격 +12%', fx: { melee: 1.12 } },
-  { id: 'bat', tags: ['bat'], name: '배터리', need: '야구 2명', test: tags => tags.bat >= 2, desc: '원거리 공격 +12%', fx: { ranged: 1.12 } },
 ];
 function teamTags(ids) { const t = {}; ids.forEach(id => clubsOf(id).forEach(g => { t[g] = (t[g] || 0) + 1; })); return t; }
 function teamSynergy(ids) { const tags = teamTags(ids); return SYNERGIES.map(s => Object.assign({ on: s.test(tags) }, s)); }
