@@ -454,7 +454,7 @@ function syncProgress() {
     for (let st = 1; st <= 5; st++) {
       const on = st <= n, a = segAt(i, st), g = Math.PI * 2 / 5;
       flat(new THREE.RingGeometry(d.r * .9, d.r, 16, 1, -a - g / 2 + .05, g - .1), on ? (full ? '#4fb83c' : '#ffc400') : '#6d675c', on ? .95 : .5, x, -.2, z);
-      if (on) { const sp = new THREE.Sprite(flagMat(st, full)); sp.center.set(.17, 0); sp.renderOrder = 13; sp.position.set(x + Math.cos(a) * d.r * .95, 0, z + Math.sin(a) * d.r * .95); progG.add(sp); flagSps.push(sp); }
+      if (false) { const sp = new THREE.Sprite(flagMat(st, full)); sp.center.set(.17, 0); sp.renderOrder = 13; sp.position.set(x + Math.cos(a) * d.r * .95, 0, z + Math.sin(a) * d.r * .95); progG.add(sp); flagSps.push(sp); }
     }
   });
 }

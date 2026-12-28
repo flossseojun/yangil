@@ -724,6 +724,7 @@ function finish(win) {
       const t0 = performance.now(), nums = [...document.querySelectorAll('#r-rw [data-n]')], rb = document.querySelector('.raid-res [data-n]');
       if (rb) { const t1 = performance.now(), go = () => { const k = Math.min(1, (performance.now() - t1) / 1400); rb.textContent = fmt(+rb.dataset.n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(go); }; go(); }
       if (RAID_ON && !raidMsg.left) { $('r-retry').hidden = true; }
+      const nx = win && nextStageOf(); if (nx) { $('r-next').hidden = false; $('r-next').textContent = `다음 ${stageName(nx[0], nx[1])} ▶`; $('r-camp').className = 'btn sub'; }
       const tick = () => { const k = Math.min(1, (performance.now() - t0) / 900); nums.forEach(el => { el.textContent = '+' + Math.round(+el.dataset.n * (1 - Math.pow(1 - k, 3))); }); if (k < 1) requestAnimationFrame(tick); };
       tick();
       document.querySelectorAll('.rt-xp u').forEach(u => { if (u.dataset.up === '1') { u.style.width = '100%'; setTimeout(() => { u.style.transition = 'none'; u.style.width = '0%'; void u.offsetWidth; u.style.transition = ''; u.style.width = u.dataset.to + '%'; const f = u.closest('.rt-f'); f.classList.add('pop'); const l = f.querySelector('[data-lv]'); l.textContent = l.dataset.lv; KS.fx('levelup'); }, 700); } else u.style.width = u.dataset.to + '%'; });
@@ -743,6 +744,13 @@ $('go-boss').onclick = () => { skipWaves(); $('go').click(); };
 if (RAID_ON) { document.getElementById('st-title').textContent = `반 대항 레이드 · ${clsName(raidCls().cls)}`; document.getElementById('st-desc').innerHTML = `이번 주 보스 · ${CHD.boss} · 60초 동안 준 피해가 우리 반 점수가 돼요<br><b class="sq-list">${SQUADS.length > 1 ? `친구 ${RAID_ALL.length}명 · ${SQUADS.length}조가 ${Math.round(squadLen())}초씩 교대 출격` : '한 조로 출격'}</b><small>쓰러뜨려도 광폭화해서 계속돼요 · 오늘 남은 도전 ${raidLeftTries(CAMP)}번</small>`; $('go-boss').hidden = true; document.body.insertAdjacentHTML('beforeend', `<div id="raid-dmg"><small>${clsName(raidCls().cls)} · 준 피해 · <em id="raid-sq">1 / ${SQUADS.length}조</em></small><b>0</b></div>`); }
 $('go').onclick = () => { if (RAID_ON) skipWaves(); KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon', 'ginkgo', 'neon', 'storm', 'ghost'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
 $('r-retry').onclick = () => location.reload();
+// 이기면 바로 다음 스테이지로 (동네 마지막이면 새로 열린 동네 1스테이지)
+function nextStageOf() {
+  if (TRAIN || RAID_ON) return null; const g = loadCampus(); if (!g) return null;
+  if (STAGE < maxStageOf(CH0)) return progOf(g, CH0) > STAGE ? [CH0, STAGE + 1] : null;
+  const n = CHAPTERS.find(c => c.n !== CH0 && prevOf(c.n) === CH0 && progOf(g, c.n) > 0 && !starsOf(g, c.n, MAX_STAGE)); return n ? [n.n, Math.max(1, Math.min(MAX_STAGE, progOf(g, n.n)))] : null;
+}
+$('r-next').onclick = () => { const n = nextStageOf(); if (!n) return; KS.fx('click'); saveSel(n[0], n[1]); location.reload(); };
 $('r-camp').onclick = () => { location.href = './'; };
 $('b-auto').onclick = () => { auto = !auto; $('b-auto').classList.toggle('on', auto); };
 // 속도: 보통은 ×1 · ×2, 레이드에서만 ×4까지 (게임 시계도 같이 빨라져서 60초 안에 주는 피해는 그대로)

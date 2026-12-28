@@ -1,7 +1,7 @@
 // 양일 캠퍼스: 출연 친구 목록 (학생증 카드와 같은 소개)
 const ROSTER = [
   { id: "ryun", name: "신륜", role: "걸어다니는 지도 · 이중약속 전문가", title: "양평 길잡이" },
-  { id: "seojun", name: "염서준", role: "소나 부장 · 포켓몬 마스터", title: "포켓몬 트레이너" },
+  { id: "seojun", name: "염서준", role: "소나 부장 · 포켓몬 마스터", title: "버터구이" },
   { id: "yejun", name: "김예준", role: "메디하트 · 그늘 명당 전문가", title: "양산 동지" },
   { id: "mingyeol", name: "김민결", role: "개그 마스터", title: "개그 콤비" },
   { id: "jaewon", name: "이재원", role: "비둘기만 보면 얼어붙는 친구", title: "비둘기 경호원" },
@@ -20,7 +20,7 @@ const ROSTER = [
   { id: "yejunsim", name: "심예준", role: "전교회장 · ZEC · 멋짐 담당", title: "회장의 오른팔" },
   { id: "jejun", name: "박제준", role: "전교부회장 · 착함 담당", title: "착한 부회장의 친구" },
   { id: "sihun", name: "이시훈", role: "시드핸즈 부장", title: "씨앗 동지" },
-  { id: "hyeongseop", name: "심형섭", role: "프롤로그 공학부 · 차가운 전략가", title: "전략적 동맹" },
+  { id: "hyeongseop", name: "심형섭", role: "프롤로그 공학부 · 차가운 전략가", title: "버터구이" },
   { id: "sion", name: "이시온", role: "로보틱스 부장 · 댄스 머신", title: "로봇 댄스 파트너" },
   { id: "seongjun", name: "방성준", role: "통 큰 명예의 사나이", title: "명예의 동반자" },
   { id: "yuchan", name: "김유찬", role: "금발 태닝 · 반전 의리남", title: "반전 의리 동맹" },
