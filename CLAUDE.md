@@ -44,3 +44,4 @@
 - 작업 폴더 /home/user/yangil 에서 고치고, 배포할 때 /home/user/yangil-repo(이 저장소)로 복사해 커밋 · push한다. (새 세션에서는 저장소에서 바로 작업해도 된다.)
 - 테스트: Playwright, `page.route('http://yangil.local/**')`로 로컬 파일을 내려 준다(로컬 서버는 안 됨). 전투는 `window.__battle`, 캠퍼스는 `window.__kingdom`으로 조작한다.
 - **토큰 아끼기:** 스크린샷은 꼭 필요할 때 1장만. 파일은 필요한 줄만 grep/sed로 본다(kingdom.js · battle.js가 크다). 테스트는 바뀐 부분만 돌린다. 답은 짧게.
+- 스테이지 순위(레이드 창 「스테이지 순위」 탭): raid.js campStats/campSend/campBoard. Firestore `camp/{uid}`에 깬 스테이지·별·탑 층·전력을 올림(캠퍼스 들어오고 6초 뒤, 값이 바뀌었을 때만, 레이드 닉네임·반을 정한 사람만). 규칙은 30초 간격, 값 감소 금지.

@@ -79,6 +79,23 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 양일 캠퍼스 스테이지 순위: 한 사람당 문서 하나(uid). 본인만 쓰고 30초에 한 번, 깬 스테이지 · 별 · 탑 층은 줄어들 수 없다.
+    match /camp/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'cls', 'stages', 'stars', 'tower', 'power', 'ts'])
+        && request.resource.data.uid == uid && okNick(request.resource.data.nick)
+        && request.resource.data.cls is string && (request.resource.data.cls == '' || request.resource.data.cls.matches('^[1-3]-([1-9]|1[0-2])$'))
+        && request.resource.data.stages is int && request.resource.data.stages >= 0 && request.resource.data.stages <= 60
+        && request.resource.data.stars is int && request.resource.data.stars >= 0 && request.resource.data.stars <= 180
+        && request.resource.data.tower is int && request.resource.data.tower >= 0 && request.resource.data.tower <= 9999
+        && request.resource.data.power is int && request.resource.data.power >= 0 && request.resource.data.power <= 9999999
+        && request.resource.data.ts == request.time
+        && (resource == null || (request.time > resource.data.ts + duration.value(30, 's')
+          && request.resource.data.stages >= resource.data.stages && request.resource.data.stars >= resource.data.stars && request.resource.data.tower >= resource.data.tower));
+      allow delete: if false;
+    }
+
     // 플레이 통계: 날짜별 숫자만. 누구나 읽고, 로그인(익명)하면 한 번에 한 칸씩 1만 더할 수 있다. 지울 수 없다.
     function statKeys() { return ['visits', 'users', 'starts', 'r11', 'r12', 'r21', 'r22', 'r31', 'r32', 'grads']; }
     // 칸 하나가 그대로이거나 정확히 1만 늘었는지

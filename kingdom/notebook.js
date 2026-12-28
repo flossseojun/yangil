@@ -885,6 +885,15 @@ function rdPlayersHtml(B) {
   const row = (x, i) => `<li class="${x.uid === RAID.uid ? 'me' : ''}"><span class="rd-no n${i + 1}">${i + 1}</span><div><b>${x.nick}${x.uid === RAID.uid ? ' <i>나</i>' : ''}</b><small>${clsName(x.cls)}</small></div><em>${rdFmt(x.dmg)}</em></li>`;
   return `<ol class="rd-board">${top.map(row).join('')}${mine.length ? '<li class="gap">⋯</li>' + row(mine[0], myI) : ''}</ol><p class="rd-note">이번 주 개인 1~3등은 다음 주 월요일에 추가 보상과 한 주짜리 칭호를 받아요.</p>`;
 }
+let rdStageMine = false;
+function rdStageHtml(mine) {
+  const B = RAID.board.camp;
+  if (!B) return `<p class="rd-msg">${RAID.err || '스테이지 순위를 불러오는 중…'}</p>`;
+  const L = rdStageMine ? B.rows.filter(x => x.cls === mine) : B.rows; if (!L.length) return '<p class="rd-msg">아직 기록이 없어요.</p>';
+  const myI = L.findIndex(x => x.uid === RAID.uid), top = L.slice(0, 15), me = myI >= 15 ? [L[myI]] : [];
+  const row = (x, i) => `<li class="${x.uid === RAID.uid ? 'me' : ''}"><span class="rd-no n${i + 1}">${i + 1}</span><div><b>${x.nick}${x.uid === RAID.uid ? ' <i>나</i>' : ''}</b><small>${x.cls ? clsName(x.cls) + ' · ' : ''}별 ${x.stars}개${x.tower ? ` · 탑 ${x.tower}층` : ''}</small></div><em>${x.stages}<small>/${STAGE_CHS().length * MAX_STAGE}</small></em></li>`;
+  return `<div class="rd-sub">${[[false, '전체'], [true, '우리 반']].map(([k, n]) => `<button class="${rdStageMine === k ? 'on' : ''}" data-stmine="${k ? 1 : 0}">${n}</button>`).join('')}<small>깬 스테이지 수 → 별 → 탑 층 순서</small></div><ol class="rd-board">${top.map(row).join('')}${me.length ? '<li class="gap">⋯</li>' + row(me[0], myI) : ''}</ol>`;
+}
 function rdCheerHtml(mine) {
   const L = rdCheers, emo = CHEER_EMO.map((e, i) => `<button class="${rdPickEmo === i ? 'on' : ''}" data-cemo="${i}">${e}</button>`).join(''), msg = CHEER_MSG.map((m, i) => `<button class="${rdPickMsg === i ? 'on' : ''}" data-cmsg="${i}">${m}</button>`).join('');
   return `<div class="rd-cheer"><div class="rd-cpick"><span class="emo">${emo}</span><span class="msg">${msg}</span><button class="claim" data-csend ${rdPickMsg < 0 ? 'disabled' : ''}>${clsName(mine)}에 응원 남기기</button></div>
@@ -914,11 +923,12 @@ async function openRD() {
         ${r.pend ? `<small class="rd-pend">${rdFmt(r.pend)} 올리는 중… (인터넷이 되면 자동으로 올라가요)</small>` : ''}
         <button class="claim rd-go${left ? '' : ' lack'}" data-rdgo ${left ? '' : 'disabled'}>${left ? `도전하기 <small>오늘 ${left}/${RAID_TRY}번 남음 · 지금 팀으로</small>` : '오늘 도전 끝 <small>내일 다시 3번!</small>'}</button></div>
     </div>${last}
-    <div class="rd-tabs">${[['cls', '반 순위'], ['me', '개인 순위'], ['cheer', '우리 반 응원']].map(([k, n]) => `<button class="${rdTab === k ? 'on' : ''}" data-rdtab="${k}">${n}</button>`).join('')}<small>매주 월요일 0시에 새 보스 · 1~3위 반은 큰 보상</small></div>
-    ${rdTab === 'cls' ? rdBoardHtml(B, c.cls) : rdTab === 'me' ? rdPlayersHtml(B) : rdCheerHtml(c.cls)}`}</div>`;
+    <div class="rd-tabs">${[['cls', '반 순위'], ['me', '개인 순위'], ['stage', '스테이지 순위'], ['cheer', '우리 반 응원']].map(([k, n]) => `<button class="${rdTab === k ? 'on' : ''}" data-rdtab="${k}">${n}</button>`).join('')}<small>매주 월요일 0시에 새 보스 · 1~3위 반은 큰 보상</small></div>
+    ${rdTab === 'cls' ? rdBoardHtml(B, c.cls) : rdTab === 'me' ? rdPlayersHtml(B) : rdTab === 'stage' ? rdStageHtml(c.cls) : rdCheerHtml(c.cls)}`}</div>`;
   rd.hidden = false;
   if (need) { const i = rd.querySelector('#rd-nick'); if (i && !i.value) i.focus(); return; }
   if (!B) { const b = await raidBoard(); if (b && !rd.hidden && !rdEdit) openRD(); else if (!b && !rd.hidden) { const m = rd.querySelector('.rd-msg'); if (m) m.textContent = RAID.err || '순위를 불러오지 못했어요.'; } }
+  if (rdTab === 'stage' && !RAID.board.camp) { await campSend(G); const b = await campBoard(); if (b && !rd.hidden && rdTab === 'stage') openRD(); else if (!b && !rd.hidden) { const m = rd.querySelector('.rd-msg'); if (m) m.textContent = RAID.err || '순위를 불러오지 못했어요.'; } }
   if (rdTab === 'cheer' && rdCheers == null) { rdCheers = (await raidCheers(c.cls)) || false; if (!rd.hidden && rdTab === 'cheer') openRD(); }
   if (G.raidLast && !G.raidLast.claimed && rdLastRank == null) { const b = await raidBoard(G.raidLast.week); if (b) { const i = b.rows.findIndex(x => x.cls === G.raidLast.cls), m = (b.players || []).findIndex(x => x.uid === RAID.uid); rdLastRank = i < 0 ? 99 : i; rdLastMe = m < 0 ? null : m; if (!rd.hidden) openRD(); } }
 }
@@ -934,6 +944,7 @@ rd.addEventListener('click', e => {
   }
   if (b.dataset.rdedit != null) { KS.fx('click'); rdEdit = true; openRD(); return; }
   if (b.dataset.rdtab) { KS.fx('click'); rdTab = b.dataset.rdtab; if (rdTab === 'cheer') rdCheers = null; openRD(); return; }
+  if (b.dataset.stmine) { KS.fx('click'); rdStageMine = b.dataset.stmine === '1'; openRD(); return; }
   if (b.dataset.cemo) { KS.fx('pop'); rdPickEmo = +b.dataset.cemo; openRD(); return; }
   if (b.dataset.cmsg) { KS.fx('pop'); rdPickMsg = +b.dataset.cmsg; openRD(); return; }
   if (b.dataset.csend != null) { b.disabled = true; raidCheer(rdPickMsg, rdPickEmo).then(err => { if (err) { K.toast(err); b.disabled = false; return; } KS.fx('fanfare'); K.toast('응원을 남겼어요!'); rdPickMsg = -1; rdCheers = null; openRD(); }); return; }
@@ -946,6 +957,8 @@ rdBtn.onclick = () => { KS.fx('click'); openRD(); };
 let rdT = 0; K.HOOK.tick.push(dt => { if ((rdT += dt) < 2) return; rdT = 0; const n = raidLeftTries(G), el = $('rd-n'); if (el) { el.textContent = n; el.hidden = !n || !raidCls(); } });
 // 못 올린 피해가 있으면 들어올 때 올린다
 if (G.raid && G.raid.pend > 0) setTimeout(() => raidSend(G, () => K.save()), 3000);
+// 캠퍼스에 들어올 때마다 내 스테이지 진행을 올린다 (바뀐 게 있을 때만)
+setTimeout(() => campSend(G), 6000);
 
 /* ───────── 8⅓. 설정: 그래픽 · 소리 크기 · 진동 ───────── */
 const setEl = document.createElement('div'); setEl.className = 'modal'; setEl.id = 'set'; setEl.hidden = true; document.body.appendChild(setEl);

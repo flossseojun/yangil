@@ -91,3 +91,33 @@ async function raidCheer(msg, emo) {
   try { await RAID.db.collection('cheer').doc(raidWeek() + '_' + RAID.uid).set({ uid: RAID.uid, nick: raidNick(), week: raidWeek(), cls: c.cls, msg, emo, ts: firebase.firestore.FieldValue.serverTimestamp() }); return ''; }
   catch (e) { console.warn(e); return '응원은 30초에 한 번 바꿀 수 있어요'; }
 }
+
+// ── 스테이지 순위: 내 캠퍼스 진행(깬 스테이지 · 별 · 탑 층)을 올리고 모두의 순위를 본다 ──
+const STAGE_CHS = () => CHAPTERS.filter(c => !c.tower).map(c => c.n);
+function campStats(g) {
+  let stages = 0, stars = 0; STAGE_CHS().forEach(ch => { stages += clearedOf(g, ch); for (let st = 1; st <= MAX_STAGE; st++) stars += starsOf(g, ch, st); });
+  const tower = Math.max(0, progOf(g, TOWER) - 1), pw = (g.friends || []).map(id => powerOf(g, id)).sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0);
+  return { stages, stars, tower: Math.min(9999, tower), power: Math.min(9999999, Math.round(pw)) };
+}
+async function campSend(g) {
+  if (!raidNick()) return false; const st = campStats(g), c = raidCls(), cls = c ? c.cls : '', sig = JSON.stringify([st, raidNick(), cls]);
+  try { if (localStorage.getItem('yangil.kingdom.campsent') === sig) return true; } catch (e) {}
+  if (!(await raidInit())) return false;
+  try {
+    const ref = RAID.db.collection('camp').doc(RAID.uid), s = await ref.get(), d = s.exists ? s.data() : null;
+    if (d && d.ts && Date.now() - d.ts.toMillis() < 31000) { setTimeout(() => campSend(g), 32000); return false; }
+    await ref.set({ uid: RAID.uid, nick: raidNick(), cls, stages: Math.max(st.stages, d ? d.stages : 0), stars: Math.max(st.stars, d ? d.stars : 0), tower: Math.max(st.tower, d ? d.tower : 0), power: st.power, ts: firebase.firestore.FieldValue.serverTimestamp() });
+    try { localStorage.setItem('yangil.kingdom.campsent', sig); } catch (e) {}
+    delete RAID.board.camp; return true;
+  } catch (e) { console.warn(e); return false; }
+}
+async function campBoard() {
+  const c = RAID.board.camp; if (c && Date.now() - c.at < 30000) return c;
+  if (!(await raidInit())) return null;
+  try {
+    const snap = await RAID.db.collection('camp').orderBy('stages', 'desc').limit(300).get(), rows = [];
+    snap.forEach(d => rows.push(d.data()));
+    rows.sort((a, b) => b.stages - a.stages || b.stars - a.stars || b.tower - a.tower || b.power - a.power);
+    return (RAID.board.camp = { at: Date.now(), rows });
+  } catch (e) { console.warn(e); RAID.err = '스테이지 순위를 불러오지 못했어요.'; return null; }
+}
