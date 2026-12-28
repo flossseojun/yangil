@@ -113,16 +113,29 @@ const GEAR = {
 };
 
 /* ───────── 동아리 시너지 ───────── */
+// 한 친구가 여러 동아리에 들어 있을 수 있다 (2026 동아리 개설 계획서 · 친구 프로필 기준)
+const CLUB_EXTRA = {
+  seojun: ['squid'], hyeongseop: ['squid'], jiyong: ['eng'],
+  sia: ['choa'], sion: ['choa'], jiho: ['choa'],
+  yejunsim: ['council'], jejun: ['council'], minah: ['council'], minjeong: ['council'],
+  soyul: ['hoop'], yul: ['hoop'], bojun: ['bat'], intak: ['bat'],
+};
+const CLUB_NAME = { sona: '소나', medi: '메디하트', chem: '프롤로그 화학부', eng: '프롤로그 공학부', zec: 'ZEC', bcast: '방송부', seed: '시드핸즈', squid: '버터구이', sport: '운동부', choa: '초아', council: '학생회', hoop: '농구', bat: '야구' };
+const clubsOf = id => [kitOf(id).tag].concat(CLUB_EXTRA[id] || []).filter(Boolean);
 const SYNERGIES = [
-  { id: 'invent', name: '발명', need: '프롤로그 화학부 + 공학부', test: tags => tags.chem >= 1 && tags.eng >= 1, desc: '스킬 피해 +15%', fx: { skill: 1.15 } },
-  { id: 'code', name: '코딩', need: '소나 2명', test: tags => tags.sona >= 2, desc: '원거리 공격 +20%', fx: { ranged: 1.2 } },
-  { id: 'city', name: '도시 설계', need: 'ZEC 2명', test: tags => tags.zec >= 2, desc: '모두 최대 체력 +15%', fx: { hp: 1.15 } },
-  { id: 'cheer', name: '응원 방송', need: '방송부 2명', test: tags => tags.bcast >= 2, desc: '스킬 충전 +15%', fx: { charge: 1.15 } },
-  { id: 'sprout', name: '새싹', need: '시드핸즈 2명', test: tags => tags.seed >= 2, desc: '회복량 +25%', fx: { heal: 1.25 } },
-  { id: 'squid', name: '갑오징어 먹물', need: '버터구이 2명', test: tags => tags.squid >= 2, desc: '받는 피해 -10%', fx: { guard: .9 } },
-  { id: 'sport', name: '체육부', need: '운동부 친구 3명', test: tags => tags.sport >= 3, desc: '근접 공격 +15%', fx: { melee: 1.15 } },
+  { id: 'invent', tags: ['chem', 'eng'], name: '발명', need: '프롤로그 화학부 + 공학부', test: tags => tags.chem >= 1 && tags.eng >= 1, desc: '스킬 피해 +15%', fx: { skill: 1.15 } },
+  { id: 'code', tags: ['sona'], name: '코딩', need: '소나 2명', test: tags => tags.sona >= 2, desc: '원거리 공격 +20%', fx: { ranged: 1.2 } },
+  { id: 'city', tags: ['zec'], name: '도시 설계', need: 'ZEC 2명', test: tags => tags.zec >= 2, desc: '모두 최대 체력 +15%', fx: { hp: 1.15 } },
+  { id: 'cheer', tags: ['bcast'], name: '응원 방송', need: '방송부 2명', test: tags => tags.bcast >= 2, desc: '스킬 충전 +15%', fx: { charge: 1.15 } },
+  { id: 'sprout', tags: ['seed'], name: '새싹', need: '시드핸즈 2명', test: tags => tags.seed >= 2, desc: '회복량 +25%', fx: { heal: 1.25 } },
+  { id: 'squid', tags: ['squid'], name: '갑오징어 먹물', need: '버터구이 2명', test: tags => tags.squid >= 2, desc: '받는 피해 -10%', fx: { guard: .9 } },
+  { id: 'sport', tags: ['sport'], name: '체육부', need: '운동부 친구 3명', test: tags => tags.sport >= 3, desc: '근접 공격 +15%', fx: { melee: 1.15 } },
+  { id: 'star', tags: ['choa'], name: '별빛 관측', need: '초아(울 사이언스) 2명', test: tags => tags.choa >= 2, desc: '스킬 피해 +10% · 충전 +10%', fx: { skill: 1.1, charge: 1.1 } },
+  { id: 'council', tags: ['council'], name: '학생회 결재', need: '학생회 2명', test: tags => tags.council >= 2, desc: '모두 최대 체력 +10% · 받는 피해 -5%', fx: { hp: 1.1, guard: .95 } },
+  { id: 'hoop', tags: ['hoop'], name: '골밑 콤비', need: '농구 2명', test: tags => tags.hoop >= 2, desc: '근접 공격 +12%', fx: { melee: 1.12 } },
+  { id: 'bat', tags: ['bat'], name: '배터리', need: '야구 2명', test: tags => tags.bat >= 2, desc: '원거리 공격 +12%', fx: { ranged: 1.12 } },
 ];
-function teamTags(ids) { const t = {}; ids.forEach(id => { const g = kitOf(id).tag; if (g) t[g] = (t[g] || 0) + 1; }); return t; }
+function teamTags(ids) { const t = {}; ids.forEach(id => clubsOf(id).forEach(g => { t[g] = (t[g] || 0) + 1; })); return t; }
 function teamSynergy(ids) { const tags = teamTags(ids); return SYNERGIES.map(s => Object.assign({ on: s.test(tags) }, s)); }
 function teamFx(ids) { const fx = { skill: 1, ranged: 1, hp: 1, charge: 1, heal: 1, guard: 1, melee: 1 }; teamSynergy(ids).filter(s => s.on).forEach(s => Object.entries(s.fx).forEach(([k, v]) => { fx[k] *= v; })); return fx; }
 function power(id) { const r = ROLES[kitOf(id).role]; return Math.round(r.hp / 4 + r.atk * 4); }

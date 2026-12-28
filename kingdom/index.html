@@ -452,6 +452,7 @@
   .fx-st { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 6px; font-family: Jua, sans-serif; font-size: 12px; } .fx-st b { font-weight: 400; }
   .fx-st i { position: relative; height: 9px; border-radius: 5px; background: #ece2cc; border: 1.5px solid var(--ink); overflow: hidden; } .fx-st i u, .fx-st i s { position: absolute; left: 0; top: 0; bottom: 0; background: #ff6b6b; } .fx-st i s { background: rgba(255,107,107,.35); z-index: -0; } .fx-st i u { z-index: 1; } .fx-st.atk i u { background: #ff9a3c; } .fx-st.atk i s { background: rgba(255,154,60,.35); }
   .fx-st span { min-width: 74px; text-align: right; } .fx-st em { font-style: normal; color: #2f8f4e; margin-left: 3px; font-size: 11px; }
+  .fx-club { display: flex; flex-wrap: wrap; gap: 3px; } .fx-club span { font-family: Jua, sans-serif; font-size: 11px; background: #e4f3dc; border: 1.5px solid var(--ink); border-radius: 6px; padding: 0 6px; }
   .fx-sk { background: color-mix(in srgb, var(--rc) 22%, #fff); border: 2px solid var(--ink); border-radius: 10px; padding: 3px 8px; display: flex; flex-direction: column; } .fx-sk b { font-family: Jua, sans-serif; font-weight: 400; font-size: 14px; } .fx-sk small { font-size: 11px; color: var(--sub); }
   .fx-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .fx-bond { display: flex; } .fx-gear { display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; } .fx-gear .mini { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; padding: 1px 5px; } .fx-gear .mini.on { background: var(--yellow); } .fx-gear small { font-size: 11px; color: var(--sub); }
   .fx-q { margin: 0; font-size: 11px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -607,18 +608,18 @@
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">지도 © OpenStreetMap</a>
 <div class="loading" id="loading"><div class="ld-box"><b class="ld-title">양일 캠퍼스</b><small>무너진 양평을 다시 세우자!</small><div class="ld-faces" id="ld-faces"></div><div class="ld-bar"><i id="ld-bar"></i></div><p class="ld-tip" id="ld-tip">캠퍼스를 짓는 중…</p></div></div>
 
-<script src="../avatar.js?v=1798450000"></script>
-<script src="../avatar2.js?v=1798450000"></script>
-<script src="../avatar3.js?v=1798450000"></script>
-<script src="../scene.js?v=1798450000"></script>
-<script src="../fullbody.js?v=1798450000"></script>
-<script src="roster.js?v=1798450000"></script>
-<script src="yangpyeong.js?v=1798450000"></script>
-<script src="kits.js?v=1798450000"></script>
-<script src="profiles.js?v=1798450000"></script>
-<script src="ui.js?v=1798450000"></script>
-<script src="raid.js?v=1798450000"></script>
-<script src="audio.js?v=1798450000"></script>
+<script src="../avatar.js?v=1798460000"></script>
+<script src="../avatar2.js?v=1798460000"></script>
+<script src="../avatar3.js?v=1798460000"></script>
+<script src="../scene.js?v=1798460000"></script>
+<script src="../fullbody.js?v=1798460000"></script>
+<script src="roster.js?v=1798460000"></script>
+<script src="yangpyeong.js?v=1798460000"></script>
+<script src="kits.js?v=1798460000"></script>
+<script src="profiles.js?v=1798460000"></script>
+<script src="ui.js?v=1798460000"></script>
+<script src="raid.js?v=1798460000"></script>
+<script src="audio.js?v=1798460000"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
 (function () {
@@ -630,7 +631,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1798450000"></script>
-<script type="module" src="notebook.js?v=1798450000"></script>
+<script type="module" src="kingdom.js?v=1798460000"></script>
+<script type="module" src="notebook.js?v=1798460000"></script>
 </body>
 </html>

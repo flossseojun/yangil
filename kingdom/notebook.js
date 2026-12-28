@@ -486,6 +486,7 @@ function frStage(id) {
       <div class="fx-xp"><u style="width:${max ? 100 : xpOf(G, id) / xpNeed(lv) * 100}%"></u><em>${max ? 'MAX' : `경험치 ${xpOf(G, id)}/${xpNeed(lv)}`}</em></div>
       <div class="fx-st"><b>체력</b>${bar(now.hp, topHp, nx.hp)}<span>${fmt(now.hp)}${max ? '' : `<em>+${fmt(nx.hp - now.hp)}</em>`}</span></div>
       <div class="fx-st atk"><b>공격</b>${bar(now.atk, topAtk, nx.atk)}<span>${fmt(now.atk)}${max ? '' : `<em>+${fmt(nx.atk - now.atk)}</em>`}</span></div>
+      ${clubsOf(id).length ? `<div class="fx-club">${clubsOf(id).map(t => `<span>${CLUB_NAME[t] || t}</span>`).join('')}</div>` : ''}
       <div class="fx-sk"><b>${k.skill}</b><small>${r.desc}${aw ? ' · 각성 +30%' : ''}</small></div>
       <div class="fx-row"><span class="fx-bond">${hearts(Math.min(5, (G.bond || {})[id] || 0))}</span>
         <span class="fx-gear">${gq ? `<button class="mini on" data-unequip="${id}" title="빼기">${gearIcon(gq, 18)} ${STATIONERY[gq].name} ✕</button>` : owned.length ? owned.slice(0, 3).map(t => `<button class="mini" data-equip="${id}" data-t="${t}">${gearIcon(t, 16)}×${G.items[t]}</button>`).join('') : '<small>장비 없음</small>'}</span></div>
