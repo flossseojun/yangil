@@ -59,3 +59,4 @@
 - 글 줄이기: 전투 시작·스테이지 고르기는 진형 그림 + .st-meta(.cnd 짧은 별 조건 condShort + 추천 전투력)만, 조심 문장(planTips)은 화면에서 뺌(패배 팁은 유지). 팀 짜기는 칩 3개(특기·콤보·시너지, 누르면 flash로 자세히, INFO). 전투 중 목표·결과 별 조건도 짧은 이름(STAR_COND.short).
 - 양평 명물: kits.js MEIMUL(동네 11곳 × 4, [이름, 자원, 한 줄]) · MEI_RATE. notebook.js meiOpen(d)=그 챕터 깬 스테이지-1(최대 4) → 1스테이지는 원래 동네 생산, 2~5스테이지마다 명물 하나. distGoods(d)로 원래 생산+명물을 한 번에 받기(G.distAt 공유), 동네 창에 .mei 목록, 새로 연 명물은 G.meiSeen으로 토스트.
 - 캠퍼스 스테이지 순위: #prog 패널 아래 .pg-rk 버튼(MutationObserver로 다시 붙임), drawRank()가 campBoard로 내 순위·1위 표시, 누르면 레이드 창 스테이지 순위 탭.
+- 수첩 그림: 오늘 탭 .nb-head 달력 한 장(.cal), 출석 카드 선물 상자(.att-ic는 div — 작은 화면 CSS가 .att span을 숨김) + 받은 날 빨간 「출석」 도장(.stamp), 미션 카드 왼쪽에 부탁하는 친구 3D 얼굴(msFriend, bustOf) + 미션 그림(MS_ICON), 업적은 종류별 메달 그림(achIcon). 새 아이콘 gift·talk·hammer·lvup·bubble.

@@ -593,6 +593,15 @@
   .pg-rk { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 4px; padding: 4px 8px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font: 13px Maple, sans-serif; color: var(--ink); cursor: pointer; } .pg-rk em { font-style: normal; margin-left: auto; color: #7b7266; font-size: 12px; } .pg-rk .ico { display: inline-block; }
   .sh-top .stars { display: inline-flex; gap: 2px; } .sh-top .stars .ico { display: inline-block; }
   .pg-rk { font-size: 13px !important; } .pg-rk b { font-weight: normal; color: #c98a00; }
+  /* 수첩 그림: 달력 한 장 · 출석 도장 · 미션 친구 · 업적 메달 */
+  .nb-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; } .nb-head h3 { margin: 0; }
+  .cal { position: relative; flex: 0 0 auto; width: 56px; padding: 12px 0 4px; text-align: center; background: #fff; border: 2.5px solid var(--ink); border-radius: 8px; box-shadow: 0 3px 0 var(--ink); transform: rotate(-4deg); }
+  .cal i { position: absolute; left: -2.5px; right: -2.5px; top: -2.5px; height: 12px; background: #e5484d; border: 2.5px solid var(--ink); border-radius: 8px 8px 0 0; } .cal b { display: block; font: 11px Maple, sans-serif; color: #e5484d; } .cal em { display: block; font: 24px/1 Maple, sans-serif; font-style: normal; } .cal small { font-size: 10px; color: #7b7266; }
+  .att { position: relative; } .att-ic { display: grid; place-items: center; height: 36px; } .att-ic .ico { display: block; } .att.got .att-ic { opacity: .35; } .att.now .att-ic { animation: attB .9s ease-in-out infinite alternate; } @keyframes attB { to { transform: translateY(-3px) rotate(-6deg); } }
+  .att .stamp { position: absolute; left: 50%; top: 56%; width: 40px; height: 40px; margin: -20px 0 0 -20px; display: grid; place-items: center; border: 3px solid #e5484d; border-radius: 50%; color: #e5484d; font: 12px Maple, sans-serif; font-style: normal; transform: rotate(-14deg); background: rgba(255,255,255,.5); }
+  .req.ms { align-items: center; gap: 10px; } .ms-who { position: relative; flex: 0 0 auto; width: 52px; height: 52px; border: 2.5px solid var(--ink); border-radius: 12px; background: #cfe3ff; overflow: visible; display: grid; place-items: center; } .ms-who img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; } .ms-who i { position: absolute; right: -8px; bottom: -8px; width: 28px; height: 28px; display: grid; place-items: center; background: #fffaf0; border: 2px solid var(--ink); border-radius: 50%; } .ms-who i .ico { display: block; } .ms-who.all { background: #ffe58a; }
+  .req.ms.got { opacity: .6; }
+  .req.ach .medal { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 2.5px solid var(--ink); background: #efe9df; } .req.ach .medal .ico { display: block; } .req.ach.done .medal { background: #fff3c4; } .req.ach .medal.gold { background: #ffd23f; box-shadow: inset 0 -3px 0 #c98a00; }
 </style>
 </head>
 <body>
@@ -623,19 +632,19 @@
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">지도 © OpenStreetMap</a>
 <div class="loading" id="loading"><div class="ld-box"><b class="ld-title">양일 캠퍼스</b><small>무너진 양평을 다시 세우자!</small><div class="ld-faces" id="ld-faces"></div><div class="ld-bar"><i id="ld-bar"></i></div><p class="ld-tip" id="ld-tip">캠퍼스를 짓는 중…</p></div></div>
 
-<script src="../avatar.js?v=1798580000"></script>
-<script src="../avatar2.js?v=1798580000"></script>
-<script src="../avatar3.js?v=1798580000"></script>
-<script src="../scene.js?v=1798580000"></script>
-<script src="../fullbody.js?v=1798580000"></script>
-<script src="roster.js?v=1798580000"></script>
-<script src="yangpyeong.js?v=1798580000"></script>
-<script src="kits.js?v=1798580000"></script>
-<script src="profiles.js?v=1798580000"></script>
-<script src="ui.js?v=1798580000"></script>
-<script src="raid.js?v=1798580000"></script>
-<script src="cloud.js?v=1798580000"></script>
-<script src="audio.js?v=1798580000"></script>
+<script src="../avatar.js?v=1798600000"></script>
+<script src="../avatar2.js?v=1798600000"></script>
+<script src="../avatar3.js?v=1798600000"></script>
+<script src="../scene.js?v=1798600000"></script>
+<script src="../fullbody.js?v=1798600000"></script>
+<script src="roster.js?v=1798600000"></script>
+<script src="yangpyeong.js?v=1798600000"></script>
+<script src="kits.js?v=1798600000"></script>
+<script src="profiles.js?v=1798600000"></script>
+<script src="ui.js?v=1798600000"></script>
+<script src="raid.js?v=1798600000"></script>
+<script src="cloud.js?v=1798600000"></script>
+<script src="audio.js?v=1798600000"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
 (function () {
@@ -647,7 +656,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1798580000"></script>
-<script type="module" src="notebook.js?v=1798580000"></script>
+<script type="module" src="kingdom.js?v=1798600000"></script>
+<script type="module" src="notebook.js?v=1798600000"></script>
 </body>
 </html>

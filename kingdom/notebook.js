@@ -79,6 +79,9 @@ $('b-req').addEventListener('click', () => { flags.req = true; });
 document.addEventListener('click', e => { if (e.target.closest('#b-fight') && G.tut === TUT.length - 1) { G.tut = 99; K.save(); } }, true);
 
 /* ───────── 3. 출석 · 오늘의 미션 ───────── */
+const MS_ICON = { col: 'bubble', talk: 'talk', gift: 'gift', up: 'hammer', reqs: 'clipboard', win: 'fight', lvup: 'lvup' };
+// 미션마다 부탁하는 친구 (날짜와 미션으로 정해진다)
+const msFriend = (m, i) => { const L = G.friends.length ? G.friends : ['seojun']; let h = (G.daily ? G.daily.day : 0) * 31 + i * 7; for (const c of m.k) h = (h * 33 + c.charCodeAt(0)) % 9973; return L[h % L.length]; };
 const MISSIONS = {
   col:   { n: 8, text: n => `자원 말풍선 ${n}번 모으기`, cur: () => G.stat.col || 0 },
   talk:  { n: 5, text: n => `친구와 ${n}번 이야기하기`, cur: () => G.stat.talk || 0 },
@@ -141,6 +144,7 @@ const ACH = [
   ['att7', '개근상', '7일 연속 출석', () => (G.daily && G.daily.best) || 0, 7, { know: 150, snack: 100, power: 50 }],
 ];
 G.ach = G.ach || {};
+const achIcon = id => /^main|first/.test(id) ? 'school' : /^r\d/.test(id) || /^dist/.test(id) ? 'compass' : id === 'zones' ? 'flower' : /^f\d|fall/.test(id) ? 'friends' : /^req/.test(id) ? 'clipboard' : /^gift/.test(id) ? 'gift' : /^win|^ch/.test(id) ? 'fight' : /^tower/.test(id) ? 'tower' : /^star/.test(id) ? 'star' : /^pull/.test(id) ? 'capsule' : /^gear/.test(id) ? 'pencil' : /^awake/.test(id) ? 'sparkle' : /^ev/.test(id) ? 'banner' : /^att/.test(id) ? 'medal' : 'trophy';
 const achReady = a => !G.ach[a[0]] && a[3]() >= a[4];
 
 /* ───────── 수첩 창 ───────── */
@@ -152,14 +156,15 @@ const hearts = n => Array.from({ length: 5 }, (_, i) => drawIcon(i < n ? 'heart'
 function bar(p, n) { return `<div class="rbar"><i style="width:${Math.min(100, p / n * 100)}%"></i><span>${Math.min(p, n)} / ${n}</span></div>`; }
 function tabToday() {
   const D = daily(), d = D.att ? (D.streak - 1) % 7 + 1 : (D.last === D.day - 1 ? D.streak : 0) % 7 + 1;
-  const days = Array.from({ length: 7 }, (_, i) => { const n = i + 1, got = D.att ? n <= d : n < d, now = !D.att && n === d; return `<div class="att${got ? ' got' : ''}${now ? ' now' : ''}${n === 7 ? ' big' : ''}"><small>${n}일</small>${drawIcon(got ? 'star' : 'starOff', n === 7 ? 26 : 20)}<span>${resText(attReward(n), 10)}</span></div>`; }).join('');
+  const days = Array.from({ length: 7 }, (_, i) => { const n = i + 1, got = D.att ? n <= d : n < d, now = !D.att && n === d; return `<div class="att${got ? ' got' : ''}${now ? ' now' : ''}${n === 7 ? ' big' : ''}" title="${n}일차 선물"><small>${n}일</small><div class="att-ic">${drawIcon('gift', n === 7 ? 34 : 26)}</div>${got ? '<i class="stamp">출석</i>' : ''}</div>`; }).join('');
   const done = D.ms.every(m => m.got);
-  return `<h3>출석 <small>${D.streak ? `연속 ${D.att ? D.streak : D.last === D.day - 1 ? D.streak : 0}일` : '매일 들어오면 선물이 커져요'}</small></h3>
+  const now = new Date(), wd = '일월화수목금토'[now.getDay()], st = D.att ? D.streak : D.last === D.day - 1 ? D.streak : 0;
+  return `<div class="nb-head"><div class="cal"><i></i><b>${now.getMonth() + 1}월</b><em>${now.getDate()}</em><small>${wd}요일</small></div><div><h3>출석 <small>${st ? `연속 ${st}일` : '7일째 큰 선물'}</small></h3></div></div>
     <div class="atts">${days}</div>
     <button class="claim wide" data-att ${D.att ? 'disabled' : ''}>${D.att ? '오늘 출석 완료 · 내일 또 와요' : '출석 도장 찍기 · 뽑기권 1장'}</button>
     <h3>오늘의 미션 <small>밤 12시에 바뀌어요</small></h3>
-    <div class="pg" data-pg="ms">${D.ms.map((m, i) => { const p = msProg(m), ok = p >= m.n; return `<div class="req${ok && !m.got ? ' done' : ''}"><div class="rq"><b>${MISSIONS[m.k].text(m.n)}</b>${bar(p, m.n)}<div class="rw">${resText(msReward(), 13)}</div></div><button class="claim" data-ms="${i}" ${ok && !m.got ? '' : 'disabled'}>${m.got ? '받음' : '받기'}</button></div>`; }).join('')}
-    <div class="req${done && !D.all ? ' done' : ''}"><div class="rq"><b>미션 3개 모두 하기</b><div class="rw">${resText(allReward(), 13)}<span class="rs">${drawIcon('star', 13)}뽑기권 1</span></div></div><button class="claim" data-all ${done && !D.all ? '' : 'disabled'}>${D.all ? '받음' : '받기'}</button></div></div>`;
+    <div class="pg" data-pg="ms">${D.ms.map((m, i) => { const p = msProg(m), ok = p >= m.n, fr = msFriend(m, i); return `<div class="req ms${ok && !m.got ? ' done' : ''}${m.got ? ' got' : ''}"><span class="ms-who"><img src="${(queueBust(fr), bustOf(fr))}" alt="${K.rosterOf(fr).name}"><i>${drawIcon(MS_ICON[m.k] || 'star', 18)}</i></span><div class="rq"><b>${MISSIONS[m.k].text(m.n)}</b>${bar(p, m.n)}<div class="rw">${resText(msReward(), 13)}</div></div><button class="claim" data-ms="${i}" ${ok && !m.got ? '' : 'disabled'}>${m.got ? '받음' : '받기'}</button></div>`; }).join('')}
+    <div class="req ms${done && !D.all ? ' done' : ''}"><span class="ms-who all">${drawIcon('trophy', 30)}</span><div class="rq"><b>미션 3개 모두 하기</b><div class="rw">${resText(allReward(), 13)}<span class="rs">${drawIcon('star', 13)}뽑기권 1</span></div></div><button class="claim" data-all ${done && !D.all ? '' : 'disabled'}>${D.all ? '받음' : '받기'}</button></div></div>`;
 }
 function tabDex() {
   const own = new Set(G.friends);
@@ -174,7 +179,7 @@ function tabDex() {
 function tabAch() {
   const n = ACH.filter(a => G.ach[a[0]]).length;
   return `<h3>업적 <small>${n} / ${ACH.length}개 달성</small></h3><div class="pg" data-pg="ach">` + ACH.map(a => { const [id, name, desc, cur, goal, rw] = a, got = !!G.ach[id], c = cur(), ok = c >= goal;
-    return `<div class="req ach${got ? ' got' : ok ? ' done' : ''}"><span class="medal">${drawIcon(got || ok ? 'star' : 'starOff', 28)}</span><div class="rq"><b>${name}</b><p>${desc}</p>${got ? '' : bar(c, goal)}<div class="rw">${resText(rw, 13)}</div></div><button class="claim" data-ach="${id}" ${ok && !got ? '' : 'disabled'}>${got ? '달성' : '받기'}</button></div>`; }).join('') + '</div>';
+    return `<div class="req ach${got ? ' got' : ok ? ' done' : ''}"><span class="medal${got ? ' gold' : ''}">${drawIcon(achIcon(id), 28)}</span><div class="rq"><b>${name}</b><p>${desc}</p>${got ? '' : bar(c, goal)}<div class="rw">${resText(rw, 13)}</div></div><button class="claim" data-ach="${id}" ${ok && !got ? '' : 'disabled'}>${got ? '달성' : '받기'}</button></div>`; }).join('') + '</div>';
 }
 function cloudHtml() {
   const c = cloudState();

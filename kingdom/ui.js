@@ -2,6 +2,11 @@
 const INK = '#231c17';
 const ICON_PATHS = {
   // 적 역할 · 별 조건 · 안내 (전략 전투)
+  gift: '<rect x="3.5" y="10" width="17" height="11" rx="1.5" fill="#ff7a7a"/><rect x="2.5" y="7" width="19" height="4" rx="1" fill="#ffb0b0"/><path d="M12 7v14" stroke-width="2.4"/><path d="M12 7c-2-4-6-4-6-1.5S9 7 12 7zM12 7c2-4 6-4 6-1.5S15 7 12 7z" fill="#ffd23f"/>',
+  talk: '<path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17h-9l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5z" fill="#fffaf0"/><path d="M7.5 11h.1M12 11h.1M16.5 11h.1" stroke-width="2.6"/>',
+  hammer: '<path d="M13 9.5l-9 9 2.5 2.5 9-9" fill="#c98a5a"/><path d="M10.5 4.5l5-2 6 6-2 5-3-3-3 1-3-3 1-3z" fill="#9aa4b2"/>',
+  lvup: '<circle cx="12" cy="12" r="9" fill="#8fd06a"/><path d="M12 17V7.5M7.5 11.5L12 7l4.5 4.5" stroke-width="2.4"/>',
+  bubble: '<circle cx="12" cy="11" r="8" fill="#e6f0ff"/><path d="M8 19.5l-1.5 2.5 3.5-1.5" fill="#e6f0ff"/><path d="M12 7v8M8 11h8" stroke="#5b8def" stroke-width="2.4"/>',
   f_rush: '<path d="M6 13.5V9a2 2 0 0 1 4 0v-1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v5.5a6 6 0 0 1-6 6h-.5A5.5 5.5 0 0 1 6 15z" fill="#ff7a5c"/><path d="M10 8v4M14 8v4"/><path d="M3 5l2 1.5M5 2.5l1 2.2" stroke-width="1.8"/>',
   f_shield: '<path d="M12 2.8l7.5 2.7v6c0 4.8-3.2 8.2-7.5 9.8C7.7 19.7 4.5 16.3 4.5 11.5v-6z" fill="#7fa8f0"/><path d="M12 6.5v11M7.5 10.5h9" stroke="#fffaf0" stroke-width="2.2"/>',
   f_heal: '<rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="#fffaf0"/><path d="M12 7.5v9M7.5 12h9" stroke="#3fae62" stroke-width="3"/>',
