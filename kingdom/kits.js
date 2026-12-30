@@ -383,17 +383,7 @@ function trainActive(g) { try { const t = JSON.parse(localStorage.getItem('yangi
 const MAX_STAGE = 5;
 const stageMul = st => ({ hp: 1 + (st - 1) * .4, dmg: 1 + (st - 1) * .18, reward: 1 + (st - 1) * .35, rec: Math.round((4200 + (st - 1) * 900) / 10) * 10 });
 // 문구 장비 (친구마다 1칸) · 각성 (Lv.10에서 한 번)
-const STATIONERY = {
-  pencil:   { name: '연필',      atk: .06, cost: { coin: 30 }, desc: '공격 +6%', rank: 1 },
-  pcase:    { name: '필통',      hp: .08, cost: { coin: 30 }, desc: '체력 +8%', rank: 1 },
-  marker:   { name: '형광펜',    atk: .12, cost: { coin: 70 }, desc: '공격 +12%', rank: 2 },
-  gymsuit:  { name: '체육복',    hp: .15, cost: { coin: 70 }, desc: '체력 +15%', rank: 2 },
-  earphone: { name: '이어폰',    charge: .12, cost: { coin: 70 }, desc: '스킬 충전 +12%', rank: 2 },
-  goldpen:  { name: '금색 볼펜', hp: .1, atk: .1, cost: { coin: 160 }, desc: '체력 · 공격 +10%', rank: 3 },
-};
-const GEAR_ORDER = ['pencil', 'pcase', 'marker', 'gymsuit', 'earphone', 'goldpen'];
-// 장비 뽑기: lv(0~)가 높을수록 좋은 장비가 잘 나온다
-function rollGear(lv = 0) { const w = { pencil: 30, pcase: 30, marker: 12 + lv, gymsuit: 12 + lv, earphone: 10 + lv, goldpen: Math.min(14, lv * .8) }; let r = Math.random() * Object.values(w).reduce((a, b) => a + b, 0); for (const k of GEAR_ORDER) { r -= w[k]; if (r <= 0) return k; } return 'pencil'; }
+// 장비는 옷 4칸(wear.js). 옛 문구 장비(STATIONERY)는 wear.js가 처음 불러올 때 옷으로 바꾼다.
 const AWAKE_COST = { power: 400 };
 const awakeOf = (g, id) => !!((g && g.awake) || {})[id];
 function boostOf(g, id) { const a = awakeOf(g, id) ? 1.1 : 1, q = (typeof WEAR !== 'undefined' && g) ? WEAR.sumOf(g, id) : {}; return { hp: a * (1 + (q.hp || 0)), atk: a * (1 + (q.atk || 0)), skill: awakeOf(g, id) ? 1.3 : 1, charge: 1 + (q.charge || 0) }; }

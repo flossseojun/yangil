@@ -35,7 +35,7 @@
 - **가로 전용:** 캠퍼스 · 팀 편성 · 전투는 가로 화면 기준. 세로로 들면 ui.js가 "가로로 돌려 주세요"를 띄우고, manifest는 landscape. 가로 배치 CSS는 `@media (orientation: landscape) and (max-height: 560px)`.
 - **스크롤 없음:** 화면과 창은 한 화면에 맞추고, 긴 목록은 `.pg` 칸 + `paginate`(ui.js, ◀ 1/3 ▶, 옆으로 밀기)로 넘긴다. 팀 편성은 ① 스테이지 고르기 / ② 팀 짜기 탭 + 아래 고정 전투 버튼. 친구들 창은 한 화면에 카드 여러 장(누르면 바로 레벨업, i는 자세히 한 장).
 - **문법 확인:** 모듈 파일은 `node --input-type=module --check < 파일`로 (그냥 `node --check`는 못 잡는 오류가 있음).
-- **장비 `STATIONERY`(kits.js):** 얻는 곳 = 전투 승리 · 친구 선물 · 물맑은시장 문구 좌판 · 문구점. kits.js의 `GEAR`는 옷 그림용이라 이름이 겹치면 안 된다.
+- **옷 장비(wear.js, 전역 `WEAR`):** 친구마다 모자(충전) · 상의(체력) · 바지(공격) · 신발(체력 · 공격 반반) 4칸, 등급 평범 4% · 쓸 만함 7% · 레어 11% · 전설 16%. 이름은 친구 이름 + 웃긴 사연 + 옷(씨앗 k로 정해짐). 저장 `G.bag`(옷 목록, 최대 200) · `G.wear`(친구 → 칸 → 옷 id). 얻는 곳 = 전투 승리 · 원정 · 소탕 · 친구 선물 · 시장 옷 좌판 · 옷 가게 · 아레나 옷 상자. 옛 문구 장비는 `WEAR.migrate`가 한 번 옷으로 바꿈(`G.wearV`). 시험 `node --test tests/wear/*.test.mjs`.
 - **저장(localStorage):** `yangil.kingdom.v1`(캠퍼스 G: res, fac, zones, b, friends, lv, bond, stage, chs, wins, story, req) · `.team` · `.chap` · `.stage` · `.voice` · `.sound` · `.deco`.
 - **UI 스타일:** 카툰 + 학교 문구. 잉크 외곽선(#231c17), 종이(#fffaf0), 노랑(#ffd23f), 칠판 초록(#2b4a3c). 이모지 대신 `drawIcon`. 가로 화면은 `@media (max-height: 480px)`.
 - **아레나(비동기 PvP, 설계 docs/superpowers/specs/2026-12-31-arena-design.md):** arena.html+arena.js(홈: 대결 · 방어 기록 · 순위 · 메달 상점 · 보상) · arenafight.html+arenabattle.js(전투 그림만) · arenasim.js(Three.js 없는 대칭 시뮬레이터, ★ 58개 `ARENA_UQ`는 편 기준) · arenarules.js(전역 `AR`: 티어 · 트로피 · 입장권 · 시즌 · 보상 · 상점 · 상대 고르기, 순수 함수) · arenanet.js(Firestore `arena`/`arenaLog`, ==조건만) · fxlib.js(`makeFx`/`makeIconTex`: SIG · FIN · 아이콘을 battle.js와 같이 씀). 저장은 `G.arena`, 편성은 `team.html?arena=att|def`. 열림: 친구 8명 또는 3장 클리어(캠퍼스 독 '아레나').

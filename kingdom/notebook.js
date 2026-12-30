@@ -41,7 +41,7 @@ const TUT = [
   { text: '위의 <b>양평 재건</b>을 누르면 양평 동네 지도가 나와요. 학교 앞 골목부터 다시 세워 보자!', el: 'lv', done: () => flags.town },
   { text: '친구들 부탁을 들어주면 보상을 받아요.<br><b>의뢰</b> 버튼을 눌러 보자!', el: 'b-req', done: () => flags.req },
   { text: '<b>수첩</b>에는 출석 · 오늘의 미션 · 친구 도감 · 업적이 있어요.', el: 'b-note', done: () => flags.note },
-  { text: '<b>친구들</b>에서 친구를 강화하고 문구 장비를 끼워요.', el: 'b-friends', done: () => flags.fr },
+  { text: '<b>친구들</b>에서 친구를 강화하고 옷을 입혀요.', el: 'b-friends', done: () => flags.fr },
   { text: '준비 끝! <b>전투</b>로 양평을 차지한 녀석들을 몰아내자.', el: 'b-fight', done: () => flags.fight },
 ];
 const tutEl = document.createElement('div'); tutEl.className = 'tut'; tutEl.hidden = true;
@@ -135,7 +135,7 @@ const ACH = [
   ['tower10', '탑 10층', '도전의 탑 10층 깨기', () => G.towerBest || 0, 10, { know: 300, snack: 150, power: 100 }],
   ['star30', '별 모으기', '전투 별 30개 모으기', () => typeof totalStars === 'function' ? totalStars(G) : 0, 30, { know: 120, snack: 60, power: 40 }],
   ['pull10', '뽑기 마니아', '친구 뽑기 10번 하기', () => G.stat.pulls || 0, 10, { know: 80, snack: 60 }],
-  ['gear5', '문구 부자', '친구 5명에게 장비 끼우기', () => Object.keys(G.gear || {}).length, 5, { know: 100, snack: 60, power: 30 }],
+  ['gear5', '옷 부자', '친구 5명에게 옷 입히기', () => Object.keys(G.wear || {}).filter(id => Object.keys(G.wear[id] || {}).length).length, 5, { know: 100, snack: 60, power: 30 }],
   ['awake1', '첫 각성', '친구 한 명 각성시키기', () => G.stat.awake || 0, 1, { know: 200, snack: 120, power: 60 }],
   ['evdeco', '행사 개근', '학교 행사 100점 모으기', () => G.evDone || 0, 1, { know: 120, snack: 80 }],
   ['ch7', '시장까지 탐험', '물맑은시장 탐험 열기', () => typeof progOf === 'function' && progOf(G, 4) > 0 ? 1 : 0, 1, { know: 150, snack: 100, power: 50 }],
@@ -490,24 +490,23 @@ tip.addEventListener('click', e => {
 });
 document.addEventListener('pointerdown', e => { if (!tip.hidden && !tip.contains(e.target) && !e.target.closest('.hud .res')) tip.hidden = true; });
 document.querySelectorAll('.hud .res').forEach(el => { const k = (el.querySelector('[id^="r-"]') || {}).id; if (!k) return; el.style.cursor = 'pointer'; el.addEventListener('click', () => { KS.fx('click'); tip.classList.remove('center'); showTip(resTipHTML(k.slice(2)), el); }); });
-// 알아서 끼우기: 좋은 장비부터, 팀 친구 → 레벨 높은 친구 순으로 빈 칸에
+// 알아서 끼우기: 팀 친구 → 레벨 높은 친구 순으로, 칸마다 더 센 옷으로
 function autoGear() {
-  const bag = GEAR_ORDER.flatMap(t => Array(G.items[t] || 0).fill(t)).sort((a, b) => STATIONERY[b].rank - STATIONERY[a].rank);
   const order = G.friends.slice().sort((a, b) => (teamIds().includes(b) - teamIds().includes(a)) || lvOf(G, b) - lvOf(G, a));
-  let n = 0;
-  order.forEach(id => { if (!bag.length) return; const cur = G.gear[id]; if (cur && STATIONERY[cur].rank >= STATIONERY[bag[0]].rank) return; const t = bag.shift(); G.items[t]--; if (cur) { G.items[cur] = (G.items[cur] || 0) + 1; bag.push(cur); bag.sort((a, b) => STATIONERY[b].rank - STATIONERY[a].rank); } G.gear[id] = t; n++; });
-  K.save(); return n;
+  const n = WEAR.auto(G, order); K.save(); return n;
 }
 
-/* ───────── 7. 친구들: 캠퍼스 친구를 눌러 강화 · 장비 · 각성 ───────── */
-G.lv = G.lv || {}; G.items = G.items || {}; G.gear = G.gear || {}; G.awake = G.awake || {};
+/* ───────── 7. 친구들: 캠퍼스 친구를 눌러 강화 · 옷 · 각성 ───────── */
+G.lv = G.lv || {}; G.bag = G.bag || []; G.wear = G.wear || {}; G.awake = G.awake || {};
 const fr = document.createElement('div'); fr.className = 'modal'; fr.id = 'fr'; fr.hidden = true; document.body.appendChild(fr);
 let frRole = 'all', frOpen = null, frTab = 'list';
 const fmt = n => n.toLocaleString('ko-KR');
 const statOf = (id, lv) => { const r = ROLES[kitOf(id).role], m = lvMult(lv), b = boostOf(G, id); return { hp: Math.round(r.hp * m * b.hp), atk: Math.round(r.atk * m * b.atk) }; };
 function frBlock(id) { const lv = lvOf(G, id); if (lv >= MAX_LV) return '최고 레벨'; return canPay(upCost(lv)) ? '' : '자원 부족'; }
 const teamIds = () => { try { return JSON.parse(localStorage.getItem(TEAM_KEY)) || []; } catch (e) { return []; } };
-const gearIcon = (t, n = 16) => drawIcon(t, n);
+// 옷 4칸 줄 (펼친 친구 카드)
+const wearRow = id => `<div class="fx-wear">${WEAR.SLOTS.map(s => { const wid = ((G.wear || {})[id] || {})[s], it = wid && WEAR.itemOf(G, wid);
+  return `<button class="wslot${it ? ' on' : ''}" data-wslot="${s}" data-fid="${id}" style="--tc:${it ? WEAR.TIERS[it.t].color : '#fff'}" title="${it ? WEAR.nameOf(it) : WEAR.SLOT_NAME[s]}">${drawIcon(WEAR.SLOT_ICON[s], 16)}<span>${it ? WEAR.TIERS[it.t].name : WEAR.SLOT_NAME[s]}</span></button>`; }).join('')}</div>`;
 // ── 친구 도감: 왼쪽 큰 무대(고른 친구) + 오른쪽 카드 모음 ──
 const bustCache = {}, bustJobs = [];
 const bustOf = id => bustCache[id] || faceSVG(id);
@@ -522,9 +521,9 @@ function frSorted() {
   return L.sort(by[frSort]);
 }
 function frStage(id) {
-  const f = K.rosterOf(id), k = kitOf(id), r = ROLES[k.role], lv = lvOf(G, id), max = lv >= MAX_LV, aw = awakeOf(G, id), gq = G.gear[id], now = statOf(id, lv), nx = statOf(id, Math.min(MAX_LV, lv + 1));
+  const f = K.rosterOf(id), k = kitOf(id), r = ROLES[k.role], lv = lvOf(G, id), max = lv >= MAX_LV, aw = awakeOf(G, id), now = statOf(id, lv), nx = statOf(id, Math.min(MAX_LV, lv + 1));
   const topHp = ROLES.tank.hp * lvMult(MAX_LV) * 1.3, topAtk = ROLES.striker.atk * lvMult(MAX_LV) * 1.3, bar = (v, t, n) => `<i><u style="width:${Math.min(100, v / t * 100)}%"></u>${n != null && !max ? `<s style="width:${Math.min(100, n / t * 100)}%"></s>` : ''}</i>`;
-  const owned = GEAR_ORDER.filter(t => (G.items[t] || 0) > 0), quote = ((typeof PROFILES !== 'undefined' && PROFILES[id] && PROFILES[id].lines) || [])[0] || '';
+  const quote = ((typeof PROFILES !== 'undefined' && PROFILES[id] && PROFILES[id].lines) || [])[0] || '';
   const btn = max ? (aw ? `<button class="claim big" disabled>각성 완료</button>` : `<button class="claim big aw${canPay(AWAKE_COST) ? '' : ' lack'}" data-awake="${id}">각성하기<small>${resText(AWAKE_COST, 11)}</small></button>`)
     : `<button class="claim big${canPay(upCost(lv)) ? '' : ' lack'}" data-frup="${id}">레벨업<small>${resText(upCost(lv), 11)}</small></button>`;
   return `<section class="fx-stage${aw ? ' awake' : ''}" style="--rc:${r.color}">
@@ -538,16 +537,16 @@ function frStage(id) {
       ${clubsOf(id).length ? `<div class="fx-club">${clubsOf(id).map(t => `<span>${CLUB_NAME[t] || t}</span>`).join('')}</div>` : ''}
       <div class="fx-sk"><b>${k.skill}</b><small>${r.desc}${aw ? ' · 각성 +30%' : ''}</small></div>
       <div class="fx-row"><span class="fx-bond">${hearts(Math.min(5, (G.bond || {})[id] || 0))}</span>
-        <span class="fx-gear">${gq ? `<button class="mini on" data-unequip="${id}" title="빼기">${gearIcon(gq, 18)} ${STATIONERY[gq].name} ✕</button>` : owned.length ? owned.slice(0, 3).map(t => `<button class="mini" data-equip="${id}" data-t="${t}">${gearIcon(t, 16)}×${G.items[t]}</button>`).join('') : '<small>장비 없음</small>'}</span></div>
+      </div>${wearRow(id)}
       ${quote ? `<p class="fx-q">“${quote}”</p>` : ''}
       ${btn}
     </div></section>`;
 }
 function frCards(list) {
   return list.map(id => {
-    const f = K.rosterOf(id), k = kitOf(id), r = ROLES[k.role], lv = lvOf(G, id), aw = awakeOf(G, id), gq = G.gear[id], max = lv >= MAX_LV, can = max ? !aw && canPay(AWAKE_COST) : canPay(upCost(lv)); queueBust(id);
+    const f = K.rosterOf(id), k = kitOf(id), r = ROLES[k.role], lv = lvOf(G, id), aw = awakeOf(G, id), wn = Object.keys((G.wear || {})[id] || {}).length, max = lv >= MAX_LV, can = max ? !aw && canPay(AWAKE_COST) : canPay(upCost(lv)); queueBust(id);
     return `<button class="fk${frOpen === id ? ' on' : ''}${aw ? ' awake' : ''}${can ? ' can' : ''}" data-pick="${id}" style="--rc:${r.color}">
-      <span class="fk-bg"></span><img data-b="${id}" src="${bustOf(id)}" alt=""><span class="fk-lv">${max ? '최고' : 'Lv.' + lv}</span><span class="fk-r">${roleIcon(k.role, 12)}</span>${gq ? `<span class="fk-g">${gearIcon(gq, 13)}</span>` : ''}${teamIds().includes(id) ? '<span class="fk-t">팀</span>' : ''}
+      <span class="fk-bg"></span><img data-b="${id}" src="${bustOf(id)}" alt=""><span class="fk-lv">${max ? '최고' : 'Lv.' + lv}</span><span class="fk-r">${roleIcon(k.role, 12)}</span>${wn ? `<span class="fk-g">${drawIcon('w_top', 13)}${wn}</span>` : ''}${teamIds().includes(id) ? '<span class="fk-t">팀</span>' : ''}
       <b>${f.name}</b><span class="fk-xp"><u style="width:${max ? 100 : xpOf(G, id) / xpNeed(lv) * 100}%"></u></span></button>`;
   }).join('');
 }
@@ -556,19 +555,21 @@ function frList() {
   const roles = [['all', `전체 ${G.friends.length}`]].concat(ROLE_ORDER.filter(r => G.friends.some(id => kitOf(id).role === r)).map(r => [r, ROLES[r].name]));
   return `<div class="fx">${frOpen ? frStage(frOpen) : ''}<section class="fx-side">
     <div class="fx-tools"><div class="fx-roles">${roles.map(([k, n]) => `<button class="${frRole === k ? 'on' : ''}" data-role="${k}" style="${k === 'all' ? '' : `--rc:${ROLES[k].color}`}">${k === 'all' ? '' : roleIcon(k, 12)}${n}</button>`).join('')}</div>
-      <div class="fx-sort">${SORTS.map(([k, n]) => `<button class="${frSort === k ? 'on' : ''}" data-sort="${k}">${n}</button>`).join('')}<button class="fx-auto" data-autogear>장비 알아서</button></div></div>
+      <div class="fx-sort">${SORTS.map(([k, n]) => `<button class="${frSort === k ? 'on' : ''}" data-sort="${k}">${n}</button>`).join('')}<button class="fx-auto" data-autogear>옷 알아서</button></div></div>
     <div class="fx-grid">${frCards(list)}</div></section></div>`;
 }
+// 옷 가게: 무작위 옷 상자 3종 (등급 바닥만 다름)
+const WBOX = [{ id: 0, name: '평범 상자', min: 0, cost: { coin: 40 } }, { id: 1, name: '쓸 만함 상자', min: 1, cost: { coin: 120 } }, { id: 2, name: '레어 상자', min: 2, cost: { coin: 300 } }];
 function frShop() {
-  const worn = t => Object.values(G.gear).filter(x => x === t).length;
-  return `<p class="fr-sum"><small>장비는 친구마다 하나씩 낄 수 있어요. 친구를 눌러 펼친 뒤 끼우세요. 빼면 다시 가방으로 돌아와요.<br><b>얻는 곳</b> · 전투 승리(처음 깬 스테이지는 꼭!) · 친구 선물(!) · 물맑은시장 문구 좌판(하루 1개) · 여기 문구점</small></p><div class="fr-list pg" data-pg="shop">${GEAR_ORDER.map(t => { const g = STATIONERY[t];
-    return `<div class="fr-c shop"><span class="gi-big">${gearIcon(t, 36)}</span><div class="fr-m"><b>${g.name}</b><small>${g.desc} · 가방 ${G.items[t] || 0}개 · 끼운 친구 ${worn(t)}명</small></div><button class="claim${canPay(g.cost) ? '' : ' lack'}" data-buy="${t}">사기<small>${resText(g.cost, 11)}</small></button></div>`; }).join('')}</div>`;
+  const worn = new Set(); Object.values(G.wear || {}).forEach(w => Object.values(w).forEach(x => worn.add(x)));
+  return `<p class="fr-sum"><small>옷은 친구마다 모자 · 상의 · 바지 · 신발 4칸. 친구를 펼쳐 칸을 누르면 입혀요. 남는 옷은 분해해서 용돈으로.<br><b>얻는 곳</b> · 전투 승리(보스 · 처음 깬 스테이지는 꼭!) · 원정 · 소탕 · 친구 선물 · 물맑은시장 옷 좌판 · 여기 옷 가게 · 가방 ${G.bag.length}/${WEAR.BAG_MAX}벌 (입은 옷 ${worn.size}벌)</small></p>
+  <div class="pg fr-shop">${WBOX.map(b => `<div class="fr-c shop"><span class="gi-big">${drawIcon('w_top', 36)}</span><div class="fr-m"><b>${b.name}</b><small>${WEAR.TIERS[b.min].name} 이상 옷 한 벌 · 칸은 무작위</small></div><button class="claim${canPay(b.cost) ? '' : ' lack'}" data-wbox="${b.id}">사기<small>${resText(b.cost, 11)}</small></button></div>`).join('')}</div>`;
 }
 function openFR() {
   flags.fr = true;
   const total = G.friends.reduce((a, id) => a + powerOf(G, id), 0);
   fr.innerHTML = `<div class="sheet nbs${frTab === 'list' ? ' fx-sheet' : ''}" role="dialog" aria-label="친구들"><div class="sh-top"><b>친구들</b>${frTab === 'list' ? `<span class="fx-sum">${G.friends.length}명 · 모두의 전투력 <b>${fmt(total)}</b></span>` : ''}<span class="nbres">${resText(G.res, 14)}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
-    <div class="nbtabs"><button class="${frTab === 'list' ? 'on' : ''}" data-frtab="list">친구 강화</button><button class="${frTab === 'shop' ? 'on' : ''}" data-frtab="shop">문구점</button></div>
+    <div class="nbtabs"><button class="${frTab === 'list' ? 'on' : ''}" data-frtab="list">친구 강화</button><button class="${frTab === 'shop' ? 'on' : ''}" data-frtab="shop">옷 가게</button></div>
     ${frTab === 'list' ? '' : `<p class="fr-sum">캠퍼스 친구 ${G.friends.length}명 · 모두의 전투력 <b>${fmt(total)}</b></p>`}
     ${frTab === 'list' ? frList() : frShop()}</div>`;
   fr.hidden = false; paginateIn(fr, 'fr-');
@@ -582,10 +583,9 @@ fr.addEventListener('click', e => {
   const pk = e.target.closest('[data-pick]'); if (pk) { const gs = fr.querySelector('.fx-grid'), top = gs ? gs.scrollTop : 0; KS.fx('pop'); frOpen = pk.dataset.pick; openFR(); const g2 = fr.querySelector('.fx-grid'); if (g2) g2.scrollTop = top; const st = fr.querySelector('.fx-art img'); if (st) st.animate([{ transform: 'translateY(14px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.5,.5,1)' }); return; }
   if (e.target.closest('[data-frback]')) { KS.fx('click'); frOpen = null; openFR(); return; }
   const sl = e.target.closest('[data-slot]'); if (sl) { KS.fx('pop'); frOpen = sl.dataset.slot; redraw(); return; }
-  if (e.target.closest('[data-autogear]')) { const n = autoGear(); KS.fx(n ? 'build' : 'click'); K.toast(n ? `장비 ${n}개를 알아서 끼웠어요` : '끼울 장비가 없어요. 문구점이나 전투에서 얻어요'); redraw(); return; }
-  const buy = e.target.closest('[data-buy]'); if (buy) { if (buy.disabled) return; const g = STATIONERY[buy.dataset.buy]; if (!canPay(g.cost)) { lackHint(g.cost); return; } Object.entries(g.cost).forEach(([k, n]) => { G.res[k] -= n; }); G.items[buy.dataset.buy] = (G.items[buy.dataset.buy] || 0) + 1; K.save(); K.hud(); KS.fx('coin'); K.toast(`${g.name}을(를) 샀어요`); redraw(); return; }
-  const eq = e.target.closest('[data-equip]'); if (eq) { const id = eq.dataset.equip, t = eq.dataset.t; if (!(G.items[t] > 0)) return; if (G.gear[id]) G.items[G.gear[id]] = (G.items[G.gear[id]] || 0) + 1; G.items[t]--; G.gear[id] = t; K.save(); KS.fx('build'); redraw(); return; }
-  const un = e.target.closest('[data-unequip]'); if (un) { const id = un.dataset.unequip, t = G.gear[id]; if (t) { G.items[t] = (G.items[t] || 0) + 1; delete G.gear[id]; K.save(); KS.fx('click'); } redraw(); return; }
+  if (e.target.closest('[data-autogear]')) { const n = autoGear(); KS.fx(n ? 'build' : 'click'); K.toast(n ? `옷 ${n}벌을 알아서 입혔어요` : '더 좋은 옷이 없어요. 전투 · 모험 · 옷 가게에서 얻어요'); redraw(); return; }
+  const ws = e.target.closest('[data-wslot]'); if (ws) { KS.fx('pop'); openWP(ws.dataset.fid, ws.dataset.wslot); return; }
+  const wb = e.target.closest('[data-wbox]'); if (wb) { const b = WBOX[+wb.dataset.wbox]; if (!b) return; if (!canPay(b.cost)) { lackHint(b.cost); return; } Object.entries(b.cost).forEach(([k, n]) => { G.res[k] -= n; }); const r = WEAR.roll(L() / 3), it = WEAR.make(r.s, Math.max(b.min, r.t), r.k); WEAR.give(G, it); K.save(); K.hud(); KS.fx('coin'); K.toast(`${WEAR.TIERS[it.t].name} · ${WEAR.nameOf(it)}`); redraw(); return; }
   const aw = e.target.closest('[data-awake]'); if (aw) { if (aw.disabled) return; const id = aw.dataset.awake; if (lvOf(G, id) < MAX_LV || awakeOf(G, id)) return; if (!canPay(AWAKE_COST)) { lackHint(AWAKE_COST); return; } Object.entries(AWAKE_COST).forEach(([k, n]) => { G.res[k] -= n; }); G.awake[id] = 1; G.stat.awake = (G.stat.awake || 0) + 1; K.save(); K.hud(); KS.fx('fanfare'); K.toast(`${K.rosterOf(id).name} 각성!`); const p = K.people.find(q => q.id === id); if (p) K.sayText(p, '뭔가 깨어난 느낌이야…!'); redraw(); return; }
   const ub = e.target.closest('[data-frup]');
   if (ub) {
@@ -1308,3 +1308,27 @@ setTimeout(pushAsk, 9000);
 setTimeout(() => pushTouch(), 5000);
 // 옷 좌판: 날마다 정해진 한 벌 (쓸 만함, 닷새마다 레어)
 function marketWear() { const d = dayNum(); return WEAR.make(WEAR.SLOTS[d % 4], d % 5 === 0 ? 2 : 1, d * 7919 + 13); }
+
+/* ───────── 옷 고르기 창: 한 칸의 옷 목록 · 입히기 · 빼기 · 분해 ───────── */
+const wp = document.createElement('div'); wp.className = 'modal'; wp.id = 'wp'; wp.hidden = true; document.body.appendChild(wp);
+let WP = null;
+function openWP(fid, slot) {
+  WP = { fid, slot }; const cur = ((G.wear || {})[fid] || {})[slot], name = K.rosterOf(fid).name;
+  const list = G.bag.filter(x => x.s === slot).sort((a, b) => (b.i === cur) - (a.i === cur) || b.t - a.t);
+  const stat = it => { const q = WEAR.statOf(it), p = []; if (q.hp) p.push(`체력 +${Math.round(q.hp * 1000) / 10}%`); if (q.atk) p.push(`공격 +${Math.round(q.atk * 1000) / 10}%`); if (q.charge) p.push(`충전 +${Math.round(q.charge * 1000) / 10}%`); return p.join(' · '); };
+  wp.innerHTML = `<div class="sheet nbs wps" role="dialog" aria-label="옷 고르기"><div class="sh-top"><b>${name} · ${WEAR.SLOT_NAME[slot]}</b><span class="nbres">${resText({ coin: G.res.coin }, 14)}</span><button class="x" data-wclose aria-label="닫기">${drawIcon('close', 18)}</button></div>
+    ${list.length ? `<div class="pg wp-list">${list.map(it => { const by = WEAR.wornBy(G, it.i), mine = by === fid;
+      return `<div class="wp-row" style="--tc:${WEAR.TIERS[it.t].color}"><span class="wp-ic">${drawIcon(WEAR.SLOT_ICON[it.s], 22)}</span><div class="wp-m"><b>${WEAR.nameOf(it)}</b><small><em>${WEAR.TIERS[it.t].name}</em>${stat(it)}${by && !mine ? ` · ${K.rosterOf(by).name}이(가) 입는 중` : ''}</small></div>
+        ${mine ? `<button class="mini" data-wun>빼기</button>` : `<button class="mini on" data-wput="${it.i}">${by ? '가져와 입기' : '입히기'}</button>`}${by ? '' : `<button class="mini" data-wdis="${it.i}">분해 +${WEAR.TIERS[it.t].coin}</button>`}</div>`; }).join('')}</div>`
+      : `<p class="fr-sum">${WEAR.SLOT_NAME[slot]}이(가) 아직 없어요. 전투 · 모험 · 옷 가게에서 얻어요</p>`}</div>`;
+  wp.hidden = false; paginateIn(wp, 'wp-' + slot);
+}
+wp.addEventListener('click', e => {
+  if (e.target === wp || e.target.closest('[data-wclose]')) { wp.hidden = true; if (!fr.hidden) openFR(); return; }
+  if (!WP) return; const { fid, slot } = WP;
+  const put = e.target.closest('[data-wput]'); if (put) { WEAR.equip(G, fid, put.dataset.wput); K.save(); KS.fx('build'); wp.hidden = true; if (!fr.hidden) { frOpen = fid; openFR(); } return; }
+  if (e.target.closest('[data-wun]')) { WEAR.unequip(G, fid, slot); K.save(); KS.fx('click'); openWP(fid, slot); return; }
+  const dis = e.target.closest('[data-wdis]'); if (dis) { const c = WEAR.dismantle(G, dis.dataset.wdis); if (c) { K.save(); K.hud(); KS.fx('coin'); K.toast(`분해 · 용돈 +${c}`); } openWP(fid, slot); return; }
+});
+// 옛 문구 장비를 옷으로 바꿨으면 한 번 알려 준다
+if (G._wearMoved) { const n = G._wearMoved; delete G._wearMoved; K.save(); setTimeout(() => K.toast(`문구 장비 ${n}개가 옷으로 바뀌었어요 · 친구들에서 확인해요`), 1200); }

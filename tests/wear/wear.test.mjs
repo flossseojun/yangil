@@ -29,7 +29,7 @@ test('roll tiers follow lv', () => { let r = 1; const rnd = () => ((r = r * 1680
   const c = L => { const n = [0,0,0,0]; for (let i = 0; i < 4000; i++) n[WEAR.roll(L, rnd).t]++; return n; };
   const lo = c(0), hi = c(30); assert.equal(lo[3], 0); assert.ok(hi[3] > lo[3] && hi[2] > lo[2]); });
 test('migrate keeps power', () => { const g = { res: {}, gear: { seojun: 'goldpen', yejun: 'pencil' }, items: { gymsuit: 1, pcase: 2 } };
-  const old = id => ({ hp: (STATIONERY[g.gear[id]].hp || 0), atk: (STATIONERY[g.gear[id]].atk || 0) }), o1 = old('seojun'), o2 = old('yejun');
+  const o1 = { hp: .1, atk: .1 }, o2 = { hp: 0, atk: .06 };   // 옛 금색 볼펜 · 연필 수치
   assert.equal(WEAR.migrate(g), 6);
   const s1 = WEAR.sumOf(g, 'seojun'), s2 = WEAR.sumOf(g, 'yejun');
   assert.ok(s1.hp >= o1.hp && s1.atk >= o1.atk); assert.ok(s2.atk >= o2.atk);
