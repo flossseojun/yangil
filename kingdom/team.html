@@ -54,7 +54,7 @@
   .slot { position: absolute; width: 66px; transform: translateX(-50%); text-align: center; cursor: pointer; }
   .slot img { position: relative; display: block; width: 66px; height: 138px; filter: drop-shadow(0 4px 0 rgba(35,28,23,.35)); }
   .slot .nm { position: relative; margin-top: 2px; font-size: 12px; white-space: nowrap; font-family: Jua, sans-serif; background: var(--paper); border: 2px solid var(--ink); border-radius: 6px; padding: 0 4px; display: flex; align-items: center; justify-content: center; gap: 3px; }
-  .slot.empty { height: 120px; top: 70px !important; }
+  .slot.empty { height: 100px; }
   .slot.empty::before { content: '+'; display: grid; place-items: center; width: 56px; height: 56px; margin: 20px auto 0; border: 2.5px dashed rgba(255,250,240,.9); border-radius: 50%; font-family: Jua, sans-serif; font-size: 28px; color: var(--paper); }
   .ring { position: absolute; top: 124px; left: 50%; width: 50px; height: 14px; transform: translateX(-50%); border-radius: 50%; background: rgba(35,28,23,.25); border: 2px solid var(--c); }
   .syn { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -225,6 +225,14 @@
   .smap { flex: 1 1 42% !important; min-width: 0; }
   .yp { cursor: pointer; } .yp.lock { cursor: default; } .yp.cur circle.c { animation: ndp 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
   @media (prefers-reduced-motion: reduce) { .yp.cur circle.c { animation: none; } }
+  .mapcol { flex: 1 1 42%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; } .mapcol .smap { flex: 1 1 auto !important; min-height: 0; }
+  .foes { flex: 0 0 auto; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px; padding: 5px 8px; font-size: 12px; line-height: 1.35; } .foes p { margin: 2px 0 0; }
+  .fw-row { display: flex; flex-wrap: wrap; gap: 4px 10px; } .fw { display: inline-flex; align-items: center; gap: 3px; } .fw > b { font-family: Jua, sans-serif; font-size: 11px; margin-right: 2px; }
+  .foe { display: inline-flex; flex-direction: column; align-items: center; min-width: 28px; padding: 1px 2px; border-radius: 7px; border: 2px solid var(--c); background: #fff; font-size: 14px; line-height: 1.05; } .foe small { font-size: 9px; font-family: Jua, sans-serif; }
+  .slot.sel img { filter: drop-shadow(0 0 0 #ffd23f) drop-shadow(0 0 6px #ffd23f) drop-shadow(0 4px 0 rgba(35,28,23,.35)); } .slot.sel .nm { background: #ffd23f; }
+  .slot.empty small { display: block; font-family: Jua, sans-serif; font-size: 11px; color: #fffaf0; margin-top: 2px; } .slot.empty.drop::before { border-color: #ffd23f; color: #ffd23f; animation: ndp .6s ease-in-out infinite alternate; }
+  .slot .perk { position: absolute; top: -4px; right: -10px; z-index: 2; font-family: Jua, sans-serif; font-size: 10px; padding: 0 4px; border-radius: 6px; background: rgba(255,250,240,.85); border: 1.5px solid var(--ink); color: #8a7a64; } .slot .perk.on { background: #ffd23f; color: var(--ink); font-size: 13px; }
+  .perks { font-size: 12px; line-height: 1.4; margin: 4px 0 2px; } .perks b { font-family: Jua, sans-serif; }
 </style>
 </head>
 <body>
@@ -232,13 +240,13 @@
 <div class="ttabs" id="ttabs"><button data-v="stage" class="on">① 스테이지 고르기</button><button data-v="team">② 팀 짜기</button></div>
 <div class="view on" id="v-stage">
   <div class="chapcol"><div class="chaps pg" id="chaps" data-pg="chaps"></div></div>
-  <div class="smap" id="smap"></div>
+  <div class="mapcol"><div class="smap" id="smap"></div><div class="foes" id="foes"></div></div>
 </div>
 <div class="view" id="v-team">
   <div class="wrap">
     <section class="panel p-field">
       <div class="field" id="field"></div>
-      <div class="syn" id="syn"></div>
+      <div class="perks" id="perks"></div><div class="syn" id="syn"></div>
       <button class="camp-btn" id="camp-btn">캠퍼스 보너스 보기</button>
       <div class="camp" id="camp" hidden></div>
     </section>
@@ -252,17 +260,17 @@
 </div>
 <div class="foot bottom"><span class="pow" id="pow"></span><button class="btn sub" id="auto">자동 편성</button><button class="btn go" id="go">전투 시작</button></div>
 <div class="modal" id="pf" hidden></div>
-<script src="../avatar.js?v=1798510000"></script>
-<script src="../avatar2.js?v=1798510000"></script>
-<script src="../avatar3.js?v=1798510000"></script>
-<script src="../scene.js?v=1798510000"></script>
-<script src="../fullbody.js?v=1798510000"></script>
-<script src="roster.js?v=1798510000"></script>
-<script src="kits.js?v=1798510000"></script>
-<script src="ui.js?v=1798510000"></script>
-<script src="audio.js?v=1798510000"></script>
-<script src="profiles.js?v=1798510000"></script>
-<script src="team.js?v=1798510000"></script>
+<script src="../avatar.js?v=1798520000"></script>
+<script src="../avatar2.js?v=1798520000"></script>
+<script src="../avatar3.js?v=1798520000"></script>
+<script src="../scene.js?v=1798520000"></script>
+<script src="../fullbody.js?v=1798520000"></script>
+<script src="roster.js?v=1798520000"></script>
+<script src="kits.js?v=1798520000"></script>
+<script src="ui.js?v=1798520000"></script>
+<script src="audio.js?v=1798520000"></script>
+<script src="profiles.js?v=1798520000"></script>
+<script src="team.js?v=1798520000"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import { shootAll, openViewer, closeViewer } from './chibishot.js';

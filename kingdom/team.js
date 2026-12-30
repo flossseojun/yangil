@@ -12,13 +12,14 @@ if (owned.length < 5) DEFAULT_TEAM.forEach(id => { if (!owned.includes(id) && ow
 let team = [];
 try { team = (JSON.parse(localStorage.getItem(TEAM_KEY)) || []).filter(id => owned.includes(id)).slice(0, 5); } catch (e) {}
 if (!team.length) team = DEFAULT_TEAM.filter(id => owned.includes(id));
+let form = loadForm(team), selSlot = -1; team = form.filter(Boolean);   // 배치 3줄: 앞 0·1 · 중간 2 · 뒤 3·4
 let { ch, st: stage } = loadSel(G);
 let tab = 'all';
 const imgCache = {};
 const shotOf = k => (window.CHIBI_IMG || {})[k];   // 3D 친구 사진이 찍히면 그걸 쓴다
 const fullImg = id => shotOf('f' + id) || imgCache['f' + id] || (imgCache['f' + id] = svgURL(kitSVG(id, 'stand', 'smile')));
 const headImg = id => shotOf('h' + id) || imgCache['h' + id] || (imgCache['h' + id] = svgURL(kitHeadSVG(id)));
-const save = () => { try { localStorage.setItem(TEAM_KEY, JSON.stringify(team)); } catch (e) {} saveSel(ch, stage); };
+const save = () => { team = form.filter(Boolean); try { localStorage.setItem(TEAM_KEY, JSON.stringify(team)); } catch (e) {} saveForm(form); saveSel(ch, stage); };
 const BG = { tank: '#22385a', striker: '#5a2418', blaster: '#6a3a12', mage: '#3a2a66', healer: '#1d5b3a', support: '#5a4a16' };
 const fmt = n => n.toLocaleString('ko-KR');
 
@@ -96,14 +97,28 @@ function renderTop() {
   const sm = stageMulOf(ch, stage), sn = starsOf(G, ch, stage);
   $('st-n').innerHTML = stageName(ch, stage) + `<span class="st-stars">${[0, 1, 2].map(i => drawIcon(i < sn ? 'star' : 'starOff', 12)).join('')}</span>`; $('st-rec').textContent = `추천 ${fmt(sm.rec)}`;
   $('st-prev').disabled = stage <= 1; $('st-next').disabled = stage >= Math.min(maxStageOf(ch), progOf(G, ch));
-  renderYP(); if (0) $('chaps').innerHTML = CH_SHOW.map(n => CHAPTERS[n - 1]).map(c => { const open = progOf(G, c.n) > 0; return `<button class="ch${c.tower ? ' tower' : ''}${c.n === ch ? ' on' : ''}${open ? '' : ' lock'}" data-ch="${c.n}" ${open ? '' : 'aria-disabled="true"'}><small>챕터 ${c.n}</small><b>${open ? '' : drawIcon('lock', 16)}${c.place}</b><span>${open ? '보스 · ' + c.boss : `${prevOf(c.n)}-${CHAP_UNLOCK} 클리어 시 열림`}</span></button>`; }).join('');
+  renderFoes(); renderYP(); if (0) $('chaps').innerHTML = CH_SHOW.map(n => CHAPTERS[n - 1]).map(c => { const open = progOf(G, c.n) > 0; return `<button class="ch${c.tower ? ' tower' : ''}${c.n === ch ? ' on' : ''}${open ? '' : ' lock'}" data-ch="${c.n}" ${open ? '' : 'aria-disabled="true"'}><small>챕터 ${c.n}</small><b>${open ? '' : drawIcon('lock', 16)}${c.place}</b><span>${open ? '보스 · ' + c.boss : `${prevOf(c.n)}-${CHAP_UNLOCK} 클리어 시 열림`}</span></button>`; }).join('');
+}
+const SLOT_UI = [[86, 30], [76, 96], [53, 62], [27, 30], [17, 96]];
+// 고른 스테이지의 적 편성 · 조심할 점
+function renderFoes() {
+  const el = $('foes'); if (!el) return;
+  if (ch === TOWER) { el.innerHTML = `<b>도전의 탑 ${stage}층</b> 졸개를 잡으면 보스가 나와요`; return; }
+  const P = enemyPlan(ch, stage), C = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' };
+  const ic = r => `<span class="foe" style="--c:${C[r]}" title="${FOE[r].desc}">${FOE[r].icon}<small>${FOE[r].name}</small></span>`;
+  el.innerHTML = `<div class="fw-row">${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브${i + 1}` : '적'}</b>${w.map(ic).join('')}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe" style="--c:#ffd23f">👑<small>${CHAPTERS[ch - 1].boss}</small></span></span>` : ''}</div>
+    ${planTips(P).map(t => `<p>⚠️ ${t}</p>`).join('')}`;
 }
 function renderField() {
-  const L = layout(team);
-  $('field').innerHTML = '<span class="row-lab" style="left:10px">뒷줄</span><span class="row-lab" style="right:10px">앞줄 · 보스 쪽 →</span>' +
-    L.map(({ id, p: [x, y] }) => `<div class="slot" data-id="${id}" style="left:${x}%;top:${y - 40}px"><span class="ring" style="--c:${ROLES[kitOf(id).role].color}"></span><img src="${fullImg(id)}" data-f="${id}" alt="${nameOf(id)}"><div class="nm">${roleIcon(kitOf(id).role, 11)}${nameOf(id)}</div></div>`).join('') +
-    Array.from({ length: 5 - team.length }, (_, i) => `<div class="slot empty" style="left:${20 + i * 15}%"></div>`).join('');
+  const L = form.map((id, i) => ({ id, i, p: SLOT_UI[i] }));
+  $('field').innerHTML = '<span class="row-lab" style="left:8%">뒷줄</span><span class="row-lab" style="left:46%">중간</span><span class="row-lab" style="right:8px">앞줄 · 적 쪽 →</span>' +
+    L.map(({ id, i, p: [x, y] }) => { if (!id) return `<div class="slot empty${selSlot >= 0 ? ' drop' : ''}" data-slot="${i}" style="left:${x}%;top:${y - 30}px"><small>${ROW_NAME[SLOT_ROW[i]]}</small></div>`;
+      const pk = perkOf(id), on = pk.row === SLOT_ROW[i];
+      return `<div class="slot${selSlot === i ? ' sel' : ''}" data-id="${id}" data-slot="${i}" style="left:${x}%;top:${y - 40}px"><span class="perk${on ? ' on' : ''}" title="${pk.name} · ${perkText(pk)}">${on ? '✨' : ROW_NAME[pk.row]}</span><span class="ring" style="--c:${ROLES[kitOf(id).role].color}"></span><img src="${fullImg(id)}" data-f="${id}" alt="${nameOf(id)}"><div class="nm">${roleIcon(kitOf(id).role, 11)}${nameOf(id)}</div></div>`; }).join('') +
+    '';
   const syn = teamSynergy(team);
+  const act = form.map((id, i) => id && perkOf(id).row === SLOT_ROW[i] ? perkOf(id) : null).filter(Boolean);
+  $('perks').innerHTML = selSlot >= 0 ? `<b>${nameOf(form[selSlot])}</b> 옮길 칸을 누르세요 · 다시 누르면 프로필` : act.length ? `<b>✨ 자리 특기 ${act.length}개</b> ` + act.map(p => `${p.name}(${perkText(p)})`).join(' · ') : '<b>자리 특기</b> 친구를 맞는 줄에 두면 켜져요 · 친구를 누르고 다른 칸을 눌러 옮겨요';
   $('syn').innerHTML = syn.filter(s => s.on || teamTagCount(s)).map(s => `<span class="${s.on ? 'on' : ''}"><b>${s.name}</b>${s.on ? s.desc : s.need}</span>`).join('') || '<span>같은 동아리 친구를 함께 넣으면 시너지가 켜져요</span>';
   const cb = campusBonus(G);
   $('camp').innerHTML = cb.list.length ? '<b>캠퍼스 보너스</b> · ' + cb.list.join(' · ') : '<b>캠퍼스 보너스</b> · 캠퍼스에서 과학실 · 다목적관 · 도서관 · 매점을 레벨업하면 전투가 강해져요';
@@ -134,7 +149,7 @@ $('ttabs').addEventListener('click', e => { const b = e.target.closest('[data-v]
 $('camp-btn').onclick = () => { const c = $('camp'); c.hidden = !c.hidden; $('camp-btn').textContent = c.hidden ? '캠퍼스 보너스 보기' : '캠퍼스 보너스 접기'; pages(); };
 addEventListener('resize', () => { if (view === 'stage') renderMap(); pages(); });
 function flash(msg) { let el = $('flash'); if (!el) { el = document.createElement('div'); el.id = 'flash'; el.className = 'flash'; document.body.appendChild(el); } el.textContent = msg; el.classList.add('show'); clearTimeout(flash.t); flash.t = setTimeout(() => el.classList.remove('show'), 2200); }
-function toggle(id) { const i = team.indexOf(id); if (i >= 0) team.splice(i, 1); else if (team.length < 5) team.push(id); save(); render(); }
+function toggle(id) { const i = form.indexOf(id); selSlot = -1; if (i >= 0) form[i] = null; else if (form.filter(Boolean).length < 5) form = formOf(form.filter(Boolean).concat(id), form); save(); render(); }
 function autoPick() {
   const by = r => owned.filter(id => kitOf(id).role === r).sort((a, b) => powerOf(G, b) - powerOf(G, a));
   const pick = [];
@@ -145,7 +160,7 @@ function autoPick() {
     rest.forEach(id => { const s = teamSynergy(pick.concat(id)).filter(x => x.on).length * 1000 + powerOf(G, id) + (['mage', 'blaster'].includes(kitOf(id).role) ? 300 : 0); if (s > score) { score = s; best = id; } });
     pick.push(best); rest.splice(rest.indexOf(best), 1);
   }
-  team = pick; save(); render();
+  team = pick; form = formOf(pick, null); selSlot = -1; save(); render();
 }
 
 /* ───────── 친구 프로필 ───────── */
@@ -181,7 +196,15 @@ $('pf').addEventListener('click', e => {
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { $('pf').hidden = true; window.closeViewer && window.closeViewer(); } });
 $('list').addEventListener('click', e => { const i = e.target.closest('[data-pf]'); if (i) { openProfile(i.dataset.pf); return; } const c = e.target.closest('.card'); if (c) toggle(c.dataset.id); });
-$('field').addEventListener('click', e => { const s = e.target.closest('.slot[data-id]'); if (s) openProfile(s.dataset.id); });
+// 배치: 친구를 누르면 고르고, 다른 칸(빈칸 포함)을 누르면 옮기거나 자리를 바꾼다. 고른 친구를 다시 누르면 프로필
+$('field').addEventListener('click', e => {
+  const sl = e.target.closest('.slot[data-slot]'); if (!sl) { if (selSlot >= 0) { selSlot = -1; renderField(); } return; }
+  const i = +sl.dataset.slot;
+  if (selSlot < 0) { if (form[i]) { selSlot = i; renderField(); } return; }
+  if (selSlot === i) { selSlot = -1; renderField(); openProfile(form[i]); return; }
+  [form[selSlot], form[i]] = [form[i], form[selSlot]]; selSlot = -1; save(); renderField();
+  const id = form[i], pk = perkOf(id); if (pk.row === SLOT_ROW[i]) flash(`✨ ${nameOf(id)} 자리 특기 「${pk.name}」 켜짐!`);
+});
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; render(); } });
 $('chaps').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; const n = +b.dataset.ch; if (!progOf(G, n)) { const c = CHAPTERS[n - 1]; flash(n === TOWER ? '최종 보스를 깨면 도전의 탑이 열려요' : `${CHAPTERS[prevOf(n) - 1].place} ${CHAP_UNLOCK}스테이지를 깨면 「${c.place}」${josa(c.place, '이', '가').slice(c.place.length)} 열려요`); return; } ch = n; stage = progOf(G, n); save(); render(); });
 $('smap').addEventListener('click', e => { const g = e.target.closest('[data-st]'); if (!g) return; const st = +g.dataset.st; if (st > progOf(G, ch)) { flash('앞 스테이지를 먼저 깨야 열려요'); return; } stage = st; save(); render(); flash(`${stageName(ch, st)} 골랐어요 · 이제 ② 팀 짜기`); });

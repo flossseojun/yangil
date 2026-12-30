@@ -376,3 +376,73 @@ function loadSel(g) {
   return { ch, st };
 }
 function saveSel(ch, st) { try { localStorage.setItem('yangil.kingdom.chap', ch); localStorage.setItem('yangil.kingdom.stage', st); } catch (e) {} }
+
+/* ───────── 배치 3줄: 앞 2칸 · 중간 1칸 · 뒤 2칸 (자리 효과는 없고, 친구별 「자리 특기」만) ───────── */
+const FORM_KEY = 'yangil.kingdom.form';
+const SLOT_ROW = ['front', 'front', 'mid', 'back', 'back'], ROW_NAME = { front: '앞줄', mid: '중간', back: '뒷줄' };
+// 팀(5명 이하)과 저장된 배치를 맞춘다: 저장 안 된 친구는 근접은 앞→중간→뒤, 원거리는 뒤→중간→앞 빈칸에
+function formOf(team, saved) {
+  const f = [null, null, null, null, null], ids = (team || []).slice(0, 5);
+  if (Array.isArray(saved)) saved.slice(0, 5).forEach((id, i) => { if (id && ids.includes(id) && !f.includes(id)) f[i] = id; });
+  ids.filter(id => !f.includes(id)).forEach(id => {
+    const melee = ROLES[kitOf(id).role].melee, order = melee ? [0, 1, 2, 3, 4] : [3, 4, 2, 0, 1], i = order.find(k => !f[k]);
+    if (i != null) f[i] = id;
+  });
+  return f;
+}
+const loadForm = team => { let s = null; try { s = JSON.parse(localStorage.getItem(FORM_KEY)); } catch (e) {} return formOf(team, s); };
+const saveForm = f => { try { localStorage.setItem(FORM_KEY, JSON.stringify(f)); } catch (e) {} };
+// 자리 특기: [자리, 이름, 효과] · 효과 hp 체력 · atk 공격 · cd 스킬 충전(작을수록 빠름) · gauge 시작 게이지 · guard 받는 피해 · heal 회복량
+const PERK = {
+  jaewon: ['front', '비둘기 경계', { guard: .8 }], isan: ['front', '근손실 방지', { hp: 1.25 }], siwoo: ['mid', '현장 감독', { guard: .85, cd: .9 }], hyeongseop: ['front', '계산된 방벽', { guard: .75 }],
+  yuchan: ['front', '의리로 버티기', { hp: 1.2, guard: .9 }], hyunsu: ['front', '무늬만 일진', { guard: .8, atk: 1.1 }], beomsik: ['front', '큰형 어깨', { hp: 1.3 }], kimhyeonseo: ['front', '높은 블로킹', { guard: .8 }], junyoung: ['front', '로봇 장갑', { hp: 1.15, guard: .9 }],
+  eunseong: ['front', '에너지 폭발', { atk: 1.2 }], soyul: ['front', '골밑 장악', { hp: 1.15, atk: 1.1 }], hyunwoo: ['mid', '이론상 완벽', { cd: .85 }], jio: ['mid', '왼발 크로스', { gauge: .4 }], sion: ['mid', '댄스 리듬', { cd: .85 }],
+  munyunsu: ['front', '텐션 100%', { atk: 1.2 }], hyeonseo: ['front', '메시 드리블', { atk: 1.15, guard: .9 }], minah: ['front', '할리 돌진', { atk: 1.2 }], wooseok: ['front', '업어치기 자세', { hp: 1.15, atk: 1.1 }], jeonggyu: ['front', '돌파 본능', { atk: 1.2 }],
+  seoeun: ['mid', '도움닫기', { gauge: .4 }], yul: ['back', '3점 라인', { atk: 1.25 }], bojun: ['back', '마운드', { atk: 1.2 }], sihyeon: ['back', '연막 은신', { guard: .7 }], intak: ['front', '끝내기 타석', { atk: 1.2 }],
+  seojun: ['back', '부장의 코딩', { atk: 1.2, cd: .9 }], yunbo: ['back', '보조선 한 줄', { cd: .85 }], younggeun: ['mid', '스피치 무대', { atk: 1.15 }], sia: ['back', '별빛 관측', { cd: .85 }], hayeon: ['back', '설계도 펼치기', { atk: 1.2 }],
+  taejeong: ['back', '레이드 경험', { gauge: .4 }], leeyunho: ['back', '체크메이트', { atk: 1.25 }], suae: ['back', '천장 확정', { gauge: .5 }],
+  yunsu: ['back', '실험실 거리두기', { atk: 1.2 }], yejin: ['mid', 'F1 피트인', { cd: .85 }], jaejun: ['back', '아이언 리액터', { atk: 1.2 }], taeyeol: ['back', '수질 분석', { cd: .85 }], jiho: ['back', '물로켓 발사대', { atk: 1.2 }],
+  yuna: ['mid', '마라 맛 단계', { atk: 1.15 }], yeonju: ['back', '천원돌파', { atk: 1.25 }],
+  yejun: ['mid', '응급 대기', { heal: 1.3 }], jiyong: ['mid', '부화의 온기', { heal: 1.3 }], jejun: ['mid', '착한 격려', { heal: 1.25, cd: .9 }], sihun: ['back', '새싹 화분', { heal: 1.3 }], sunbi: ['mid', '수정 화장', { heal: 1.3 }], seungmin: ['back', '무대 뒤 노래', { heal: 1.25, cd: .9 }],
+  ryun: ['mid', '지름길 안내', { cd: .85 }], mingyeol: ['mid', '개그 타이밍', { gauge: .4 }], geonwoo: ['back', '투자 수익', { cd: .85 }], yejunsim: ['mid', '전교회장 연설', { cd: .85 }], seongjun: ['back', '한턱 준비', { gauge: .4 }],
+  seoan: ['mid', '치이카와 응원', { cd: .85 }], yunho: ['back', '확성기 볼륨업', { cd: .85 }], sangwoong: ['back', '방송실', { gauge: .5 }], taegeon: ['mid', '웃음 폭탄', { gauge: .4 }], jaehee: ['back', '내일부터 할게', { hp: 1.2 }],
+  baekho: ['mid', '응원봉 파도', { cd: .85 }], namjiho: ['mid', '장난 작전', { gauge: .4 }], minjeong: ['back', '결재 서류', { cd: .85 }],
+};
+const PERK_FX_TXT = { hp: '체력', atk: '공격', cd: '스킬 충전', gauge: '시작 게이지', guard: '받는 피해', heal: '회복량' };
+const perkOf = id => { const p = PERK[id]; if (p) return { row: p[0], name: p[1], fx: p[2] }; const r = kitOf(id).role, m = ROLES[r].melee; return { row: m ? 'front' : r === 'healer' || r === 'support' ? 'mid' : 'back', name: '제자리 집중', fx: m ? { atk: 1.15 } : r === 'healer' ? { heal: 1.25 } : { cd: .9 } }; };
+const perkText = p => Object.entries(p.fx).map(([k, v]) => k === 'gauge' ? `${PERK_FX_TXT[k]} +${Math.round(v * 100)}%` : `${PERK_FX_TXT[k]} ${v > 1 ? '+' : '-'}${Math.round(Math.abs(v - 1) * 100)}%`).join(' · ');
+
+/* ───────── 적 팀: 스테이지 1~4는 역할이 섞인 적 2웨이브, 5는 적 1웨이브 + 보스 ───────── */
+const FOE = {
+  rush:   { name: '돌격', pre: '돌격', icon: '💢', hp: 1.0, dmg: 1.35, spd: 1.9, desc: '앞줄로 빠르게 달려와 세게 때려요' },
+  shield: { name: '방패', pre: '방패', icon: '🛡️', hp: 2.2, dmg: .6, spd: 1.0, desc: '살아 있는 동안 다른 적이 받는 피해 절반' },
+  heal:   { name: '회복', pre: '구급', icon: '➕', hp: .8, dmg: .5, spd: 1.0, back: true, desc: '뒤에서 다친 적을 치료해요' },
+  sneak:  { name: '기습', pre: '닌자', icon: '🥷', hp: .7, dmg: 1.2, spd: 1.3, desc: '우리 뒷줄로 순간이동해서 공격해요' },
+  jam:    { name: '방해', pre: '전파', icon: '📡', hp: .8, dmg: .4, spd: 1.0, back: true, desc: '우리 친구의 스킬 게이지를 깎아요' },
+  buff:   { name: '응원', pre: '깃발', icon: '🚩', hp: .9, dmg: .5, spd: 1.0, back: true, desc: '살아 있는 동안 적 공격력 +30%' },
+};
+// 동네가 바뀔수록 새 역할이 하나씩 나온다 (동네 순서 = 보스 모습 종류 ak와 상관없이 챕터 번호)
+const FOE_UNLOCK = [['rush', 'shield'], ['heal'], ['sneak'], ['jam'], ['buff']];
+function foePool(ch) { const k = Math.max(1, Math.min(FOE_UNLOCK.length, Math.ceil(ch / 2))); return [].concat(...FOE_UNLOCK.slice(0, k)); }
+function enemyPlan(ch, st) {
+  const pool = foePool(ch), newest = FOE_UNLOCK[Math.max(0, Math.min(FOE_UNLOCK.length, Math.ceil(ch / 2)) - 1)];
+  let sd = ch * 31 + st * 7; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280, pick = a => a[Math.floor(r() * a.length)];
+  const size = st === MAX_STAGE ? [3] : [3 + (st >= 3 ? 1 : 0), 3 + (st >= 2 ? 1 : 0) + (st >= 4 ? 1 : 0)];
+  const waves = size.map((n, w) => {
+    const L = ['rush'];
+    if (pool.includes('shield') && (w === 1 || st >= 3)) L.push('shield');
+    if (newest && newest[0] !== 'rush' && (w === 1 || st >= 2)) L.push(newest[0]);   // 이 동네에서 처음 나오는 역할을 꼭 보여 준다
+    for (let g = 0; L.length < n && g < 40; g++) { const k = r() < .45 ? 'rush' : pick(pool), c = L.filter(x => x === k).length; if (k === 'shield' ? c < 1 : k === 'rush' || c < 2) L.push(k); }   // 방패는 웨이브당 1명, 특수 역할은 2명까지
+    return L.slice(0, n);
+  });
+  return { waves, boss: st === MAX_STAGE };
+}
+const FOE_TIP = {
+  shield: '방패가 있으면 다른 적이 잘 안 맞아요 → 방패부터 집중',
+  heal: '구급 적이 계속 치료해요 → 광역 스킬로 빨리 처리',
+  sneak: '닌자가 뒷줄을 노려요 → 뒷줄에 단단한 친구 하나',
+  jam: '전파 적이 스킬 게이지를 깎아요 → 게이지가 차면 바로 쓰기',
+  buff: '깃발 적이 있으면 적이 세져요 → 깃발부터',
+  rush: '돌격 적이 앞줄을 세게 때려요 → 앞줄에 방어 친구',
+};
+function planTips(plan) { const s = new Set([].concat(...plan.waves)); return ['shield', 'heal', 'sneak', 'jam', 'buff', 'rush'].filter(k => s.has(k)).slice(0, 2).map(k => FOE_TIP[k]); }

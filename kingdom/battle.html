@@ -277,6 +277,9 @@
   #raid-dmg em { font-style: normal; color: #ffd23f; } .sq-list { display: block; font-weight: 400; color: #c0392b; }
   .rt-team.many { flex-wrap: wrap; justify-content: center; gap: 3px !important; max-width: 100%; margin: 2px 0 4px !important; } .rt-team.many .rt-f { width: 44px !important; padding: 2px 1px !important; border-width: 2px; border-radius: 8px; box-shadow: 0 2px 0 var(--ink); } .rt-team.many .rt-f img { width: 26px !important; height: 26px !important; } .rt-team.many .rt-f b { font-size: 9px; } .rt-team.many .rt-f small, .rt-team.many .rt-lv, .rt-team.many .rt-xp { display: none; } .rt-team.many .rt-f em { font-size: 9px; top: -7px; padding: 0 3px; }
   .raid-res { display: flex; flex-direction: column; align-items: center; margin: 6px 0; font-family: Jua, sans-serif; } .raid-res small { font-size: 13px; opacity: .85; } .raid-res b { font-weight: 400; font-size: 40px; color: #ffd23f; -webkit-text-stroke: 6px #231c17; paint-order: stroke fill; } .raid-res span { font-size: 12px; opacity: .9; }
+  body.noboss .bbar, body.noboss .bcount, body.noboss #b-count { display: none !important; }
+  #st-desc .fw { display: inline-flex; align-items: center; gap: 4px; margin: 2px 8px 2px 0; } #st-desc .fw > b { font-size: 12px; margin-right: 2px; opacity: .8; }
+  #st-desc .foe { display: inline-flex; flex-direction: column; align-items: center; min-width: 34px; padding: 2px 3px; border-radius: 8px; border: 2px solid var(--c, #ffd23f); background: rgba(0,0,0,.25); font-size: 16px; line-height: 1.1; } #st-desc .foe small { font-size: 9px; } #st-desc .foe.boss { --c: #ffd23f; }
 </style>
 </head>
 <body>
@@ -295,18 +298,18 @@
 <div class="overlay" id="result" hidden><div class="panel glass"><small id="r-sub">STAGE CLEAR</small><h2 id="r-title">승리!</h2><div class="stars" id="r-stars"></div><p id="r-time"></p><div class="rw" id="r-rw"></div><div class="btns"><a class="btn sub" href="team.html" style="text-decoration:none">팀 편성</a><button class="btn sub" id="r-retry">다시 하기</button><button class="btn go" id="r-camp">캠퍼스로</button><button class="btn go" id="r-next" hidden>다음 스테이지 ▶</button></div></div></div>
 <div class="cutin" id="cutin"><div class="dim"></div><div class="band"><div class="lines"></div><div class="grad"></div><div class="who"><img id="cut-img" alt=""></div><div class="txt"><small>ULTIMATE</small><b id="cut-name"></b><span id="cut-who"></span></div></div></div>
 
-<script src="../avatar.js?v=1798510000"></script>
-<script src="../avatar2.js?v=1798510000"></script>
-<script src="../avatar3.js?v=1798510000"></script>
-<script src="../scene.js?v=1798510000"></script>
-<script src="../fullbody.js?v=1798510000"></script>
-<script src="roster.js?v=1798510000"></script>
-<script src="kits.js?v=1798510000"></script>
-<script src="ui.js?v=1798510000"></script>
-<script src="raid.js?v=1798510000"></script>
-<script src="audio.js?v=1798510000"></script>
-<script src="profiles.js?v=1798510000"></script>
+<script src="../avatar.js?v=1798520000"></script>
+<script src="../avatar2.js?v=1798520000"></script>
+<script src="../avatar3.js?v=1798520000"></script>
+<script src="../scene.js?v=1798520000"></script>
+<script src="../fullbody.js?v=1798520000"></script>
+<script src="roster.js?v=1798520000"></script>
+<script src="kits.js?v=1798520000"></script>
+<script src="ui.js?v=1798520000"></script>
+<script src="raid.js?v=1798520000"></script>
+<script src="audio.js?v=1798520000"></script>
+<script src="profiles.js?v=1798520000"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="battle.js?v=1798510000"></script>
+<script type="module" src="battle.js?v=1798520000"></script>
 </body>
 </html>

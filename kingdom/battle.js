@@ -28,12 +28,19 @@ const RAID_ON = !TRAIN && (() => { try { const r = JSON.parse(localStorage.getIt
 if (RAID_ON) { const own = [...new Set((CAMP.friends || []).filter(id => ROSTER.some(f => f.id === id)))]; if (own.length) { SQUADS.splice(0, 1, ...makeSquads(own)); PICK = SQUADS[0]; setFx(PICK); } }
 const SEL = RAID_ON ? { ch: raidBossCh(), st: 3 } : TRAIN ? (() => { const ch = TK.ch; return { ch, st: Math.max(1, Math.round(trainStage(CAMP) - (ch - 1) * 2.5)) }; })() : loadSel(CAMP);
 const CH0 = SEL.ch, STAGE = SEL.st, CH = bossChOf(CH0, STAGE), CHD = CHAPTERS[CH - 1], IN_TOWER = !TRAIN && !RAID_ON && CH0 === TOWER;   // CH = 나오는 보스의 챕터
-const AK = akOf(CH);   // 무대 · 보스 모습 종류 (bosses.js)
+const AK = akOf(CH);
+const PLAN = !TRAIN && !RAID_ON && !IN_TOWER ? enemyPlan(CH0, STAGE) : null, NOBOSS = !!(PLAN && !PLAN.boss);
+const LOG = { down: null, by: null };   // 무대 · 보스 모습 종류 (bosses.js)
 const SM = TRAIN ? Object.assign({}, stageMulOf(CH0, STAGE), { hp: stageMulOf(CH0, STAGE).hp * .7 }) : stageMulOf(CH0, STAGE), SID = RAID_ON ? '레이드' : TRAIN ? '요일 훈련' : stageName(CH0, STAGE), PLACE = RAID_ON ? clsName(raidCls().cls) : TRAIN ? `요일 훈련 · ${TK.name}` : IN_TOWER ? `도전의 탑 ${STAGE}층` : CHD.place;
 document.getElementById('stg').textContent = SID; document.getElementById('st-sub').textContent = RAID_ON ? 'CLASS RAID' : TRAIN ? 'TRAINING' : 'STAGE ' + SID;
 document.getElementById('st-place').textContent = PLACE; document.getElementById('st-title').textContent = PLACE; document.getElementById('boss-name').textContent = CHD.boss;
 document.getElementById('st-desc').innerHTML = `보스 · ${CHD.boss}${IN_TOWER ? ` · ${CHD.place}에서` : STAGE > 1 ? ` (강화 ${STAGE - 1}단계)` : ''} · 추천 전투력 ${SM.rec.toLocaleString('ko-KR')}<br><small>잡몹을 물리치면 보스가 깨어나요 · ${CHD.desc}</small>`;
 const nameOf = id => (ROSTER.find(f => f.id === id) || { name: id }).name;
+if (!TRAIN && !RAID_ON && !IN_TOWER) {   // 본편: 적 편성 · 조심할 점을 미리 보여 준다
+  const P = enemyPlan(CH0, STAGE), ic = r => `<span class="foe" style="--c:${({ rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' })[r]}">${FOE[r].icon}<small>${FOE[r].name}</small></span>`;
+  document.getElementById('st-desc').innerHTML = `${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브 ${i + 1}` : '적'}</b>${w.map(ic).join('')}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe boss">👑<small>${CHD.boss}</small></span></span>` : ''}
+    <br><small>추천 전투력 ${SM.rec.toLocaleString('ko-KR')}${planTips(P).map(t => `<br>⚠️ ${t}`).join('')}</small>`;
+}
 const introOf = id => (ROSTER.find(f => f.id === id) || { role: '' }).role.split(' · ')[0];
 
 /* ───────── 장면 ───────── */
@@ -67,18 +74,19 @@ const faceLight = new THREE.DirectionalLight('#fff4e8', .6); faceLight.position.
 const BOLT = { blaster: '#ffb84d', mage: '#b48bff', healer: '#7dff9e', support: '#ffd779' };
 const CUT_BG = { tank: '#1c3358', striker: '#5a2018', blaster: '#5a3010', mage: '#2a1d55', healer: '#14503a', support: '#4a3c10' };
 // 앞줄(방어·돌격)은 보스 앞, 뒷줄은 뒤에서
-const FRONT = [[2.5, .7], [2.3, -1.0], [1.1, .2]], BACK = [[-1.0, 1.1], [-2.6, -.6], [-4.1, .9], [-.2, -1.4], [-5.4, -.4]];
+// 배치 3줄: 편성 화면에서 고른 칸 (앞 0·1 · 중간 2 · 뒤 3·4). 레이드 교대 조는 자동 배치
+const SLOT_POS = [[2.5, .8], [2.3, -1.1], [.3, -.1], [-2.2, 1.0], [-2.6, -1.2]];
 const ordered = [], STATS = {};
-function buildStats(ids) {
+function buildStats(ids, auto) {
   ordered.splice(0, ordered.length, ...ids.slice().sort((a, b) => ROLE_ORDER.indexOf(kitOf(a).role) - ROLE_ORDER.indexOf(kitOf(b).role)));
-  let fi = 0, bi = 0; Object.keys(STATS).forEach(k => delete STATS[k]);
+  const form = auto ? formOf(ids, null) : loadForm(ids); Object.keys(STATS).forEach(k => delete STATS[k]);
   ordered.forEach(id => {
-    const k = kitOf(id), r = ROLES[k.role], front = !!r.melee && fi < FRONT.length, home = front ? FRONT[fi++] : BACK[bi++] || [-5, 0];
+    const k = kitOf(id), r = ROLES[k.role], slot = form.indexOf(id), home = SLOT_POS[slot] || [-4, 0], front = !!r.melee, pk = perkOf(id), on = SLOT_ROW[slot] === pk.row, P = on ? pk.fx : {};
     const bst = boostOf(CAMP, id), lvm = lvMult(lvOf(CAMP, id)) * bst.skill, lvs = lvMult(lvOf(CAMP, id)), magic = ['blaster', 'mage'].includes(k.role) ? CB.magic : 1, frontB = r.melee ? CB.front : 1;
-    STATS[id] = { lvm, role: k.role, hp: Math.round(r.hp * FX.hp * lvs * bst.hp * frontB * CB.mood), atk: r.atk * (r.melee ? FX.melee : FX.ranged) * lvs * bst.atk * magic * CB.atk, rate: r.rate, melee: front, home, cd: r.cd / FX.charge / bst.charge, awake: awakeOf(CAMP, id), skill: k.skill, who: `${nameOf(id)} · ${introOf(id)}`, c1: CUT_BG[k.role], bg: CUT_BG[k.role], bolt: BOLT[k.role] || '#ffffff', color: r.color };
+    STATS[id] = { lvm: lvm * (P.heal || 1), role: k.role, hp: Math.round(r.hp * FX.hp * lvs * bst.hp * frontB * CB.mood * (P.hp || 1)), atk: r.atk * (r.melee ? FX.melee : FX.ranged) * lvs * bst.atk * magic * CB.atk * (P.atk || 1), rate: r.rate, melee: front, home, cd: r.cd / FX.charge / bst.charge * (P.cd || 1), slot, row: SLOT_ROW[slot], perk: on ? pk : null, guard: P.guard || 1, gauge0: P.gauge || 0, awake: awakeOf(CAMP, id), skill: k.skill, who: `${nameOf(id)} · ${introOf(id)}`, c1: CUT_BG[k.role], bg: CUT_BG[k.role], bolt: BOLT[k.role] || '#ffffff', color: r.color };
   });
 }
-buildStats(PICK);
+buildStats(PICK, RAID_ON);
 const SKILL_ORDER = ordered;
 document.getElementById('syn').innerHTML = teamSynergy(PICK).filter(x => x.on).map(x => `<b>${x.name}</b>${x.desc}`).join(' · ');
 let SYNERGY = FX.skill;
@@ -105,6 +113,7 @@ const cast = o => { o.castShadow = true; o.receiveShadow = true; return o; };
 const ARENA = buildArena(AK, { place: CHD.place, THREE, scene, tex, cast, hemi, sun, fill, glowT, tween, reveal: () => showReveal() });
 const { boss, arms } = ARENA;
 { const an = ARENA.name; ARENA.name = () => AK === 4 ? an() : CHD.boss; }   // 보스 이름은 동네마다
+if (NOBOSS) { boss.visible = false; document.body.classList.add('noboss'); const bi = document.querySelector('.bname i'); if (bi) bi.textContent = '적 팀'; }
 
 /* ───────── 친구들 ───────── */
 function spriteTex(id, pose, expr, cb) {
@@ -114,7 +123,7 @@ function spriteTex(id, pose, expr, cb) {
 function makeUnit(id) {
   const st = STATS[id];
   const spr = makeChibi(id, { scale: 1.3, noShadow: true, lookUp: .2 }); spr.position.set(st.home[0] - 9, 0, st.home[1]);
-  const u = { id, st, hp: st.hp, max: st.hp, home: new THREE.Vector3(st.home[0], 0, st.home[1]), pos: new THREE.Vector3(st.home[0] - 9, 0, st.home[1]), atkT: rnd(0, st.rate), gauge: rnd(.25, .55), shield: 0, shieldT: 0, dead: false, spr, ch: spr.userData.chibi, hitT: 0, lunge: 0, step: 0 };
+  const u = { id, st, hp: st.hp, max: st.hp, home: new THREE.Vector3(st.home[0], 0, st.home[1]), pos: new THREE.Vector3(st.home[0] - 9, 0, st.home[1]), atkT: rnd(0, st.rate), gauge: Math.min(.95, rnd(.25, .55) + st.gauge0), shield: 0, shieldT: 0, dead: false, spr, ch: spr.userData.chibi, hitT: 0, lunge: 0, step: 0 };
   u.ring = new THREE.Mesh(new THREE.RingGeometry(.42, .6, 32), new THREE.MeshBasicMaterial({ color: st.color, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); u.ring.rotation.x = -Math.PI / 2;
   u.shadow = new THREE.Mesh(new THREE.CircleGeometry(.38, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .35 })); u.shadow.rotation.x = -Math.PI / 2;
   u.bubble = new THREE.Sprite(additive('#7fb3ff', 0)); u.bubble.scale.set(1.9, 2.6, 1);
@@ -134,6 +143,7 @@ const stunStars = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = new
 function damageBoss(n, opts = {}) {
   if (B.dead || over) return;
   if (mobsAlive().length) { damageMob(n, opts); return; }   // 잡몹이 보스를 지킨다
+  if (NOBOSS || !bossAwake()) return;
   if (opts.normal && B.blind > 0) { if (Math.random() < .35) popText(bossCenter.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(0, 1.2), 1)), 'block', 'MISS'); return; }
   const crit = opts.crit ?? Math.random() < .15, dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * (B.vanish > 0 ? .5 : 1) * rnd(.92, 1.08));
   B.hp -= dmg; B.flashT = .12; KS.fx(crit ? 'crit' : 'hit'); if (RAID_ON) { raidDmg += dmg; const el = $('raid-dmg'); if (el) el.querySelector('b').textContent = fmt(raidDmg); }
@@ -152,23 +162,26 @@ function damageBoss(n, opts = {}) {
 function hurt(u, n, cls = 'taken') {
   if (u.dead || over) return;
   if (veilT > 0) { popText(u.pos.clone().add(new THREE.Vector3(0, 2.4, 0)), 'block', '회피!'); return; }
-  let left = Math.round(n * FX.guard * rnd(.92, 1.08));
+  let left = Math.round(n * FX.guard * u.st.guard * rnd(.92, 1.08));
   if (u.shield > 0) { const used = Math.min(u.shield, left); u.shield -= used; left -= used; if (used) popText(u.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'block', '막음 ' + fmt(used)); }
   if (left <= 0) return;
   u.hp -= left; u.hitT = .18; if (u.hp > 0) { u.ch.play('hit'); KS.fx('ouch'); } popText(u.pos.clone().add(new THREE.Vector3(.3, 2.3, 0)), cls, '-' + fmt(left));
-  if (u.hp <= 0) { u.hp = 0; u.dead = true; u.ch.set('down'); KS.fx('down'); u.ring.visible = false; if (!alive().length) { if (RAID_ON && squadNo < SQUADS.length - 1) nextSquad(); else finish(false); } }
+  if (u.hp <= 0) { if (!LOG.down) LOG.down = { id: u.id, row: u.st.row, role: u.st.role, by: LOG.by }; u.hp = 0; u.dead = true; u.ch.set('down'); KS.fx('down'); u.ring.visible = false; if (!alive().length) { if (RAID_ON && squadNo < SQUADS.length - 1) nextSquad(); else finish(false); } }
 }
 function heal(u, n) { if (u.dead) return; if (u.sleep > 0) wakeUnit(u, '깼다!'); if (n > 0) { u.ch.face('happy', .8); KS.fx('heal'); } const v = Math.min(u.max - u.hp, Math.round(n)); u.hp += v; popText(u.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), 'heal', '+' + fmt(v)); flash('#7dff9e', 2.4, u.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), .6); }
 
 /* ───────── 잡몹: 웨이브 2번을 다 잡으면 보스가 깨어난다 ───────── */
-const MOBS = [], WAVE_SIZE = [4], WAVES = WAVE_SIZE.length;   // 짧고 시원하게: 웨이브 1번
+// 본편 스테이지는 적 팀(역할이 섞인 웨이브): 1~4는 적만 2웨이브, 5는 적 1웨이브 뒤 보스. 탑 · 훈련 · 레이드는 예전처럼 졸개 4마리 → 보스
+const MOBS = [], WAVE_LIST = PLAN ? PLAN.waves : [[null, null, null, null]], WAVE_SIZE = WAVE_LIST.map(w => w.length), WAVES = WAVE_SIZE.length;
 let wave = 0, mobKills = 0, firstSpawn = false, combo = 0, comboT = 0, bestCombo = 0;
 // 이미 깬 스테이지는 웨이브를 건너뛰고 바로 보스전도 할 수 있다
-const CLEARED = !TRAIN && !RAID_ON && !IN_TOWER && STAGE < progOf(CAMP, CH0);
+const CLEARED = !TRAIN && !RAID_ON && !IN_TOWER && !NOBOSS && STAGE < progOf(CAMP, CH0);
 const mobsAlive = () => MOBS.filter(m => !m.dead);
 const MOB_NAME = { 1: '은행 열매', 2: '고장 난 모니터', 3: '꼬마 유령', 4: '벽돌 졸개', 5: '졸개', 6: '표 검사 로봇', 7: '떡꼬치', 8: '골판지 상자', 9: '탱탱볼', 10: '볏단 꼬마', 11: '크레파스', 12: '꼬마 반창고', 13: '아기 도마뱀' };
 const mobName = () => MOB_NAME[AK] || '졸개';
-function makeMob() {
+const FOE_COLOR = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' }, FOE_TEX = {};
+const foeIcon = role => FOE_TEX[role] || (FOE_TEX[role] = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#fffaf0'; x.strokeStyle = '#231c17'; x.lineWidth = 7; x.beginPath(); x.arc(48, 48, 42, 0, 7); x.fill(); x.stroke(); x.font = '52px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(FOE[role].icon, 48, 52); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })());
+function makeMob(role) {
   // 카툰 느낌: 툰 재질 + 잉크 외곽선 + 큰 눈 · 볼터치 · 작은 발
   const g = new THREE.Group(), ink = new THREE.MeshBasicMaterial({ color: '#231c17', side: THREE.BackSide }), M = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, emissive: c, emissiveIntensity: .28 }, o)), add = (geo, m, x, y, z, line = .07) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); if (line && !m.transparent) { const l = new THREE.Mesh(geo, ink); l.scale.setScalar(1 + line); o.add(l); } return o; };
   let eyeY = .55, eyeZ = .38;
@@ -192,25 +205,40 @@ function makeMob() {
   });
   if (AK !== 3) [-.14, .14].forEach(x => add(new THREE.SphereGeometry(.09, 8, 6), M('#3a2f2a'), x, .05, .05, .1).scale.set(1, .6, 1.3));   // 작은 발
   const sh = new THREE.Mesh(new THREE.CircleGeometry(.42, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .02; g.add(sh);
+  if (role) {   // 역할 표시: 발밑 색 고리 + 머리 위 아이콘
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.44, .56, 28), new THREE.MeshBasicMaterial({ color: FOE_COLOR[role], transparent: true, opacity: .85, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; g.add(ring);
+    const ic = new THREE.Sprite(new THREE.SpriteMaterial({ map: foeIcon(role), depthTest: false, transparent: true })); ic.scale.set(.42, .42, 1); ic.position.set(-.55, 1.45, 0); ic.renderOrder = 21; g.add(ic);
+    if (role === 'shield') { add(new THREE.BoxGeometry(.62, .7, .08), M('#5b8def'), .05, .48, .5, .05); add(new THREE.BoxGeometry(.14, .14, .1), M('#ffd23f'), .05, .52, .55, 0); }
+  }
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(.8, .1), new THREE.MeshBasicMaterial({ color: '#231c17', depthTest: false })), fill = new THREE.Mesh(new THREE.PlaneGeometry(.76, .06), new THREE.MeshBasicMaterial({ color: '#ff5a4a', depthTest: false }));
   bg.position.set(0, 1.45, 0); fill.position.set(0, 1.45, .01); bg.renderOrder = fill.renderOrder = 20; g.add(bg, fill); g.userData.fill = fill;
   return g;
 }
-function spawnMobs(n) {
-  for (let i = 0; i < n; i++) {
-    const g = makeMob(), pos = new THREE.Vector3(rnd(3.2, 6.2), 0, rnd(-1.6, 1.5)), max = Math.round(900 * SM.hp);
-    const m = { g, pos, hp: max, max, atkT: rnd(1, 2), dead: false, bob: Math.random() * 6, y: 5 + i * .6 };
+const MOB_HP = NOBOSS ? 3300 : 900;
+function spawnMobs(n) { spawnWave(Array.from({ length: n }, () => PLAN ? 'rush' : null)); }
+function spawnWave(roles) {
+  const zs = [-1.5, 1.3, -.2, .7, -1.0];
+  roles.forEach((role, i) => {
+    const F = role ? FOE[role] : null, x = role === 'shield' ? 3.0 : F && F.back ? rnd(5.6, 6.4) : rnd(3.5, 5.0);
+    const g = makeMob(role), pos = new THREE.Vector3(x, 0, zs[i % zs.length] + rnd(-.2, .2)), max = Math.round(MOB_HP * SM.hp * (F ? F.hp : 1));
+    const m = { g, pos, hp: max, max, role, atkT: rnd(1, 2), skT: rnd(2.5, 4), dead: false, bob: Math.random() * 6, y: 5 + i * .6 };
     g.scale.setScalar(1.45); g.position.set(pos.x, m.y, pos.z); scene.add(g); MOBS.push(m);
-  }
+  });
   KS.fx('warn');
+  const sp = [...new Set(roles.filter(r => r && r !== 'rush'))];
+  if (sp.length) setTimeout(() => { if (!over) sayBoss(sp.map(r => `${FOE[r].icon} ${FOE[r].pre} ${mobName()}`).join(' · '), 2.8); }, 700);
 }
+const foeAlive = role => MOBS.some(m => !m.dead && m.role === role);
+const foeName = m => m.role ? `${FOE[m.role].pre} ${mobName()}` : mobName();
 function damageMob(n, opts = {}) {
   const live = mobsAlive(); if (!live.length) return;
   if (!opts.normal && !opts.one && live.length > 1) { live.forEach(m2 => damageMob1(m2, n * .8, Object.assign({}, opts, { one: true }))); return; }   // 스킬은 잡몹 전부를 한 번에
   damageMob1(live.sort((a, b) => a.pos.x - b.pos.x)[0], n, opts);   // 일반 공격은 맨 앞 잡몹부터
 }
 function damageMob1(m, n, opts) {
-  const crit = opts.crit ?? Math.random() < .15, dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * rnd(.92, 1.08));
+  const guarded = m.role !== 'shield' && foeAlive('shield');   // 방패가 살아 있으면 다른 적은 피해 절반
+  const crit = opts.crit ?? Math.random() < .15, dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * (guarded ? .5 : 1) * rnd(.92, 1.08));
+  if (guarded && Math.random() < .25) popText(m.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'block', '🛡️ 방패가 막는 중');
   m.hp -= dmg; m.flash = .12; m.punch = .18; KS.fx(crit ? 'crit' : 'hit');
   popText(m.pos.clone().add(new THREE.Vector3(rnd(-.3, .3), 1.7, .4)), crit ? 'big' : 'mid', fmt(dmg));
   if (m.hp <= 0) {
@@ -225,16 +253,21 @@ function damageMob1(m, n, opts) {
 }
 function stepMobs(dt) {
   comboT = Math.max(0, comboT - dt);
-  if (!firstSpawn) { firstSpawn = true; spawnMobs(WAVE_SIZE[0]); sayBoss(`${mobName()} 떼가 나타났다!`, 3.4); }
+  if (!firstSpawn) { firstSpawn = true; spawnWave(WAVE_LIST[0]); sayBoss(PLAN ? `${mobName()} 무리가 나타났다!${WAVES > 1 ? ` (웨이브 1/${WAVES})` : ''}` : `${mobName()} 떼가 나타났다!`, 3.4); }
   MOBS.forEach(m => {
     if (m.dead) return;
     if (m.y > 0) { m.y = Math.max(0, m.y - dt * 9); if (!m.y) KS.fx('hit'); }
     m.bob += dt * 6; m.flash = Math.max(0, (m.flash || 0) - dt);
     const live = alive(); if (!live.length) return;
-    const tgt = live.reduce((a, u) => u.pos.distanceTo(m.pos) < a.pos.distanceTo(m.pos) ? u : a, live[0]);
+    const F = m.role ? FOE[m.role] : null, dmg = 110 * SM.dmg * (F ? F.dmg : 1) * (m.role !== 'buff' && foeAlive('buff') ? 1.3 : 1) * (NOBOSS ? 1.6 : 1);
+    if (!m.y && F) foeSkill(m, dt, live);
+    // 닌자: 내려앉고 조금 뒤 우리 뒷줄 뒤로 순간이동해서 맨 뒤 친구를 노린다
+    const back = live.reduce((a, u) => u.pos.x < a.pos.x ? u : a, live[0]);
+    const tgt = m.role === 'sneak' && m.warped ? (m.mark && !m.mark.dead ? m.mark : back) : live.reduce((a, u) => u.pos.distanceTo(m.pos) < a.pos.distanceTo(m.pos) ? u : a, live[0]);
     const d = tgt.pos.clone().sub(m.pos); d.y = 0; const len = d.length();
-    if (len > 1.8 && !m.y) m.pos.add(d.multiplyScalar(Math.min(1, dt * 1.3 / len)));
-    else if (!m.y && (m.atkT -= dt) <= 0) { m.atkT = rnd(1.2, 1.6); m.lunge = .25; hurt(tgt, 110 * SM.dmg); }
+    if (F && F.back) { if (!m.y && (m.atkT -= dt) <= 0) { m.atkT = rnd(1.8, 2.3); m.lunge = .25; const t2 = live.reduce((a, u) => u.pos.x > a.pos.x ? u : a, live[0]); bolt(m.pos.clone().add(new THREE.Vector3(0, .8, 0)), t2.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), FOE_COLOR[m.role], .4, () => { LOG.by = m.role; hurt(t2, dmg); }, .35); } }
+    else if (len > 1.8 && !m.y) m.pos.add(d.multiplyScalar(Math.min(1, dt * 1.3 * (F ? F.spd : 1) / len)));
+    else if (!m.y && (m.atkT -= dt) <= 0) { m.atkT = rnd(1.2, 1.6); m.lunge = .25; LOG.by = m.role; hurt(tgt, dmg); }
     m.lunge = Math.max(0, (m.lunge || 0) - dt);
     const lx = m.lunge > 0 ? -Math.sin(m.lunge / .25 * Math.PI) * .3 : 0;
     m.punch = Math.max(0, (m.punch || 0) - dt); const sq = Math.abs(Math.sin(m.bob)), pk = m.punch > 0 ? Math.sin(m.punch / .18 * Math.PI) * .25 : 0;
@@ -243,9 +276,27 @@ function stepMobs(dt) {
   });
   if (wave < WAVES && !mobsAlive().length && firstSpawn) {
     wave++;
-    if (wave < WAVES) { spawnMobs(WAVE_SIZE[wave]); sayBoss(`웨이브 ${wave + 1}!`, 3.4); }
+    if (wave < WAVES) { spawnWave(WAVE_LIST[wave]); sayBoss(`웨이브 ${wave + 1}/${WAVES}!`, 3.4); }
+    else if (NOBOSS) finish(true);
     else { KS.fx('reveal'); sayBoss(`${ARENA.name()}이(가) 깨어났다!`, 3); shake(.25, .5); flash(ARENA.hitColor, 8, bossCenter, .8); B.slamT = 2; B.bombT = 5; }
   }
+}
+// 역할별 특수 행동
+function foeSkill(m, dt, live) {
+  if (m.role === 'sneak' && !m.warped && (m.skT -= dt) <= 0) {
+    m.warped = true; const back = live.reduce((a, u) => u.pos.x < a.pos.x ? u : a, live[0]); m.mark = back;
+    flash('#9b7bff', 2.5, m.pos.clone().add(new THREE.Vector3(0, .6, 0)), .35); m.pos.set(back.pos.x - 1.4, 0, back.pos.z + rnd(-.3, .3)); flash('#9b7bff', 2.5, m.pos.clone().add(new THREE.Vector3(0, .6, 0)), .35);
+    KS.fx('swing'); popText(m.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'info', `🥷 뒷줄 ${nameOf(back.id)}을(를) 노린다!`);
+  }
+  if (m.role === 'heal' && (m.skT -= dt) <= 0) {
+    m.skT = 4; const hurtM = MOBS.filter(x => !x.dead && x.hp < x.max * .92).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+    if (hurtM) { const h = Math.round(hurtM.max * .22); hurtM.hp = Math.min(hurtM.max, hurtM.hp + h); beam(m.pos.clone().add(new THREE.Vector3(0, .8, 0)), hurtM.pos.clone().add(new THREE.Vector3(0, .8, 0)), '#5fdc7a'); popText(hurtM.pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'heal', '+' + fmt(h)); }
+  }
+  if (m.role === 'jam' && (m.skT -= dt) <= 0) {
+    m.skT = 6; const u = live.slice().sort((a, b) => b.gauge - a.gauge)[0];
+    if (u && u.gauge > .1) { u.gauge = Math.max(0, u.gauge - .3); bolt(m.pos.clone().add(new THREE.Vector3(0, 1, 0)), u.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), '#ffd23f', .35, null, .3); popText(u.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'block', '📡 게이지 -30%'); }
+  }
+  if (m.role === 'buff' && (m.skT -= dt) <= 0) { m.skT = 3; flash('#ff9f1c', 3, m.pos.clone().add(new THREE.Vector3(0, .5, 0)), .4); }
 }
 const bossAwake = () => wave >= WAVES;
 function skipWaves() { wave = WAVES; firstSpawn = true; B.slamT = 2.5; B.bombT = 5; }
@@ -636,7 +687,7 @@ function nextSquad() {
   squadNo++; squadT = 0; const ids = SQUADS[squadNo];
   // 앞 조는 손 흔들며 빠지고
   units.forEach(u => { const o = u; o.bar.remove(); tween(.6, k => { o.spr.position.x -= .25; o.spr.position.y = Math.sin(k * Math.PI) * .4; o.ring.visible = o.shadow.visible = false; }, () => scene.remove(o.spr, o.ring, o.shadow, o.bubble)); });
-  PICK = ids; setFx(ids); SYNERGY = FX.skill; buildStats(ids);
+  PICK = ids; setFx(ids); SYNERGY = FX.skill; buildStats(ids, true);
   units.splice(0, units.length, ...ordered.map(makeUnit)); units.forEach(u => { u.gauge = Math.max(u.gauge, .6); });
   queue.length = 0; renderSkills();
   const syn = teamSynergy(ids).filter(x => x.on).map(x => x.name).join(' · ');
@@ -696,7 +747,7 @@ function finish(win) {
     $('r-sub').textContent = win ? 'STAGE CLEAR' : 'STAGE FAILED';
     $('r-title').textContent = win ? '승리!' : clockT <= 0 ? '시간 초과…' : '패배…';
     $('r-stars').innerHTML = [0, 1, 2].map(i => drawIcon(i < stars ? 'star' : 'starOff', i === 1 ? 46 : 36)).join('');
-    $('r-time').innerHTML = win ? `${Math.round(TIME_LIMIT - clockT)}초 만에 ${josa(ARENA.name(), '을', '를')} 쓰러뜨렸다 · 남은 친구 ${left}명${newStars ? `<br><b style="color:#ffd779">새 별 ${newStars}개 · 보너스 받음!</b>` : stars < 3 ? `<br><small>친구를 더 많이 살리면 별을 더 받아요</small>` : ''}${unlocked ? `<br><b style="color:#ffd779">${IN_TOWER ? `탑 ${STAGE + 1}층` : `스테이지 ${CH0}-${STAGE + 1}`} 열림!</b>` : ''}${chapOpen ? [].concat(chapOpen).map(n => `<br><b style="color:#9dffb0">새 챕터 「${CHAPTERS[n - 1].place}」 열림!</b>`).join('') : ''}<br>함께한 친구들 경험치 +${xpGain}${lvUps.length ? ` · <b style="color:#ffd779">${lvUps.map(([id, l]) => `${nameOf(id)} Lv.${l}`).join(', ')} 레벨 업!</b>` : ''}${treasureGot ? `<br><b style="color:#ffd23f">학교 보물 · ${TREASURES[treasureGot].name}! (${TREASURES[treasureGot].desc})</b>` : ''}${gearGot ? `<br><b style="color:#9ad5ff">장비 획득 · ${STATIONERY[gearGot].name}! (${STATIONERY[gearGot].desc})</b>` : ''}${tickets ? `<br><b style="color:#ffd779">뽑기권 ${tickets}장 받음! 캠퍼스 뽑기에서 써요</b>` : ''}${bondUp.length ? `<br>함께한 친구들 친밀도 +1` : ''}` : `${josa(ARENA.name(), '이', '가')} 너무 강했다. 캠퍼스에서 친구를 키우거나 건물을 지어 보자.`;
+    $('r-time').innerHTML = win ? `${Math.round(TIME_LIMIT - clockT)}초 만에 ${NOBOSS ? '적 무리를 물리쳤다' : josa(ARENA.name(), '을', '를') + ' 쓰러뜨렸다'} · 남은 친구 ${left}명${newStars ? `<br><b style="color:#ffd779">새 별 ${newStars}개 · 보너스 받음!</b>` : stars < 3 ? `<br><small>친구를 더 많이 살리면 별을 더 받아요</small>` : ''}${unlocked ? `<br><b style="color:#ffd779">${IN_TOWER ? `탑 ${STAGE + 1}층` : `스테이지 ${CH0}-${STAGE + 1}`} 열림!</b>` : ''}${chapOpen ? [].concat(chapOpen).map(n => `<br><b style="color:#9dffb0">새 챕터 「${CHAPTERS[n - 1].place}」 열림!</b>`).join('') : ''}<br>함께한 친구들 경험치 +${xpGain}${lvUps.length ? ` · <b style="color:#ffd779">${lvUps.map(([id, l]) => `${nameOf(id)} Lv.${l}`).join(', ')} 레벨 업!</b>` : ''}${treasureGot ? `<br><b style="color:#ffd23f">학교 보물 · ${TREASURES[treasureGot].name}! (${TREASURES[treasureGot].desc})</b>` : ''}${gearGot ? `<br><b style="color:#9ad5ff">장비 획득 · ${STATIONERY[gearGot].name}! (${STATIONERY[gearGot].desc})</b>` : ''}${tickets ? `<br><b style="color:#ffd779">뽑기권 ${tickets}장 받음! 캠퍼스 뽑기에서 써요</b>` : ''}${bondUp.length ? `<br>함께한 친구들 친밀도 +1` : ''}` : `${josa(ARENA.name(), '이', '가')} 너무 강했다. 캠퍼스에서 친구를 키우거나 건물을 지어 보자.`;
     $('r-rw').innerHTML = RES_ORDER.filter(k => rw[k]).map(k => `<span class="rs">${drawIcon(k, 20)}+${rw[k]}</span>`).join('');
     if (TRAIN) { $('r-sub').textContent = 'TRAINING'; $('r-title').textContent = win ? '훈련 성공!' : '훈련 실패…'; }
     if (RAID_ON) { $('r-sub').textContent = 'CLASS RAID'; $('r-title').textContent = raidMsg.nb ? '최고 기록!' : '레이드 끝!'; $('r-stars').innerHTML = ''; }
@@ -716,7 +767,7 @@ function finish(win) {
       ${team ? `<div class="rt-team${xpRows.length > 5 ? ' many' : ''}">${team}</div>` : ''}
       ${chips.length ? `<div class="rt-chips">${chips.map(([ic, tx, c], i) => `<span style="--c:${c};animation-delay:${.6 + i * .15}s">${drawIcon(ic, 18)}${tx}</span>`).join('')}</div>` : ''}
       ${RAID_ON ? `<div class="raid-res"><small>${clsName(raidMsg.cls)}에 더한 피해</small><b data-n="${raidMsg.d}">0</b><span>친구 ${RAID_ALL.length}명 · ${SQUADS.length}조 출격 · 내 이번 주 합계 ${fmt(raidMsg.total)} · 광폭화 ${raidRage}단계 · 오늘 남은 도전 ${raidMsg.left}번</span></div>` : ''}
-      ${!win && !TRAIN && !RAID_ON ? `<div class="rt-tip">${drawIcon('info', 16)}<span>캠퍼스에서 친구를 레벨업하거나 장비를 끼우면 더 세져요</span></div>` : ''}`;
+      ${!win && !TRAIN && !RAID_ON ? `<div class="rt-tip">${drawIcon('info', 16)}<span>${loseTip()}</span></div>` : ''}`;
     $('r-rw').innerHTML = RES_ORDER.filter(k => rw[k]).map(k => `<span class="rs">${drawIcon(k, 20)}<b data-n="${rw[k]}">+0</b></span>`).join('');
     const showResult = () => {
     $('result').hidden = false;
@@ -745,6 +796,19 @@ if (RAID_ON) { document.getElementById('st-title').textContent = `반 대항 레
 $('go').onclick = () => { if (RAID_ON) skipWaves(); KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon', 'ginkgo', 'neon', 'storm', 'ghost'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
 $('r-retry').onclick = () => location.reload();
 // 이기면 바로 다음 스테이지로 (동네 마지막이면 새로 열린 동네 1스테이지)
+// 진 이유를 한 줄로: 시간 · 먼저 쓰러진 친구 · 남은 적
+function loseTip() {
+  const left = MOBS.filter(m => !m.dead).map(m => m.role), d = LOG.down, has = r => left.includes(r), team = units.map(u => u.st);
+  if (d && d.by === 'sneak' && d.row !== 'front') return `닌자가 뒷줄 ${nameOf(d.id)}을(를) 먼저 쓰러뜨렸어요 → 뒷줄에 체력이 높은 친구를 하나 두거나, 닌자가 넘어오면 바로 스킬로 잡아요`;
+  if (has('shield') && left.length > 1) return '방패 적이 살아 있어서 다른 적이 잘 안 맞았어요 → 단일 공격 스킬로 방패부터 잡아요';
+  if (has('heal')) return '구급 적이 계속 치료했어요 → 폭발·마법 같은 광역 스킬로 한꺼번에 줄여요';
+  if (d && d.role === 'healer') return `회복 친구 ${nameOf(d.id)}이(가) 먼저 쓰러졌어요 → 회복 친구는 중간이나 뒷줄에, 앞줄엔 방어 친구를 둬요`;
+  if (d && d.row === 'front' && !team.some(t => t.role === 'tank' && t.row === 'front')) return '앞줄이 오래 못 버텼어요 → 앞줄에 방어 친구를 넣어 보세요';
+  if (has('buff')) return '깃발 적 때문에 적이 세졌어요 → 깃발 적부터 잡아요';
+  if (has('jam')) return '전파 적이 스킬 게이지를 깎았어요 → 게이지가 차면 아끼지 말고 바로 써요';
+  if (clockT <= 0) return '시간이 모자랐어요 → 광역 딜러를 넣거나 스킬을 더 자주 써 보세요';
+  return '캠퍼스에서 친구를 레벨업하거나 장비를 끼우면 더 세져요';
+}
 function nextStageOf() {
   if (TRAIN || RAID_ON) return null; const g = loadCampus(); if (!g) return null;
   if (STAGE < maxStageOf(CH0)) return progOf(g, CH0) > STAGE ? [CH0, STAGE + 1] : null;
@@ -817,7 +881,7 @@ function frame() {
   const now = performance.now() / 1000;
   // 보스 모습
   ARENA.idle(now, B, real);
-  stunStars.visible = B.stun > 0 && !over; stunStars.children.forEach((s, i) => { const a = now * 4 + i * 2.1; s.position.set(Math.cos(a) * .9, Math.sin(now * 8 + i) * .1, Math.sin(a) * .9); });
+  stunStars.visible = B.stun > 0 && !over && !NOBOSS; stunStars.children.forEach((s, i) => { const a = now * 4 + i * 2.1; s.position.set(Math.cos(a) * .9, Math.sin(now * 8 + i) * .1, Math.sin(a) * .9); });
   // 친구 모습
   units.forEach(u => {
     if (u.lunge > 0) u.lunge = Math.max(0, u.lunge - real * speed * (paused ? 0 : 1));
@@ -834,6 +898,7 @@ function frame() {
     u.bar.style.left = x + 'px'; u.bar.style.top = y + 'px'; u.bar.style.opacity = u.dead ? 0 : 1;
     u.bar.querySelector('i').style.width = (u.hp / u.max * 100) + '%';
   });
+  if (NOBOSS) { const el = $('boss-name'), t = `웨이브 ${Math.min(wave + 1, WAVES)}/${WAVES} · 남은 적 ${mobsAlive().length}`; if (el.textContent !== t) el.textContent = t; }
   // 보스 체력바 (3겹)
   B.trail += (Math.max(0, B.hp) - B.trail) * Math.min(1, real * 3);
   const L = LAYERS[B.layer];
