@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from './load.mjs';
+load('kits.js', 'arenarules.js');
+const AR = globalThis.AR;
+const H = 3600e3;
+
+test('티어: 100트로피마다 한 칸', () => {
+  assert.equal(AR.tierOf(0).name, '새내기 II');
+  assert.equal(AR.tierOf(150).name, '새내기 I');
+  assert.equal(AR.tierOf(1400).name, '학생회 회장');
+  assert.equal(AR.tierOf(1499).group, '학생회');
+  assert.equal(AR.tierOf(1500).group, '전교권');
+  assert.equal(AR.tierOf(999999).next, null);
+  assert.equal(AR.TIERS.length, 16);
+});
+test('트로피: 이기면 상대 차이·연승 반영', () => {
+  assert.equal(AR.winGain(500, 500, 1), 20);
+  assert.equal(AR.winGain(500, 1500, 1), 40);
+  assert.equal(AR.winGain(1500, 0, 1), 8);
+  assert.equal(AR.winGain(500, 500, 3), 24);
+  assert.equal(AR.winGain(500, 500, 9), 28);
+});
+test('트로피: 지면 4~20 감소', () => {
+  assert.equal(AR.loseLoss(500, 500), 10);
+  assert.equal(AR.loseLoss(1500, 0), 20);
+  assert.equal(AR.loseLoss(0, 1500), 4);
+});
+test('방어 기록 반영: sync 이후만, 공격 승은 절반(최소 2) 감소, 방어 승 +3, 무승부 0', () => {
+  assert.deepEqual(AR.defenseDelta([{ win: true, dt: 30, ts: 5 }, { win: false, dt: 0, ts: 6 }, { win: true, dt: 2, ts: 1 }], 2), { dt: -12, sync: 6 });
+  assert.equal(AR.defenseDelta([{ win: true, dt: 2, ts: 9 }], 0).dt, -2);
+  assert.deepEqual(AR.defenseDelta([{ win: 'draw', dt: 0, ts: 9 }], 0), { dt: 0, sync: 9 });
+  assert.deepEqual(AR.defenseDelta([], 7), { dt: 0, sync: 7 });
+});
+test('입장권: 1시간에 1장, 자동은 8장까지, 넘게 가진 건 유지', () => {
+  assert.deepEqual(AR.ticketsNow({ tickets: 0, tAt: 0 }, 3.5 * H), { tickets: 3, tAt: 3 * H });
+  assert.equal(AR.ticketsNow({ tickets: 7, tAt: 0 }, 10 * H).tickets, 8);
+  assert.equal(AR.ticketsNow({ tickets: 12, tAt: 0 }, 5 * H).tickets, 12);
+});
+test('시즌: 2주 단위 번호, 1000 초과분 절반', () => {
+  assert.equal(AR.seasonOf(AR.SEASON_EPOCH), 1);
+  assert.equal(AR.seasonOf(AR.SEASON_EPOCH + 14 * 864e5 - 1), 1);
+  assert.equal(AR.seasonOf(AR.SEASON_EPOCH + 14 * 864e5), 2);
+  assert.equal(AR.seasonOf(AR.SEASON_EPOCH - 1), 0);
+  assert.equal(AR.seasonEnd(1), AR.SEASON_EPOCH + 14 * 864e5);
+  assert.equal(AR.seasonReset(1600), 1300);
+  assert.equal(AR.seasonReset(800), 800);
+});
+test('메달·보상 표', () => {
+  assert.equal(AR.medalsForWin(0), 10);
+  assert.equal(AR.medalsForWin(1500), 25);
+  assert.equal(AR.dailyReward(0).medal, 30);
+  assert.equal(AR.dailyReward(1500).medal, 50);
+  assert.equal(AR.dailyReward(400).ticket, 0);
+  assert.equal(AR.dailyReward(500).ticket, 1);
+  assert.equal(AR.seasonReward(1500).ticket, 6);
+  assert.equal(AR.seasonReward(1500).medal, 1500);
+  assert.equal(AR.seasonReward(0).ticket, 1);
+  assert.deepEqual(AR.COUNT_REWARDS.map(r => r.n), [1, 10, 30]);
+  assert.deepEqual(AR.SHOP.map(s => [s.id, s.cost, s.daily]), [['ticket', 60, 5], ['gacha', 300, 2], ['gearbox', 200, 2], ['cheer', 600, 1], ['know', 80, 3], ['snack', 80, 3]]);
+});
+test('상대 고르기: 트로피 가까운 순 3명, 최근 상대는 뒤로, 모자라면 다시 넣음', () => {
+  const now = 1e12, L = [{ uid: 'a', trophies: 100 }, { uid: 'b', trophies: 520 }, { uid: 'me', trophies: 500 }, { uid: 'c', trophies: 900 }, { uid: 'd', trophies: 480 }];
+  assert.deepEqual(AR.pickOpponents(L, 'me', 500, { d: now - 60e3 }, now).map(x => x.uid), ['b', 'a', 'c']);
+  assert.deepEqual(AR.pickOpponents(L.filter(x => x.uid !== 'c'), 'me', 500, { d: now - 60e3 }, now).map(x => x.uid), ['b', 'a', 'd']);
+  assert.deepEqual(AR.pickOpponents(L, 'me', 500, { d: now - 31 * 60e3 }, now).map(x => x.uid), ['b', 'd', 'a']);
+  assert.deepEqual(AR.pickOpponents([], 'me', 500, {}, now), []);
+  assert.deepEqual(AR.pickOpponents([{ uid: 'me', trophies: 0 }], 'me', 0, {}, now), []);
+});
