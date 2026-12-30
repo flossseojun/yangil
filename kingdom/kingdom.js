@@ -154,7 +154,8 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
 controls.minZoom = .065; controls.maxZoom = 3; controls.zoomSpeed = 1.2;
 controls.target.set(HOME[0], 0, HOME[1]);
 function placeCamera() { const t = controls.target; camera.position.set(t.x + Math.cos(camAngle) * camDist, camH, t.z + Math.sin(camAngle) * camDist); camera.lookAt(t); controls.update(); }
-function resize() { const w = innerWidth, h = innerHeight, a = w / h, view = a < 1 ? 15 : 11.5; camera.left = -view * a; camera.right = view * a; camera.top = view; camera.bottom = -view; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
+let lastCW = 0, lastCH = 0;
+function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; lastCW = w; lastCH = h; const a = w / h, view = a < 1 ? 15 : 11.5; camera.left = -view * a; camera.right = view * a; camera.top = view; camera.bottom = -view; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
 addEventListener('resize', resize); resize(); camera.zoom = innerWidth / innerHeight < 1 ? .95 : HOME[2]; camera.updateProjectionMatrix(); placeCamera();
 controls.addEventListener('change', () => { const t = controls.target, cx = THREE.MathUtils.clamp(t.x, -260, 360), cz = THREE.MathUtils.clamp(t.z, -220, 320); if (cx !== t.x || cz !== t.z) { const dx = cx - t.x, dz = cz - t.z; t.x = cx; t.z = cz; camera.position.x += dx; camera.position.z += dz; } });
 
@@ -336,10 +337,10 @@ function distMarkDraw(d) {
     // 깬 스테이지 5칸
     const n = distShown(d), cw = 34, px = w / 2 - cw * 2.5;
     if (open) for (let k = 0; k < 5; k++) {   // 깃발 5개: 깬 곳은 색 깃발, 다음 스테이지는 흰 깃발, 남은 곳은 빈 깃대
-      const on = k < n, nxt = k === n, x = px + k * cw + 8, y0 = 88;
-      g.strokeStyle = '#231c17'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y0 + 30); g.lineTo(x, y0); g.stroke();
-      if (on || nxt) { g.fillStyle = on ? (n === 5 ? '#6fc95a' : '#ffd23f') : '#fffaf0'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + 22, y0 + 7); g.lineTo(x, y0 + 15); g.closePath(); g.fill(); g.lineWidth = 3; g.stroke(); }
-      g.fillStyle = '#231c17'; g.beginPath(); g.ellipse(x, y0 + 31, 7, 3, 0, 0, 7); g.fill();
+      const on = k < n, nxt = k === n, x = px + k * cw + 11, y0 = 90;
+      g.strokeStyle = '#231c17'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(x, y0 + 22); g.lineTo(x, y0); g.stroke();
+      if (on || nxt) { g.fillStyle = on ? (n === 5 ? '#6fc95a' : '#ffd23f') : '#fffaf0'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + 16, y0 + 5); g.lineTo(x, y0 + 11); g.closePath(); g.fill(); g.lineWidth = 2.5; g.stroke(); }
+      g.fillStyle = '#231c17'; g.beginPath(); g.ellipse(x, y0 + 23, 5, 2, 0, 0, 7); g.fill();
     }
     const c = distChap(d), t = lv ? '★'.repeat(lv) + '☆'.repeat(DIST_MAX - lv) : open ? DEV_NAME[n] : c && progOf(G, c.n) > 0 ? '전투로 탐험하기' : '아직 못 가요', ty = open ? 142 : 112;
     g.font = '21px Maple, sans-serif'; g.fillStyle = lv ? '#ffd23f' : '#fffaf0'; g.strokeStyle = '#231c17'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeText(t, w / 2, ty); g.fillText(t, w / 2, ty);
@@ -1427,7 +1428,10 @@ function perfCheck() {
   if (el < 4000) return; PERF.done = true; const fps = PERF.n / (el / 1000);
   if (fps < 24) { if (GFX !== 'high') renderer.setPixelRatio(Math.max(1, Math.min(PR_MAX, 1.5))); while (people.length > 10) removePerson(people.find(q => q.id !== 'seojun')); }
 }
+// 아이폰은 켜는 순간·돌리는 중에 화면 크기를 늦게 알려 줄 때가 있다 → 매 프레임 실제 크기를 보고 달라지면 다시 맞춘다
+['orientationchange', 'pageshow'].forEach(ev => addEventListener(ev, () => [50, 300, 800].forEach(t => setTimeout(resize, t))));
 function loop() {
+  if (canvas.clientWidth !== lastCW || canvas.clientHeight !== lastCH) resize();
   const dt = Math.min(clock.getDelta(), .05), now = Date.now(), t = performance.now() / 1000;
   controls.update(); stepLabels(); stepTown(dt); stepFog(dt, t); stepStreet(dt); stepLand(dt, t); stepPeople(dt); stepGifts(dt); perfCheck(); stepAnimated(dt, t); stepLeaves(dt, t); stepSky(dt, t);
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.f(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }

@@ -55,13 +55,13 @@ scene.background = tex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(
 scene.fog = new THREE.Fog('#d5e6ea', 20, 46);
 const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
 const camBase = new THREE.Vector3();
-function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.position.set(-.6, 6.8, 16.5 * Math.max(1, 1.6 / camera.aspect)); camera.lookAt(-.4, 1.0, -.6); camBase.copy(camera.position); camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
+let lastCW = 0, lastCH = 0;
+function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; lastCW = w; lastCH = h; composer.setSize(w, h); camera.aspect = w / h; camera.position.set(-.6, 6.8, 16.5 * Math.max(1, 1.6 / camera.aspect)); camera.lookAt(-.4, 1.0, -.6); camBase.copy(camera.position); camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .75, .5, 1.0);
 composer.addPass(bloom); composer.addPass(new OutputPass());
-addEventListener('resize', () => { composer.setSize(innerWidth, innerHeight); }); 
-addEventListener('resize', resize); resize(); composer.setSize(innerWidth, innerHeight); composer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'high' ? 3 : GFX === 'low' ? 1.25 : 2));
+addEventListener('resize', resize); composer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'high' ? 3 : GFX === 'low' ? 1.25 : 2)); resize();
 
 const hemi = new THREE.HemisphereLight('#fffbe8', '#7a7a4a', 1.05); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff2d0', 1.9); sun.position.set(-7, 11, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -999,7 +999,9 @@ function step(dt) {
 
 /* ───────── 그리기 ───────── */
 const clock = new THREE.Clock();
+['orientationchange', 'pageshow'].forEach(ev => addEventListener(ev, () => [50, 300, 800].forEach(t => setTimeout(resize, t))));
 function frame() {
+  if (canvas.clientWidth !== lastCW || canvas.clientHeight !== lastCH) resize();
   const raw = Math.min(clock.getDelta(), .25), real = Math.min(raw, .05);   // 컷인 · 필살기는 실제 시간(raw), 전투는 끊김 방지용(real)
   if (!paused) {
     if (cutLock > 0) { cutLock -= raw; if (cutLock <= 0) { const f = pendingCast; pendingCast = null; f && f(); if (!ultT && queue.length) setTimeout(() => useSkill(queue.shift()), 80); } runTweens(0); }

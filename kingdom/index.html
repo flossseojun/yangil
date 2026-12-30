@@ -622,6 +622,7 @@
   #goal:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); } #goal[hidden] { display: none; }
   .gl-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #fffaf0; border: 2px solid var(--ink); } .gl-ic .ico { display: block; }
   .gl-t { display: flex; flex-direction: column; min-width: 0; } .gl-t small { font: 11px MapleL, sans-serif; color: #5e4a10; } .gl-t b { font: 15px/1.15 Maple, sans-serif; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gl-t em { font: 11px MapleL, sans-serif; font-style: normal; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gl-t em .ico { display: inline-block; }
+  #prog .pg-rk { display: flex !important; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; padding: 4px 8px !important; font-size: 13px !important; border: 0 !important; border-top: 2px dashed #e0d6c2 !important; border-radius: 0 !important; margin: 0 !important; background: #fffaf0 !important; } #prog .pg-rk b { font-size: 13px !important; } #prog .pg-rk em { font-size: 11px !important; color: #7b7266; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -652,19 +653,19 @@
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">지도 © OpenStreetMap</a>
 <div class="loading" id="loading"><div class="ld-box"><b class="ld-title">양일 캠퍼스</b><small>무너진 양평을 다시 세우자!</small><div class="ld-faces" id="ld-faces"></div><div class="ld-bar"><i id="ld-bar"></i></div><p class="ld-tip" id="ld-tip">캠퍼스를 짓는 중…</p></div></div>
 
-<script src="../avatar.js?v=1798680000"></script>
-<script src="../avatar2.js?v=1798680000"></script>
-<script src="../avatar3.js?v=1798680000"></script>
-<script src="../scene.js?v=1798680000"></script>
-<script src="../fullbody.js?v=1798680000"></script>
-<script src="roster.js?v=1798680000"></script>
-<script src="yangpyeong.js?v=1798680000"></script>
-<script src="kits.js?v=1798680000"></script>
-<script src="profiles.js?v=1798680000"></script>
-<script src="ui.js?v=1798680000"></script>
-<script src="raid.js?v=1798680000"></script>
-<script src="cloud.js?v=1798680000"></script>
-<script src="audio.js?v=1798680000"></script>
+<script src="../avatar.js?v=1798700000"></script>
+<script src="../avatar2.js?v=1798700000"></script>
+<script src="../avatar3.js?v=1798700000"></script>
+<script src="../scene.js?v=1798700000"></script>
+<script src="../fullbody.js?v=1798700000"></script>
+<script src="roster.js?v=1798700000"></script>
+<script src="yangpyeong.js?v=1798700000"></script>
+<script src="kits.js?v=1798700000"></script>
+<script src="profiles.js?v=1798700000"></script>
+<script src="ui.js?v=1798700000"></script>
+<script src="raid.js?v=1798700000"></script>
+<script src="cloud.js?v=1798700000"></script>
+<script src="audio.js?v=1798700000"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
 (function () {
@@ -676,7 +677,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1798680000"></script>
-<script type="module" src="notebook.js?v=1798680000"></script>
+<script type="module" src="kingdom.js?v=1798700000"></script>
+<script type="module" src="notebook.js?v=1798700000"></script>
 </body>
 </html>
