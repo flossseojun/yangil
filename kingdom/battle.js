@@ -692,73 +692,155 @@ const SFX = {
   // 둥근 소리 물결이 크게 퍼짐 (확성기)
   rings(u, k, c, n = 5) { for (let i = 0; i < n; i++) tween(i * .12, null, () => { const r = new THREE.Mesh(new THREE.RingGeometry(.6, .78, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.5), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); r.position.copy(u.pos).add(V3(.4, 2, 0)); r.rotation.y = Math.PI / 2; scene.add(r); tween(.8, t => { r.scale.setScalar(1 + t * 4); r.position.x = u.pos.x + .4 + t * 6; r.material.opacity = 1 - t; }, () => scene.remove(r)); }); },
 };
+// ── 부품 2탄: 친구마다 대표 장면이 하나씩 따로 있게 ──
+const addMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.5), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const plainMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
+const life = (obj, dur, step) => { scene.add(obj); tween(dur, t => step(t), () => scene.remove(obj)); };
+const lineOf = (pts, c) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.8), transparent: true }));
+const floatText = (str, c, size, at, dur = .9, rise = 1) => { const sp = textSprite(str, c, size); sp.position.copy(at); tween(dur, t => { sp.position.y = at.y + t * rise; fadeOut(sp, t, .6); }, () => scene.remove(sp)); return sp; };
+Object.assign(SFX, {
+  // 이산: 덤벨을 들었다 놨다 + 1·2·3 숫자
+  liftReps(u, k) { const sp = iconSprite('dumbbell', 1.2 * k), p = u.pos.clone().add(V3(0, 3, 0)); sp.position.copy(p); tween(1.2, t => { sp.position.y = p.y + Math.abs(Math.sin(t * Math.PI * 3)) * .9; fadeOut(sp, t, .8); }, () => scene.remove(sp)); ['1', '2', '3'].forEach((n, i) => tween(.2 + i * .33, null, () => { floatText(n, '#7fb3ff', .7 * k, p.clone().add(V3(.9, .3, 0)), .5); KS.fx('hit'); })); },
+  // 형섭: 적 발밑에 체스판
+  chessboard(u, k) { const p = foeMid(), g = new THREE.Group(); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), plainMat((i + j) % 2 ? '#231c17' : '#fffaf0', 0)); m.rotation.x = -Math.PI / 2; m.position.set((i - 2.5) * .9, .03, (j - 1.5) * .9); g.add(m); } g.position.set(p.x, 0, p.z); life(g, 1.4, t => g.children.forEach((m, n) => { m.material.opacity = Math.min(.85, Math.max(0, t * 6 - n * .08)) * (t > .75 ? (1 - t) * 4 : 1); })); SFX.summon({ pos: p.clone().add(V3(-2.4, 0, 0)) }, k, 'chess', '#ffffff', 2); },
+  // 현수: 등 뒤로 검붉은 기운 + 적 머리 위 땀방울
+  menace(u, k) { const m = new THREE.Mesh(new THREE.ConeGeometry(1.6, 4.5, 20, 1, true), addMat('#8a1a1a', 0)); m.position.copy(u.pos).add(V3(-.3, 2, -.4)); life(m, 1.2, t => { m.material.opacity = Math.sin(t * Math.PI) * .6; m.scale.set(1 + t * .3, 1 + Math.sin(t * 20) * .05, 1); }); foePts().forEach(p => { const d = iconSprite('drop', .4 * k); d.position.copy(p).add(V3(.5, 2.2, 0)); tween(1, t => { d.position.y = p.y + 2.2 - t * .6; fadeOut(d, t); }, () => scene.remove(d)); }); },
+  // 범식: 팀 둘레에 가시
+  spikes(u, k) { const c = teamCenter(); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, m = new THREE.Mesh(new THREE.ConeGeometry(.18, 1.1, 8), plainMat('#ff8a5c', .9)); m.position.set(c.x + Math.cos(a) * 2.8, -.6, c.z + Math.sin(a) * 1.6); life(m, 1.2, t => { m.position.y = t < .2 ? -.6 + t * 6 : t > .8 ? .6 - (t - .8) * 6 : .6; }); } KS.fx('break'); },
+  // 현서(블로킹): 거대한 손바닥이 앞을 막음
+  blockHand(u, k) { const sp = iconSprite('hand', 2.4 * k), x = u.pos.x + 2.6; sp.position.set(x, -1, u.pos.z); tween(1.1, t => { sp.position.y = t < .25 ? -1 + t * 12 : 2; sp.material.rotation = t < .25 ? 0 : Math.sin(t * 25) * .05; fadeOut(sp, t, .75); }, () => scene.remove(sp)); tween(.25, null, () => { shockwave(V3(x, 0, u.pos.z), '#ffffff', 3); KS.fx('hit'); }); },
+  // 은성: 몸에서 번개 튀며 충전
+  charge(u, k) { for (let i = 0; i < 8; i++) tween(i * .09, null, () => { const a = Math.random() * 6.3, p0 = u.pos.clone().add(V3(0, 1.4, 0)), pts = [p0]; for (let j = 1; j <= 5; j++) pts.push(p0.clone().add(V3(Math.cos(a) * j * .35 + rnd(-.15, .15), rnd(-.3, .5) + j * .1, Math.sin(a) * j * .2))); const l = lineOf(pts, '#ffe14d'); life(l, .25, t => { l.material.opacity = 1 - t; }); }); floatText('100%', '#ffe14d', .7 * k, u.pos.clone().add(V3(0, 3.2, 0)), 1); KS.fx('charge'); },
+  // 시온: 디스코 조명
+  disco(u, k) { ['#ff4fd8', '#4fd8ff', '#ffe14d', '#7dff9e'].forEach((c, i) => { const m = new THREE.Mesh(new THREE.ConeGeometry(1.2, 7, 20, 1, true), addMat(c, 0)); m.position.set(u.pos.x + 2 + i * 1.2, 3.5, -.5); life(m, 1.3, t => { m.rotation.z = Math.sin(t * 8 + i * 1.5) * .5; m.material.opacity = Math.sin(t * Math.PI) * .35; }); }); const ball = iconSprite('robot', .9 * k); ball.position.copy(u.pos).add(V3(0, 3.4, 0)); tween(1.2, t => { ball.material.rotation = Math.sin(t * 20) * .3; fadeOut(ball, t); }, () => scene.remove(ball)); },
+  // 윤수(문): 텐션 게이지가 차오름
+  meter(u, k) { const p = u.pos.clone().add(V3(-.9, 1.5, .3)), bg = new THREE.Mesh(new THREE.PlaneGeometry(.35, 2.4), plainMat('#231c17', .8)), fg = new THREE.Mesh(new THREE.PlaneGeometry(.25, 2.3), addMat('#ff5a3c', 1)); bg.position.copy(p); fg.position.copy(p).add(V3(0, 0, .01)); bg.renderOrder = fg.renderOrder = 21; life(bg, 1.2, t => { bg.material.opacity = t > .8 ? (1 - t) * 4 : .8; }); life(fg, 1.2, t => { const f = Math.min(1, t * 2); fg.scale.y = Math.max(.01, f); fg.position.y = p.y - 1.15 + 1.15 * f; fg.material.opacity = t > .8 ? (1 - t) * 5 : 1; }); tween(.55, null, () => floatText('MAX', '#ff5a3c', .6 * k, p.clone().add(V3(0, 1.6, 0)), .7)); },
+  // 현서(드리블): 공이 적 사이를 지그재그로
+  zigzag(u, k) { const ball = iconSprite('soccer', .55 * k), f = foePts(), pts = [u.pos.clone().add(V3(0, .4, 0))]; for (let i = 0; i < 6; i++) { const p = f[i % f.length]; pts.push(V3(u.pos.x + (p.x - u.pos.x) * (i + 1) / 6, .4, (i % 2 ? 1.2 : -.8))); } ball.position.copy(pts[0]); tween(1, t => { const i = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1))), q = t * (pts.length - 1) - i; ball.position.lerpVectors(pts[i], pts[i + 1], q); ball.material.rotation = t * 20; const tr = new THREE.Sprite(additive('#7dff9e', .5)); tr.position.copy(ball.position); tr.scale.set(.35, .35, 1); scene.add(tr); tween(.35, z => { tr.material.opacity = .5 * (1 - z); }, () => scene.remove(tr)); }, () => scene.remove(ball)); },
+  // 민아: 오토바이 바퀴 자국 + 배기 연기
+  skid(u, k) { [-.25, .25].forEach(dz => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, .12), plainMat('#231c17', .7)); m.rotation.x = -Math.PI / 2; m.position.set(u.pos.x, .02, u.pos.z + dz); life(m, 1.3, t => { const L = Math.min(1, t * 2) * 7; m.scale.x = L; m.position.x = u.pos.x + L / 2; m.material.opacity = t > .7 ? .7 * (1 - t) / .3 : .7; }); }); for (let i = 0; i < 6; i++) tween(i * .08, null, () => { const s = iconSprite('smoke', .5 * k); s.position.copy(u.pos).add(V3(-.5 - i * .2, .4, 0)); tween(.7, t => { s.position.y += .01; fadeOut(s, t, .3); }, () => scene.remove(s)); }); KS.fx('dash'); },
+  // 우석: 업어치기 궤적 (큰 반원)
+  judoArc(u, k) { const p = foeMid(), pts = []; for (let i = 0; i <= 30; i++) { const a = Math.PI * i / 30; pts.push(V3(p.x - Math.cos(a) * 2, .3 + Math.sin(a) * 3, p.z)); } const l = lineOf(pts, '#ffffff'); l.material.linewidth = 3; life(l, .8, t => { l.material.opacity = 1 - t; l.geometry.setDrawRange(0, Math.floor(Math.min(1, t * 3) * 31)); }); tween(.35, null, () => { SFX.quake(u, k * .7, '#7fb3ff'); SFX.stamp(u, k, '한판', '#ffffff', p.clone().add(V3(0, 3.2, 0))); }); },
+  // 서은: 멀리뛰기 줄자와 모래
+  longjump(u, k) { const x0 = u.pos.x, x1 = foeMid().x - .5, tape = new THREE.Mesh(new THREE.PlaneGeometry(1, .2), plainMat('#ffd23f', .95)); tape.rotation.x = -Math.PI / 2; tape.position.set(x0, .03, u.pos.z + .8); life(tape, 1.4, t => { const L = Math.min(1, t * 2) * (x1 - x0); tape.scale.x = Math.max(.01, L); tape.position.x = x0 + L / 2; tape.material.opacity = t > .75 ? (1 - t) * 4 : .95; }); tween(.5, null, () => { for (let i = 0; i < 12; i++) { const s = new THREE.Sprite(additive('#e8c98a')); s.scale.set(.3, .3, 1); s.position.set(x1, .2, u.pos.z); const v = V3(rnd(-1.5, 1.5), rnd(1, 2.5), rnd(-.8, .8)); life(s, .6, t => { s.position.set(x1 + v.x * t, .2 + v.y * t - 4 * t * t, u.pos.z + v.z * t); s.material.opacity = 1 - t; }); } floatText(`${(7 + Math.random() * 2).toFixed(2)}m`, '#ffd23f', .7 * k, V3(x1, 2.4, u.pos.z), 1); }); },
+  // 율: 골대 그물 + 공 세 개
+  hoop(u, k) { const p = foeMid().add(V3(-1, 3.6, 0)), rim = new THREE.Mesh(new THREE.TorusGeometry(.6, .06, 8, 24), plainMat('#ff6a3a', 1)), net = new THREE.Mesh(new THREE.CylinderGeometry(.6, .35, .8, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#ffffff', wireframe: true, transparent: true })); rim.rotation.x = Math.PI / 2; rim.position.copy(p); net.position.copy(p).add(V3(0, -.4, 0)); life(rim, 1.5, t => { rim.material.opacity = t > .8 ? (1 - t) * 5 : 1; }); life(net, 1.5, t => { net.material.opacity = t > .8 ? (1 - t) * 5 : 1; }); for (let i = 0; i < 3; i++) tween(i * .3, null, () => { const b = iconSprite('basketball', .45 * k), from = handOf(u); tween(.5, t => { b.position.lerpVectors(from, p, t); b.position.y += Math.sin(t * Math.PI) * 2; }, () => { tween(.3, t => { b.position.set(p.x, p.y - t * 1.4, p.z); fadeOut(b, t); }, () => scene.remove(b)); KS.fx('coin'); floatText('+3', '#ff8a3c', .5 * k, p.clone().add(V3(.8, 0, 0)), .5); }); }); },
+  // 보준: 스피드건 숫자
+  speedgun(u, k) { SFX.streaks(u, k * .7, '#ff6a3a'); const p = u.pos.clone().add(V3(1.5, 3.2, .3)), box = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .9), plainMat('#231c17', .85)); box.position.copy(p); box.renderOrder = 21; life(box, 1.1, t => { box.material.opacity = t > .8 ? (1 - t) * 4 : .85; }); floatText(`${150 + Math.floor(Math.random() * 15)}km/h`, '#7dff9e', .55 * k, p.clone().add(V3(0, 0, .02)), 1.1, .05); },
+  // 시현: 수리검 회전 원
+  ninjaLeaves(u, k) { const p = foeMid().add(V3(0, 1.2, 0)); for (let i = 0; i < 8; i++) { const s = iconSprite('shuriken', .45 * k); tween(1, t => { const a = i / 8 * 6.28 + t * 9, r = 2.2 * (1 - t * .7); s.position.set(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * .6, p.z); s.material.rotation = t * 30; fadeOut(s, t, .8); }, () => scene.remove(s)); } },
+  // 예진: 체크무늬 깃발 + 빨간 속도선
+  checkered(u, k) { SFX.streaks(u, k, '#ff3a3a'); const g = new THREE.Group(); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.3, .3), plainMat((i + j) % 2 ? '#231c17' : '#ffffff', 1)); m.position.set(i * .3, j * .3, 0); g.add(m); } g.position.copy(u.pos).add(V3(-1.2, 2.6, .4)); life(g, 1.2, t => { g.children.forEach(m => { m.position.z = Math.sin(t * 12 + m.position.x * 4) * .15; m.material.opacity = t > .8 ? (1 - t) * 5 : 1; }); }); },
+  // 재준: 가슴에서 아크 원자로 빛
+  arcReactor(u, k) { const p = u.pos.clone().add(V3(.2, 1.6, .5)); for (let i = 0; i < 4; i++) tween(i * .12, null, () => { const r = new THREE.Mesh(new THREE.RingGeometry(.25, .34, 32), addMat('#7fd0ff', 1)); r.position.copy(p); r.renderOrder = 21; life(r, .6, t => { r.scale.setScalar(1 + t * 4); r.material.opacity = 1 - t; }); }); flash('#7fd0ff', 5, p, .7); SFX.flames(u, k * .8, '#7fd0ff'); },
+  // 태열: 물방울 튀고 물결
+  splash(u, k) { foePts().forEach(p => { for (let r = 0; r < 3; r++) tween(r * .15, null, () => shockwave(p, '#5ab8ff', 3)); for (let i = 0; i < 8; i++) { const d = iconSprite('drop', .35 * k), a = i / 8 * 6.28; d.position.copy(p).add(V3(0, .3, 0)); tween(.7, t => { d.position.set(p.x + Math.cos(a) * t * 1.4, .3 + Math.sin(t * Math.PI) * 1.5, p.z + Math.sin(a) * t * .7); fadeOut(d, t, .6); }, () => scene.remove(d)); } }); SFX.floaty(u, k, 'noheal', false, 1); KS.fx('wave'); },
+  // 지호: 물로켓이 물줄기 꼬리를 달고 솟았다 떨어짐
+  waterRocket(u, k) { const r = iconSprite('rocket', .8 * k), p0 = u.pos.clone().add(V3(0, 1, 0)), top = V3(u.pos.x + 3, 8, 0), p1 = foeMid().add(V3(0, .6, 0)); tween(1.1, t => { if (t < .45) r.position.lerpVectors(p0, top, t / .45); else r.position.lerpVectors(top, p1, (t - .45) / .55); r.material.rotation = t < .45 ? 0 : Math.PI; const d = iconSprite('drop', .25 * k); d.position.copy(r.position); tween(.4, q => { d.position.y -= .02; fadeOut(d, q, .2); }, () => scene.remove(d)); }, () => { scene.remove(r); SFX.splash({ pos: p1 }, k * .8); flash('#5ab8ff', 5, p1, .5); }); },
+  // 연주: 회전하는 드릴 원뿔이 파고듦
+  drillCone(u, k) { const m = new THREE.Mesh(new THREE.ConeGeometry(.6, 2.4, 8), new THREE.MeshBasicMaterial({ color: '#ffb84d', wireframe: true, transparent: true })), from = handOf(u), to = foeMid().add(V3(0, 1, 0)); m.rotation.z = -Math.PI / 2; life(m, 1, t => { m.position.lerpVectors(from, to, Math.min(1, t * 1.5)); m.rotation.x = t * 40; m.scale.setScalar(k * (1 + t * .5)); m.material.opacity = t > .8 ? (1 - t) * 5 : 1; }); tween(.65, null, () => { shake(.2, .4); flash('#ffb84d', 4, to, .4); KS.fx('break'); }); },
+  // 윤보: 보조선이 그어지고 한 줄 베기
+  geometry(u, k) { const p = foeMid().add(V3(0, 1.5, 0)), tri = [V3(p.x - 2, p.y - 1, p.z), V3(p.x + 2, p.y - 1, p.z), V3(p.x, p.y + 2, p.z), V3(p.x - 2, p.y - 1, p.z)], aux = [V3(p.x, p.y + 2, p.z), V3(p.x, p.y - 1, p.z)]; const a = lineOf(tri, '#ffd23f'), b = lineOf(aux, '#ffffff'); life(a, 1.2, t => { a.geometry.setDrawRange(0, Math.floor(Math.min(1, t * 3) * 4)); a.material.opacity = t > .8 ? (1 - t) * 5 : 1; }); life(b, 1.2, t => { b.material.opacity = t < .35 ? 0 : t > .8 ? (1 - t) * 5 : 1; }); tween(.6, null, () => { SFX.lance(u, k, '#ffd23f'); SFX.stamp(u, k, '풀이 완료', '#ffd23f', p.clone().add(V3(0, 1.8, 0))); }); },
+  // 영근: 말풍선이 적에게 날아감
+  bubbles(u, k) { ['Hi', 'Wow', 'OK', 'Yes', 'Go'].forEach((w, i) => tween(i * .12, null, () => { const b = iconSprite('bubble', .8 * k), from = u.pos.clone().add(V3(0, 2.6, 0)), to = foePts()[i % foePts().length].clone().add(V3(0, 2, 0)), tx = textSprite(w, '#ffffff', .35 * k); tween(.7, t => { b.position.lerpVectors(from, to, t); tx.position.copy(b.position).add(V3(0, .5, 0)); fadeOut(b, t, .8); fadeOut(tx, t, .8); }, () => scene.remove(b, tx)); })); },
+  // 하연: 설계도 모눈종이가 적 위로 펼쳐짐
+  blueprintGrid(u, k) { const p = foeMid(), m = new THREE.Mesh(new THREE.PlaneGeometry(6, 4, 12, 8), new THREE.MeshBasicMaterial({ color: '#5aa0ff', wireframe: true, transparent: true })); const bg = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), plainMat('#1f4fa0', .35)); [m, bg].forEach(o => { o.position.set(p.x, 2.2, p.z - .5); life(o, 1.3, t => { o.scale.y = Math.min(1, t * 4); o.material.opacity = (o === bg ? .35 : 1) * (t > .75 ? (1 - t) * 4 : 1); }); }); },
+  // 태정: 보라 포털에서 그림자 친구들
+  portal(u, k) { const p = u.pos.clone().add(V3(1.5, 1.6, -.3)), r = new THREE.Mesh(new THREE.TorusGeometry(1.1, .12, 10, 40), addMat('#b48bff', 1)), d = new THREE.Mesh(new THREE.CircleGeometry(1.05, 40), plainMat('#2a1450', .8)); r.position.copy(p); d.position.copy(p); r.rotation.y = d.rotation.y = .6; life(r, 1.5, t => { r.scale.setScalar(Math.min(1, t * 5) * k); r.material.opacity = t > .8 ? (1 - t) * 5 : 1; r.rotation.z = t * 4; }); life(d, 1.5, t => { d.scale.setScalar(Math.min(1, t * 5) * k); d.material.opacity = t > .8 ? (1 - t) * 4 : .8; }); for (let i = 0; i < 3; i++) tween(.3 + i * .2, null, () => { const s = iconSprite('friends', .7 * k); s.position.copy(p); tween(.6, t => { s.position.lerpVectors(p, foeMid().add(V3(0, 1, 0)), t); s.material.color.setRGB(.6, .5, 1); fadeOut(s, t, .7); }, () => scene.remove(s)); }); },
+  // 윤호(이): 왕 말이 쓰러짐
+  kingFall(u, k) { const p = foeMid().add(V3(0, 1.4, 0)), kg = iconSprite('knight', 1.4 * k); kg.position.copy(p).add(V3(0, 5, 0)); tween(1.2, t => { if (t < .3) kg.position.y = p.y + 5 - 5 * (t / .3); else kg.material.rotation = -Math.min(1, (t - .3) * 3) * 1.6; fadeOut(kg, t, .8); }, () => scene.remove(kg)); tween(.3, null, () => { shockwave(p, '#b48bff', 3); KS.fx('hit'); }); tween(.6, null, () => SFX.stamp(u, k, '체크메이트', '#b48bff', p.clone().add(V3(0, 1.6, 0)))); },
+  // 예준: 심전도 선이 팀 위를 지나감
+  ecg(u, k) { const y = 3.4, x0 = -6, pts = []; for (let i = 0; i <= 60; i++) { const x = x0 + i * .2, ph = i % 15; pts.push(V3(x, y + (ph === 6 ? .9 : ph === 7 ? -.6 : ph === 8 ? .3 : 0), 1)); } const l = lineOf(pts, '#7dff9e'); life(l, 1.2, t => { l.geometry.setDrawRange(0, Math.floor(Math.min(1, t * 1.6) * 61)); l.material.opacity = t > .8 ? (1 - t) * 5 : 1; }); SFX.pillar(u, k * .7, '#ff6a6a', 'cross'); },
+  // 지용: 알이 깨지며 온기
+  hatch(u, k) { alive().forEach((x, i) => tween(i * .08, null, () => { const e = iconSprite('egg', .6 * k), p = x.pos.clone().add(V3(0, 2.6, 0)); e.position.copy(p); tween(.6, t => { e.material.rotation = Math.sin(t * 40) * .25 * t; }, () => { scene.remove(e); flash('#ffb84d', 3, p, .45); for (let j = 0; j < 4; j++) { const s = iconSprite('heart', .3 * k), a = j * 1.57; s.position.copy(p); tween(.6, t => { s.position.set(p.x + Math.cos(a) * t, p.y + Math.sin(a) * t * .6 + t * .4, p.z); fadeOut(s, t, .5); }, () => scene.remove(s)); } }); })); },
+  // 순비: 반짝 반짝 빛나는 별
+  twinkle(u, k) { alive().forEach(x => { for (let i = 0; i < 4; i++) tween(i * .12, null, () => { const s = new THREE.Sprite(additive('#ff9ad5')), p = x.pos.clone().add(V3(rnd(-.6, .6), rnd(1, 2.6), .4)); s.position.copy(p); scene.add(s); tween(.5, t => { const z = Math.sin(t * Math.PI) * .9 * k; s.scale.set(z, z * .25, 1); s.material.rotation = t * 2; }, () => scene.remove(s)); const s2 = new THREE.Sprite(additive('#ffffff')); s2.position.copy(p); scene.add(s2); tween(.5, t => { const z = Math.sin(t * Math.PI) * .9 * k; s2.scale.set(z * .25, z, 1); }, () => scene.remove(s2)); }); }); },
+  // 승민: 오선지가 흐르고 음표가 탐
+  staff(u, k) { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const l = lineOf([V3(-6, 3 + i * .22, 1), V3(10, 3 + i * .22, 1)], '#ffffff'); g.add(l); } life(g, 1.4, t => g.children.forEach(l => { l.material.opacity = Math.sin(t * Math.PI) * .7; })); for (let i = 0; i < 7; i++) tween(i * .12, null, () => { const n = iconSprite('note', .5 * k), y = 3 + (i % 5) * .22; n.position.set(-5, y, 1.1); tween(1, t => { n.position.x = -5 + t * 13; n.position.y = y + Math.sin(t * 10) * .15; fadeOut(n, t, .8); }, () => scene.remove(n)); }); },
+  // 륜: 땅에 지름길 점선
+  route(u, k) { const t0 = alive().filter(x => x !== u).sort((a, b) => b.gauge - a.gauge)[0] || u; const a = u.pos, b = t0.pos; for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.35, .14), plainMat('#ffd779', 0)); m.rotation.x = -Math.PI / 2; const p = a.clone().lerp(b, i / 10); m.position.set(p.x, .04, p.z + Math.sin(i / 10 * Math.PI) * 1.2); m.rotation.z = Math.atan2(b.z - a.z, b.x - a.x); life(m, 1.2, t => { m.material.opacity = t * 10 > i * .7 ? (t > .8 ? (1 - t) * 5 : 1) : 0; }); } const mp = iconSprite('map', .7 * k); mp.position.copy(b).add(V3(0, 2.8, 0)); tween(1.1, t => { fadeOut(mp, t); }, () => scene.remove(mp)); },
+  // 민결: 큰 ㅋㅋㅋ가 적 위에서 들썩
+  laughShake(u, k) { foePts().forEach((p, i) => { const s = textSprite(i % 2 ? 'ㅋㅋㅋ' : '빵!', '#ffd779', .8 * k), at = p.clone().add(V3(0, 2.6, 0)); s.position.copy(at); tween(1.1, t => { s.position.set(at.x + Math.sin(t * 40) * .1, at.y + Math.abs(Math.sin(t * 12)) * .3, at.z); fadeOut(s, t, .7); }, () => scene.remove(s)); }); },
+  // 예준(심): 연설대 + 마이크
+  podium(u, k) { const p = u.pos.clone().add(V3(.9, 0, .3)), box = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.2, .5), plainMat('#8b5a2b', 1)); box.position.copy(p).add(V3(0, -.6, 0)); life(box, 1.3, t => { box.position.y = Math.min(.6, -.6 + t * 6); box.material.opacity = t > .8 ? (1 - t) * 5 : 1; }); const m = iconSprite('mic', .7 * k); m.position.copy(p).add(V3(0, 1.6, 0)); tween(1.3, t => fadeOut(m, t), () => scene.remove(m)); tween(.3, null, () => SFX.stamp(u, k, '명령!', '#ffd779')); },
+  // 성준: 앞에 긴 식탁과 간식
+  feast(u, k) { const c = teamCenter(), tb = new THREE.Mesh(new THREE.BoxGeometry(5, .15, 1.1), plainMat('#c8924f', 1)); tb.position.set(c.x + 1, .7, c.z + 1.4); life(tb, 1.4, t => { tb.scale.x = Math.min(1, t * 5); tb.material.opacity = t > .8 ? (1 - t) * 5 : 1; }); for (let i = 0; i < 6; i++) tween(.2 + i * .08, null, () => { const s = iconSprite(i % 2 ? 'snack' : 'card', .5 * k); s.position.set(c.x - 1 + i * .8, 1.9, c.z + 1.4); tween(.9, t => { s.position.y = 1.9 - Math.min(1, t * 4) * .9; fadeOut(s, t, .75); }, () => scene.remove(s)); }); },
+  // 서안: 제일 아픈 친구에게 커다란 하트
+  bigHeart(u, k) { const t0 = alive().slice().sort((a, b) => a.hp / a.max - b.hp / b.max)[0] || u, h = iconSprite('heart', 2 * k), p = t0.pos.clone().add(V3(0, 1.6, .6)); h.position.copy(p); tween(1.2, t => { const z = 2 * k * 1.45 * (1 + Math.sin(t * 18) * .08) * Math.min(1, t * 5); h.scale.set(z, z, 1); fadeOut(h, t, .7); }, () => scene.remove(h)); },
+  // 상웅: 카메라 플래시 + LIVE
+  cameraFlash(u, k) { for (let i = 0; i < 6; i++) tween(i * .14, null, () => { screenFlash('#ffffff', .18); flash('#ffffff', 3, V3(rnd(-4, 8), rnd(1, 4), rnd(-1, 1.5)), .25); KS.fx('tick'); }); SFX.stamp(u, k, 'LIVE', '#ff4a4a'); },
+  // 태건: 웃음 폭탄이 떨어져 하하로 터짐
+  laughBomb(u, k) { const p = foeMid().add(V3(0, .6, 0)), b = iconSprite('laugh', .9 * k), from = handOf(u); tween(.55, t => { b.position.lerpVectors(from, p, t); b.position.y += Math.sin(t * Math.PI) * 3; b.material.rotation = t * 8; }, () => { scene.remove(b); flash('#ffd779', 5, p, .5); KS.fx('boom'); ['하하', '푸하', '깔깔', 'ㅋ'].forEach((w, i) => { const a = i * 1.57 + .7, s = textSprite(w, '#ffd779', .5 * k); s.position.copy(p); tween(.8, t => { s.position.set(p.x + Math.cos(a) * t * 1.8, p.y + Math.sin(a) * t * 1.2 + t, p.z); fadeOut(s, t, .6); }, () => scene.remove(s)); }); }); },
+  // 백호: 뒤에서 응원봉 물결
+  lightsticks(u, k) { const c = teamCenter(), cols = ['#ff9ad5', '#7fd0ff', '#ffd23f', '#7dff9e']; for (let i = 0; i < 12; i++) { const s = iconSprite('lightstick', .5 * k), x = c.x - 3 + i * .5; tween(1.3, t => { s.position.set(x, 1 + Math.sin(t * 10 + i * .6) * .25, c.z - 1.8); s.material.rotation = Math.sin(t * 10 + i * .6) * .5; s.material.color.set(cols[i % 4]); fadeOut(s, t, .8); }, () => scene.remove(s)); } },
+});
 // 가챠 캡슐: 결과(대박 · 보통 · 꽝)에 따라 금빛 · 흰빛 · 연기
 function gachaFx(u, k, res) { const p = u.pos.clone().add(V3(1.2, 2.6, .4)), cap = iconSprite('capsule', 1 * k); cap.position.copy(p); tween(.45, t => { cap.material.rotation = Math.sin(t * 30) * .4; }, () => { scene.remove(cap); if (res === 'big') { SFX.confetti(u, k, ['#ffd23f', '#fff3a0', '#ffb84d'], p); flash('#ffd23f', 6, p, .6); SFX.stamp(u, k, '대박', '#ffd23f', p.clone().add(V3(0, .6, 0))); } else if (res === 'bad') { for (let i = 0; i < 6; i++) { const s = iconSprite('smoke', .6 * k); s.position.copy(p); tween(.8, t => { s.position.set(p.x + rnd(-.1, .1) + (i - 3) * .2 * t, p.y + t * .8, p.z); fadeOut(s, t, .4); }, () => scene.remove(s)); } SFX.stamp(u, k, '꽝', '#cfd8e0', p.clone().add(V3(0, .6, 0))); } else { flash('#ffffff', 4, p, .4); SFX.stamp(u, k, '보통', '#ffffff', p.clone().add(V3(0, .6, 0))); } }); }
 // 친구 → 대표 장면
 const SIG = {
   // 방어
   jaewon: (u, k) => SFX.flock(u, k, 'pigeon', '#9fb8d8'),
-  isan: (u, k) => { SFX.summon(u, k, 'dumbbell', '#7fb3ff'); SFX.stamp(u, k, '한 개 더!', '#7fb3ff'); },
+  isan: (u, k) => { SFX.liftReps(u, k); SFX.stamp(u, k, '한 개 더!', '#7fb3ff'); },
   siwoo: (u, k) => SFX.wall(u, k, '#5aa0ff'),
-  hyeongseop: (u, k) => { SFX.summon(u, k, 'chess', '#7fb3ff', 3); const c = iconSprite('clock', .9 * k); c.position.copy(foeMid()).add(V3(0, 3, 0)); tween(1, t => { c.material.rotation = -t * 10; fadeOut(c, t); }, () => scene.remove(c)); },
+  hyeongseop: (u, k) => SFX.chessboard(u, k),
   yuchan: (u, k) => SFX.pillar(u, k, '#ffd23f', 'heart'),
-  hyunsu: (u, k) => { for (let i = 0; i < 3; i++) tween(i * .15, null, () => shockwave(u.pos, '#d0393e', 6)); SFX.stamp(u, k, '위압', '#ff6a5a', foeMid().add(V3(0, 3, 0))); },
-  beomsik: (u, k) => SFX.burst(u, k, 'f_shield', '#ff8a5c'),
-  kimhyeonseo: (u, k) => { SFX.wall(u, k, '#7fb3ff'); SFX.summon(u, k, 'hand', '#ffffff'); },
+  hyunsu: (u, k) => { SFX.menace(u, k); SFX.stamp(u, k, '위압', '#ff6a5a', foeMid().add(V3(0, 3, 0))); },
+  beomsik: (u, k) => SFX.spikes(u, k),
+  kimhyeonseo: (u, k) => SFX.blockHand(u, k),
   junyoung: (u, k) => SFX.summon(u, k, 'robot', '#7fb3ff'),
   // 돌격
-  eunseong: (u, k) => SFX.streaks(u, k, '#ffe14d'),
+  eunseong: (u, k) => SFX.charge(u, k),
   soyul: (u, k) => SFX.quake(u, k, '#ff8a3c'),
   hyunwoo: (u, k) => SFX.reticle(u, k, '#cfe0ff'),
   jio: (u, k) => { alive().filter(x => x !== u).forEach((x, i) => tween(i * .08, null, () => bolt(handOf(u), x.pos.clone().add(V3(0, 2, 0)), '#ffffff', .45, () => flash('#ffffff', 2.4, x.pos.clone().add(V3(0, 2, 0)), .3), .45, 1.2))); },
-  sion: (u, k) => { SFX.summon(u, k, 'robot', '#b48bff'); SFX.confetti(u, k, ['#b48bff', '#7fd0ff', '#ff9ad5']); },
-  munyunsu: (u, k) => { SFX.flames(u, k, '#ff8a5c'); SFX.stamp(u, k, '텐션 UP', '#ff8a5c'); },
-  hyeonseo: (u, k) => SFX.tornado(u, k, 'soccer', '#7dff9e'),
-  minah: (u, k) => SFX.tornado(u, k, null, '#ff5a3c'),
-  wooseok: (u, k) => { SFX.quake(u, k, '#7fb3ff'); SFX.stamp(u, k, '한판', '#ffffff', foeMid().add(V3(0, 3, 0))); },
+  sion: (u, k) => SFX.disco(u, k),
+  munyunsu: (u, k) => SFX.meter(u, k),
+  hyeonseo: (u, k) => SFX.zigzag(u, k),
+  minah: (u, k) => SFX.skid(u, k),
+  wooseok: (u, k) => SFX.judoArc(u, k),
   jeonggyu: (u, k) => SFX.lance(u, k, '#ffffff'),
-  seoeun: (u, k) => { SFX.streaks(u, k, '#ff9ad5'); SFX.stamp(u, k, '기록!', '#ff9ad5'); },
-  yul: (u, k) => { for (let i = 0; i < 3; i++) tween(.3 + i * .18, null, () => SFX.rings({ pos: foeMid().add(V3(-1, 0, 0)) }, k, '#ff8a3c', 1)); SFX.stamp(u, k, '3점', '#ff8a3c'); },
-  bojun: (u, k) => { SFX.streaks(u, k, '#ff6a3a'); SFX.stamp(u, k, 'K', '#ffffff', foeMid().add(V3(0, 3, 0))); },
-  sihyeon: (u, k) => SFX.floaty(u, k, 'shuriken', false, 2),
+  seoeun: (u, k) => SFX.longjump(u, k),
+  yul: (u, k) => SFX.hoop(u, k),
+  bojun: (u, k) => SFX.speedgun(u, k),
+  sihyeon: (u, k) => SFX.ninjaLeaves(u, k),
   intak: (u, k) => { const sp = iconSprite('baseball', .7 * k), p0 = foeMid().add(V3(0, 1, 0)); sp.position.copy(p0); tween(1, t => { sp.position.set(p0.x + t * 5, p0.y + t * 7, p0.z - t * 3); }, () => { SFX.confetti(u, k, ['#ffd23f', '#ff6a3a', '#7fd0ff'], sp.position.clone()); scene.remove(sp); }); },
   // 폭발
   yunsu: (u, k) => SFX.chain(u, k, '#ff8a3c'),
-  yejin: (u, k) => { SFX.streaks(u, k, '#ff3a3a'); SFX.flames(u, k, '#ff5a3c'); },
-  jaejun: (u, k) => SFX.flames(u, k, '#7fd0ff'),
-  taeyeol: (u, k) => { SFX.pour(u, k, 'drop', false, 10); SFX.floaty(u, k, 'noheal', false, 1); },
-  jiho: (u, k) => SFX.meteor(u, k, 'rocket', '#ffb84d', 3),
+  yejin: (u, k) => SFX.checkered(u, k),
+  jaejun: (u, k) => SFX.arcReactor(u, k),
+  taeyeol: (u, k) => SFX.splash(u, k),
+  jiho: (u, k) => SFX.waterRocket(u, k),
   yuna: (u, k) => SFX.flames(u, k, '#ff3a1a', 'pepper'),
-  yeonju: (u, k) => SFX.tornado(u, k, 'drill', '#ffb84d'),
+  yeonju: (u, k) => SFX.drillCone(u, k),
   // 마법
   seojun: (u, k) => SFX.glyphs(u, k, ['0', '1', '{ }', '</>', ';'], '#7dff9e', true),
-  yunbo: (u, k) => { SFX.lance(u, k, '#ffd23f'); SFX.stamp(u, k, '풀이 완료', '#ffd23f', foeMid().add(V3(0, 3, 0))); },
-  younggeun: (u, k) => SFX.glyphs(u, k, ['A', 'B', 'C', 'Hi!', 'OK'], '#ffffff', false),
+  yunbo: (u, k) => SFX.geometry(u, k),
+  younggeun: (u, k) => SFX.bubbles(u, k),
   sia: (u, k) => SFX.meteor(u, k, 'star', '#ffe58a', 6),
-  hayeon: (u, k) => SFX.tornado(u, k, 'blueprint', '#5aa0ff'),
-  taejeong: (u, k) => SFX.summon(u, k, 'friends', '#b48bff', 3),
-  leeyunho: (u, k) => { SFX.summon(u, k, 'chess', '#b48bff', 2); SFX.stamp(u, k, '체크메이트', '#b48bff', foeMid().add(V3(0, 3, 0))); },
+  hayeon: (u, k) => SFX.blueprintGrid(u, k),
+  taejeong: (u, k) => SFX.portal(u, k),
+  leeyunho: (u, k) => SFX.kingFall(u, k),
   suae: () => {},   // 가챠는 결과가 나온 뒤 gachaFx
   // 회복
-  yejun: (u, k) => SFX.pillar(u, k, '#ff6a6a', 'cross'),
-  jiyong: (u, k) => SFX.burst(u, k, 'heart', '#ffb84d'),
+  yejun: (u, k) => SFX.ecg(u, k),
+  jiyong: (u, k) => SFX.hatch(u, k),
   jejun: (u, k) => SFX.burst(u, k, 'check', '#7dff9e'),
   sihun: (u, k) => SFX.floaty(u, k, 'sprout', true, 3),
-  sunbi: (u, k) => SFX.burst(u, k, 'sparkle', '#ff9ad5'),
-  seungmin: (u, k) => SFX.floaty(u, k, 'note', true, 3),
+  sunbi: (u, k) => SFX.twinkle(u, k),
+  seungmin: (u, k) => SFX.staff(u, k),
   // 지원
-  ryun: (u, k) => { const t = alive().filter(x => x !== u).sort((a, b) => b.gauge - a.gauge)[0]; if (t) for (let i = 0; i < 4; i++) tween(i * .1, null, () => bolt(handOf(u), t.pos.clone().add(V3(0, 2, 0)), '#ffd779', .4, null, .35, .8)); },
-  mingyeol: (u, k) => SFX.glyphs(u, k, ['ㅋㅋ', 'ㅋㅋㅋ', '빵!'], '#ffd779', false),
+  ryun: (u, k) => SFX.route(u, k),
+  mingyeol: (u, k) => SFX.laughShake(u, k),
   geonwoo: (u, k) => SFX.pour(u, k, 'coin', true, 18),
-  yejunsim: (u, k) => { SFX.stamp(u, k, '명령!', '#ffd779'); SFX.confetti(u, k, ['#ffd779', '#ffffff']); },
-  seongjun: (u, k) => SFX.pour(u, k, 'snack', true, 12),
-  seoan: (u, k) => SFX.burst(u, k, 'heart', '#ffb3c8'),
+  yejunsim: (u, k) => SFX.podium(u, k),
+  seongjun: (u, k) => SFX.feast(u, k),
+  seoan: (u, k) => SFX.bigHeart(u, k),
   yunho: (u, k) => SFX.rings(u, k, '#ffd779', 6),
-  sangwoong: (u, k) => { SFX.stamp(u, k, 'LIVE', '#ff4a4a'); SFX.confetti(u, k, ['#ff4a4a', '#ffffff', '#ffd23f']); },
-  taegeon: (u, k) => SFX.glyphs(u, k, ['하하', '푸하', 'ㅋ'], '#ffd779', false),
+  sangwoong: (u, k) => SFX.cameraFlash(u, k),
+  taegeon: (u, k) => SFX.laughBomb(u, k),
   jaehee: (u, k) => SFX.blanket(u, k, '#b48bff'),
-  baekho: (u, k) => SFX.confetti(u, k, ['#ff9ad5', '#7fd0ff', '#ffd23f', '#7dff9e'], foeMid().add(V3(-2, 3, 0))),
-  namjiho: (u, k) => { SFX.glyphs(u, k, ['메롱', '헤헤'], '#ffd779', false); SFX.confetti(u, k, ['#ffd779', '#ff9ad5']); },
+  baekho: (u, k) => SFX.lightsticks(u, k),
+  namjiho: (u, k) => { SFX.confetti(u, k, ['#ffd779', '#ff9ad5', '#7fd0ff']); SFX.stamp(u, k, '메롱', '#ffd779', foeMid().add(V3(0, 3, 0))); },
   minjeong: (u, k) => SFX.stamp(u, k, '결재', '#d0393e'),
 };
 function sigFx(u, big) { const f = SIG[u.id]; if (!f) return; try { f(u, big ? 1 : .75); } catch (e) { console.warn('sig', u.id, e); } }
