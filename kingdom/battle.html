@@ -292,6 +292,10 @@
   .chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; margin: 0 4px 4px 0; padding: 0 10px; border: 2px solid var(--ink, #231c17); border-radius: 8px; background: #efe9df; color: #7b7266; font: 13px Maple, sans-serif; cursor: pointer; } .chip.on { background: #ffd23f; color: var(--ink, #231c17); } .chip .ico { display: inline-block; }
   .st-meta { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; } .cnd { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 8px; background: #fff; border: 2px solid #231c17; font: 12px Maple, sans-serif; color: #231c17; } .cnd .ico { display: inline-block; } .cnd.rec { background: #efe9df; }
   .flash { white-space: pre-line; }
+  .photo { margin: 6px auto 0; width: 168px; padding: 7px 7px 4px; background: #fff; border: 2px solid #231c17; box-shadow: 0 4px 0 rgba(35,28,23,.35); transform: rotate(-4deg); animation: photoIn .5s cubic-bezier(.22,1,.36,1) .5s backwards; } .photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1.5px solid #231c17; } .photo figcaption { font: 12px Maple, sans-serif; color: #231c17; text-align: center; padding-top: 4px; }
+  @keyframes photoIn { from { opacity: 0; transform: rotate(-12deg) translateY(10px); } } @media (max-height: 480px) { .photo { width: 136px; padding: 5px 5px 2px; margin-top: 2px; } }
+  #result .panel { grid-template-areas: "sub time" "title time" "photo time" "stars time" "rw btns"; } #r-photo { grid-area: photo; } #r-photo[hidden] { display: none; }
+  @media (max-height: 480px) { #result .photo { width: 128px; } #result h2 { margin: 0; } }
 </style>
 </head>
 <body>
@@ -308,21 +312,21 @@
 <div id="reveal" hidden><div class="rv-card"><img src="../seojun-photo.jpg" alt="염서준 사진"><b>게임 제작자 염서준 등장!</b><small>이 게임을 만든 사람이 직접 나타났다</small></div></div>
 <div class="combo" id="combo"></div>
 <div class="overlay" id="start"><div class="panel glass"><small id="st-sub">스테이지 1-1</small><h2 id="st-title">은행나무길</h2><p id="st-desc">보스 · 은행왕</p><div class="btns"><a class="btn sub" href="team.html" style="text-decoration:none">팀 바꾸기</a><button class="btn sub" id="go-boss" hidden>바로 보스전</button><button class="btn go" id="go">전투 시작</button></div><div class="tip">친구들은 알아서 싸워요. 스킬 카드가 노랗게 올라오면 눌러요.<br>바닥에 표시가 뜨면 큰 공격이 와요. 기절 스킬로 끊을 수 있어요.</div></div></div>
-<div class="overlay" id="result" hidden><div class="panel glass"><small id="r-sub">스테이지 클리어</small><h2 id="r-title">승리!</h2><div class="stars" id="r-stars"></div><p id="r-time"></p><div class="rw" id="r-rw"></div><div class="btns"><a class="btn sub" href="team.html" style="text-decoration:none">팀 편성</a><button class="btn sub" id="r-retry">다시 하기</button><button class="btn go" id="r-camp">캠퍼스로</button><button class="btn go" id="r-next" hidden>다음 스테이지 ▶</button></div></div></div>
+<div class="overlay" id="result" hidden><div class="panel glass"><small id="r-sub">스테이지 클리어</small><h2 id="r-title">승리!</h2><div class="stars" id="r-stars"></div><figure class="photo" id="r-photo" hidden><img alt="승리 기념 사진"><figcaption></figcaption></figure><p id="r-time"></p><div class="rw" id="r-rw"></div><div class="btns"><a class="btn sub" href="team.html" style="text-decoration:none">팀 편성</a><button class="btn sub" id="r-retry">다시 하기</button><button class="btn go" id="r-camp">캠퍼스로</button><button class="btn go" id="r-next" hidden>다음 스테이지 ▶</button></div></div></div>
 <div class="cutin" id="cutin"><div class="dim"></div><div class="band"><div class="lines"></div><div class="grad"></div><div class="who"><img id="cut-img" alt=""></div><div class="txt"><small>필살기</small><b id="cut-name"></b><span id="cut-who"></span></div></div></div>
 
-<script src="../avatar.js?v=1798600000"></script>
-<script src="../avatar2.js?v=1798600000"></script>
-<script src="../avatar3.js?v=1798600000"></script>
-<script src="../scene.js?v=1798600000"></script>
-<script src="../fullbody.js?v=1798600000"></script>
-<script src="roster.js?v=1798600000"></script>
-<script src="kits.js?v=1798600000"></script>
-<script src="ui.js?v=1798600000"></script>
-<script src="raid.js?v=1798600000"></script>
-<script src="audio.js?v=1798600000"></script>
-<script src="profiles.js?v=1798600000"></script>
+<script src="../avatar.js?v=1798620000"></script>
+<script src="../avatar2.js?v=1798620000"></script>
+<script src="../avatar3.js?v=1798620000"></script>
+<script src="../scene.js?v=1798620000"></script>
+<script src="../fullbody.js?v=1798620000"></script>
+<script src="roster.js?v=1798620000"></script>
+<script src="kits.js?v=1798620000"></script>
+<script src="ui.js?v=1798620000"></script>
+<script src="raid.js?v=1798620000"></script>
+<script src="audio.js?v=1798620000"></script>
+<script src="profiles.js?v=1798620000"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="battle.js?v=1798600000"></script>
+<script type="module" src="battle.js?v=1798620000"></script>
 </body>
 </html>

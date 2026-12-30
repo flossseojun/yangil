@@ -166,6 +166,7 @@ function tabToday() {
     <div class="pg" data-pg="ms">${D.ms.map((m, i) => { const p = msProg(m), ok = p >= m.n, fr = msFriend(m, i); return `<div class="req ms${ok && !m.got ? ' done' : ''}${m.got ? ' got' : ''}"><span class="ms-who"><img src="${(queueBust(fr), bustOf(fr))}" alt="${K.rosterOf(fr).name}"><i>${drawIcon(MS_ICON[m.k] || 'star', 18)}</i></span><div class="rq"><b>${MISSIONS[m.k].text(m.n)}</b>${bar(p, m.n)}<div class="rw">${resText(msReward(), 13)}</div></div><button class="claim" data-ms="${i}" ${ok && !m.got ? '' : 'disabled'}>${m.got ? '받음' : '받기'}</button></div>`; }).join('')}
     <div class="req ms${done && !D.all ? ' done' : ''}"><span class="ms-who all">${drawIcon('trophy', 30)}</span><div class="rq"><b>미션 3개 모두 하기</b><div class="rw">${resText(allReward(), 13)}<span class="rs">${drawIcon('star', 13)}뽑기권 1</span></div></div><button class="claim" data-all ${done && !D.all ? '' : 'disabled'}>${D.all ? '받음' : '받기'}</button></div></div>`;
 }
+const CLUB_BG = { sona: '#cfe3ff', medi: '#d8f5e0', chem: '#ffe0cc', eng: '#e3e0ff', zec: '#d6f0ee', bcast: '#ffe3ef', seed: '#e2f3c8', squid: '#fff0b8', sport: '#ffd9d0', choa: '#e6dcff', council: '#f3ead6' };
 function tabDex() {
   const own = new Set(G.friends);
   let det = '';
@@ -174,30 +175,36 @@ function tabDex() {
     det = `<div class="dex-d"><img src="${faceSVG(pick)}" alt=""><div><b>${f.name}</b><small>${f.role || ''}</small><p>${pf.desc || ''}</p><div class="hearts">친밀도 ${hearts(b)}</div><small>추억 ${Math.min(st.length, b)} / ${st.length}개 열림 · 함께 전투에서 이기면 친밀도가 올라요</small>${st.slice(0, b).map(x => `<p class="mem"><b>${x.title}</b> ${x.text}</p>`).join('')}</div></div>`;
   }
   return `<h3>친구 도감 <small>${own.size} / ${ROSTER.length}명 · 동아리실에서 모집해요</small></h3>${bar(own.size, ROSTER.length)}${det}
-    <div class="dex pg" data-pg="dex">${ROSTER.map(f => own.has(f.id) ? `<button class="dx${pick === f.id ? ' on' : ''}" data-dx="${f.id}"><img src="${faceSVG(f.id)}" alt="" loading="lazy"><span>${f.name}</span></button>` : `<div class="dx no"><i>?</i><span>???</span></div>`).join('')}</div>`;
+    <div class="dex pg" data-pg="dex">${ROSTER.map(f => { const cl = clubsOf(f.id)[0], bg = CLUB_BG[cl] || '#eef2f7'; return own.has(f.id) ? `<button class="dx${pick === f.id ? ' on' : ''}" data-dx="${f.id}" style="--cb:${bg}"><span class="dx-face"><img src="${faceSVG(f.id)}" alt="" loading="lazy"></span><span>${f.name}</span>${cl ? `<small>${CLUB_NAME[cl]}</small>` : ''}</button>` : `<div class="dx no"><span class="dx-face"><img src="${faceSVG(f.id)}" alt="" loading="lazy"></span><span>???</span></div>`; }).join('')}</div>`;
 }
 function tabAch() {
   const n = ACH.filter(a => G.ach[a[0]]).length;
   return `<h3>업적 <small>${n} / ${ACH.length}개 달성</small></h3><div class="pg" data-pg="ach">` + ACH.map(a => { const [id, name, desc, cur, goal, rw] = a, got = !!G.ach[id], c = cur(), ok = c >= goal;
     return `<div class="req ach${got ? ' got' : ok ? ' done' : ''}"><span class="medal${got ? ' gold' : ''}">${drawIcon(achIcon(id), 28)}</span><div class="rq"><b>${name}</b><p>${desc}</p>${got ? '' : bar(c, goal)}<div class="rw">${resText(rw, 13)}</div></div><button class="claim" data-ach="${id}" ${ok && !got ? '' : 'disabled'}>${got ? '달성' : '받기'}</button></div>`; }).join('') + '</div>';
 }
+const SYNC_PIC = `<svg class="sync-pic" viewBox="0 0 320 96" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#231c17" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(18 10)"><rect x="0" y="0" width="44" height="76" rx="8" fill="#fffaf0"/><rect x="6" y="10" width="32" height="50" rx="3" fill="#9ccb7a"/><path d="M18 68h8"/></g>
+  <path d="M74 50c18-14 40-14 56-6" stroke-dasharray="4 7"/><path d="M124 38l8 6-9 4"/>
+  <g transform="translate(130 14) scale(2.5)" stroke-width="1">${ICON_PATHS.cloud}</g><path d="M162 54l6 6 12-12" stroke="#2f8f4e" stroke-width="3.5"/>
+  <path d="M196 44c16-8 38-8 56 6" stroke-dasharray="4 7"/><path d="M246 44l8 6-9 4"/>
+  <g transform="translate(258 10)"><rect x="0" y="0" width="44" height="76" rx="8" fill="#fffaf0"/><rect x="6" y="10" width="32" height="50" rx="3" fill="#9ccb7a"/><path d="M18 68h8"/></g></svg>`;
 function cloudHtml() {
   const c = cloudState();
-  if (c.on) return `<h3>구글 계정 연동 <small>다른 폰에서 같은 구글로 로그인하면 이어서 해요</small></h3>
+  if (c.on) return `<h3>구글 계정 연동</h3>${SYNC_PIC}
     <p class="sv cl-on">${drawIcon('check', 16)} <b>${c.email || '구글 계정'}</b>에 자동 저장 중${c.hold ? ' · <b class="red">어느 기록으로 할지 골라 주세요</b>' : c.last ? ` · 마지막 저장 ${cloudAgo(c.last)}` : ''}${c.err ? `<br><span class="red">${c.err}</span>` : ''}</p>
     <div class="sv-row">${c.hold ? '<button class="claim" data-cl="pick">기록 고르기</button>' : '<button class="claim" data-cl="save">지금 저장</button>'}<button class="claim alt" data-cl="out">로그아웃</button></div>`;
   if (cloudInApp()) return `<h3>구글 계정 연동 <small>폰을 바꿔도 기록이 이어져요</small></h3>
     <p class="sv">카톡 같은 앱 안에서는 구글 로그인이 막혀 있어요. ${cloudKakao() ? '아래 버튼으로 사파리·크롬에서 열어 주세요.' : '오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.'}</p>
     ${cloudKakao() ? '<div class="sv-row"><button class="claim" data-cl="ext">브라우저로 열기</button></div>' : ''}`;
   cloudPrep();
-  return `<h3>구글 계정 연동 <small>폰을 바꿔도 기록이 이어져요</small></h3>
-    <p class="sv">구글로 로그인하면 기록이 자동으로 저장돼요. 다른 폰에서 같은 구글로 로그인하면 그대로 이어서 할 수 있어요.</p>
+  return `<h3>구글 계정 연동</h3>${SYNC_PIC}
+    <p class="sv">구글로 로그인하면 자동 저장 · 다른 폰에서도 이어서</p>
     <div class="sv-row"><button class="claim cl-g" data-cl="login"><span class="g-ic">G</span> 구글로 로그인하고 연동</button></div>`;
 }
 function tabSave() {
   return `${cloudHtml()}
-    <h3>저장 백업 <small>폰을 바꾸거나 기록이 지워져도 되살릴 수 있어요</small></h3>
-    <p class="sv">저장은 이 브라우저에만 돼요. 가끔 <b>저장 코드</b>를 복사해서 카톡 나에게 보내기 같은 곳에 보관해 두세요.</p>
+    <h3>저장 백업</h3>
+    <p class="sv">저장 코드를 복사해 카톡 나에게 보내기에 보관해 두세요</p>
     <div class="sv-row"><button class="claim" data-sv="copy">저장 코드 복사</button><button class="claim alt" data-sv="file">파일로 저장</button></div>
     <h3>되살리기</h3>
     <textarea id="sv-in" rows="3" placeholder="저장 코드를 여기에 붙여 넣으세요"></textarea>
@@ -307,7 +314,7 @@ const distRate = d => Math.round(K.distLv(d.id) * DIST_RATE[d.res] * (1 + distId
 const distStock = d => { if (!K.distLv(d.id)) return 0; const h = Math.min(DIST_CAP_H, (Date.now() - (G.distAt[d.id] || Date.now())) / 3600e3); return Math.floor(h * distRate(d)); };
 // 양평 명물: 그 동네 챕터에서 깬 스테이지 수만큼(최대 4) 열린다. 동네를 복구해야 만들기 시작한다
 const meiOpen = d => { const ch = K.distChap(d); return ch ? Math.min(4, Math.max(0, clearedOf(G, ch.n) - 1)) : 0; };   // 1스테이지는 원래 생산, 2~5스테이지마다 명물 하나
-const meiOf = d => (MEIMUL[d.id] || []).map((m, i) => ({ name: m[0], res: m[1], desc: m[2], i, open: i < meiOpen(d) }));
+const meiOf = d => (MEIMUL[d.id] || []).map((m, i) => ({ name: m[0], res: m[1], desc: m[2], ic: m[3] || m[1], i, open: i < meiOpen(d) }));
 const meiRate = (d, m) => Math.round(MEI_RATE[m.res] * (1 + distIdx(d) * .08) * (1 + (K.distLv(d.id) - 1) * .5));
 // 동네에서 받을 것 전부: 원래 생산 + 열린 명물
 function distGoods(d) {
@@ -331,7 +338,7 @@ function openDist(id) {
   const go = chOpen ? `<button class="claim wide ${open ? 'alt' : ''}" data-dgo>${drawIcon('fight', 16)} ${open ? `탐험 계속하기 (스테이지 ${Math.min(chProg, maxStageOf(ch.n))}/${maxStageOf(ch.n)})` : '탐험하러 가기 (전투)'}</button>` : '';
   if (!open) body = `<div class="req"><div class="rq"><b>아직 탐험 전이에요</b><p>${chOpen ? `<b>${ch.boss}</b>이(가) 이 동네를 차지하고 있어요. 전투로 1스테이지를 깨면 동네를 복구할 수 있어요.` : '앞 동네를 먼저 탐험해야 갈 수 있어요.'}</p></div></div>` + go;
   else {
-    const meis = meiOf(d), mHtml = `<div class="mei">${meis.map(m => `<div class="mei-r${m.open ? '' : ' lock'}">${drawIcon(m.open ? m.res : 'lock', 16)}<b>${m.name}</b><small>${m.open ? (lv ? `1시간에 ${meiRate(d, m)}` : '복구하면 생산') : `${m.i + 2}스테이지를 깨면`}</small></div>`).join('')}</div>`;
+    const meis = meiOf(d), mHtml = `<div class="mei">${meis.map(m => `<div class="mei-c${m.open ? '' : ' lock'}" title="${m.desc}"><span class="mei-pic">${drawIcon(m.ic, 40)}${m.open ? '' : `<i>${drawIcon('lock', 14)}</i>`}</span><b>${m.open ? m.name : '???'}</b><small>${m.open ? (lv ? `${drawIcon(m.res, 12)}${meiRate(d, m)}/시간` : '복구하면 생산') : `${m.i + 2}스테이지`}</small></div>`).join('')}</div>`;
     const prod = lv ? `<div class="req${st ? ' done' : ''}"><div class="rq"><b>모인 것</b><p>${st ? resText(goods, 16) : '아직 없어요'} · 최대 ${DIST_CAP_H}시간치</p></div><button class="claim" data-dget ${st ? '' : 'disabled'}>받기</button></div>` + mHtml : mHtml;
     const up = cost ? `<div class="req"><div class="rq"><b>${lv ? `Lv.${lv + 1}로 키우기` : '동네 복구하기'}</b><p>${lv ? `생산이 늘고 동네가 더 활기차져요` : `무너진 건물이 다시 서고, ${I.name}을(를) 만들어요`}</p><div class="rw">${resText(cost, 13)}</div></div><button class="claim${canPay(cost) ? '' : ' lack'}" data-dup>${lv ? '키우기' : '복구!'}</button></div>` : `<div class="req done"><div class="rq"><b>완전히 복구됐어요!</b><p>이 동네는 다시 예전 모습이 됐어요.</p></div></div>`;
     const lmBtn = d.lm && lv ? `<button class="claim alt wide" data-dlm>${d.name} 둘러보기 (선물 · 교환)</button>` : '';
@@ -944,8 +951,10 @@ function rdCheerHtml(mine) {
 function rdBoardHtml(B, mine) {
   if (!B) return `<p class="rd-msg">${RAID.err || '반 순위를 불러오는 중…'}</p>`;
   if (!B.rows.length) return `<p class="rd-msg">아직 이번 주 기록이 없어요. 우리 반이 첫 번째가 되어 봐요!</p>`;
-  const top = B.rows[0].dmg || 1;
-  return `<ol class="rd-board">${B.rows.map((r, i) => `<li class="${r.cls === mine ? 'me' : ''}"><span class="rd-no n${i + 1}">${i + 1}</span><div><b>${clsName(r.cls)}${r.cls === mine ? ' <i>우리 반</i>' : ''}</b><small>${r.n}명 참여 · MVP ${r.top ? r.top.nick : ''}</small><u style="width:${Math.max(3, r.dmg / top * 100)}%"></u></div><em>${rdFmt(r.dmg)}</em></li>`).join('')}</ol>`;
+  const top = B.rows[0].dmg || 1, P = B.rows.slice(0, 3);
+  // 1~3등 반은 시상대에 (2 · 1 · 3 순서로 세운다)
+  const pod = `<div class="rd-pod">${[1, 0, 2].map(i => P[i] ? `<div class="pd p${i + 1}${P[i].cls === mine ? ' me' : ''}">${i === 0 ? `<span class="pd-crown">${drawIcon('crown', 28)}</span>` : ''}<b>${clsName(P[i].cls)}</b><small>${rdFmt(P[i].dmg)}</small><div class="pd-block"><em>${i + 1}</em></div></div>` : '<div class="pd empty"></div>').join('')}</div>`;
+  return pod + `<ol class="rd-board" start="4">${B.rows.slice(3).map((r, j) => { const i = j + 3; return `<li class="${r.cls === mine ? 'me' : ''}"><span class="rd-no n${i + 1}">${i + 1}</span><div><b>${clsName(r.cls)}${r.cls === mine ? ' <i>우리 반</i>' : ''}</b><small>${r.n}명 참여 · MVP ${r.top ? r.top.nick : ''}</small><u style="width:${Math.max(3, r.dmg / top * 100)}%"></u></div><em>${rdFmt(r.dmg)}</em></li>`; }).join('')}</ol>`;
 }
 function rdPrize() { const rk = rdLastRank, me = rdLastMe, p = Object.assign({}, rk < 3 ? RAID_PRIZE[rk] : RAID_JOIN); if (me != null && me < 3) Object.entries(RAID_MVP[me]).forEach(([k, v]) => { p[k] = (p[k] || 0) + v; }); return p; }
 async function openRD() {
@@ -959,7 +968,7 @@ async function openRD() {
   rd.innerHTML = `<div class="sheet nbs rd-sheet" role="dialog" aria-label="반 대항 레이드"><div class="sh-top"><b>반 대항 레이드</b><span class="rd-left">${raidLeftText()}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     ${need ? rdSetup() + `<button class="claim rd-ok" data-rdok>정했어요</button>` : `
     <div class="rd-top">
-      <div class="rd-boss" style="--bc:${['#e5484d', '#ff9a3c', '#6c4fd1', '#2f8f6b', '#3f7fb8'][ch % 5]}"><small>이번 주 보스 · ${C.place}</small><b>${C.boss}</b><span>60초 동안 최대한 많이 때리기 · 쓰러뜨리면 광폭화해서 계속돼요</span></div>
+      <div class="rd-boss" style="--bc:${['#e5484d', '#ff9a3c', '#6c4fd1', '#2f8f6b', '#3f7fb8'][ch % 5]}"><span class="rd-boss-ic">${drawIcon('crown', 34)}</span><small>이번 주 보스 · ${C.place}</small><b>${C.boss}</b><span>60초 동안 최대한 많이 때리기 · 쓰러뜨리면 광폭화해서 계속돼요</span></div>
       <div class="rd-me"><small>${clsName(c.cls)} · ${raidNick()} ${rdTitle()} ${raidLocked(G) ? '' : '<button class="link" data-rdedit>바꾸기</button>'}</small>
         <div class="rd-stat"><span><small>이번 주 내 피해</small><b>${rdFmt(r.total)}</b></span><span><small>최고 한 판</small><b>${rdFmt(r.best)}</b></span></div>
         ${r.pend ? `<small class="rd-pend">${rdFmt(r.pend)} 올리는 중… (인터넷이 되면 자동으로 올라가요)</small>` : ''}

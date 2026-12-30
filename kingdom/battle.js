@@ -811,6 +811,8 @@ function finish(win) {
     saveCampus(g);
   }
   if (win) setTimeout(() => alive().forEach((u, i) => { u.ch.set('cheer'); setTimeout(() => sayLine(u, 'win'), i * 260); }), 500);
+  // 승리 기념 사진: 친구들이 환호하는 장면을 찍어 결과 화면에 폴라로이드로 붙인다
+  if (win) setTimeout(() => { try { composer.render(); const c = renderer.domElement, w = 480, h = 360, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const sw = c.width * .44, sx = c.width * .27, sh = sw * h / w, sy = Math.max(0, Math.min(c.height - sh, c.height * .5 - sh * .5)); cv.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, w, h); const ph = $('r-photo'); ph.querySelector('img').src = cv.toDataURL('image/jpeg', .85); const d = new Date(); ph.querySelector('figcaption').textContent = `${SID} · ${d.getMonth() + 1}월 ${d.getDate()}일`; ph.hidden = false; } catch (e) { console.warn(e); } }, 1150);
   setTimeout(() => {
     $('r-sub').textContent = win ? '스테이지 클리어' : '스테이지 실패';
     $('r-title').textContent = win ? '승리!' : clockT <= 0 ? '시간 초과…' : '패배…';

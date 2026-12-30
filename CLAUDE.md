@@ -60,3 +60,4 @@
 - 양평 명물: kits.js MEIMUL(동네 11곳 × 4, [이름, 자원, 한 줄]) · MEI_RATE. notebook.js meiOpen(d)=그 챕터 깬 스테이지-1(최대 4) → 1스테이지는 원래 동네 생산, 2~5스테이지마다 명물 하나. distGoods(d)로 원래 생산+명물을 한 번에 받기(G.distAt 공유), 동네 창에 .mei 목록, 새로 연 명물은 G.meiSeen으로 토스트.
 - 캠퍼스 스테이지 순위: #prog 패널 아래 .pg-rk 버튼(MutationObserver로 다시 붙임), drawRank()가 campBoard로 내 순위·1위 표시, 누르면 레이드 창 스테이지 순위 탭.
 - 수첩 그림: 오늘 탭 .nb-head 달력 한 장(.cal), 출석 카드 선물 상자(.att-ic는 div — 작은 화면 CSS가 .att span을 숨김) + 받은 날 빨간 「출석」 도장(.stamp), 미션 카드 왼쪽에 부탁하는 친구 3D 얼굴(msFriend, bustOf) + 미션 그림(MS_ICON), 업적은 종류별 메달 그림(achIcon). 새 아이콘 gift·talk·hammer·lvup·bubble.
+- 그림 5곳: ①명물 그림(ui.js m_* 29개, MEIMUL 4번째 칸, 동네 창 .mei-c 카드·잠긴 건 실루엣) ②레이드 반 순위 1~3등 시상대(.rd-pod)·보스 띠에 왕관 ③저장 탭 폰-구름-폰 그림(SYNC_PIC)·글 줄임 ④도감 동아리 색 배경(CLUB_BG)·못 만난 친구 실루엣 ⑤전투 승리 기념 폴라로이드(#r-photo, 이긴 뒤 1.15초에 캔버스 일부를 잘라 찍음, 결과 그리드 photo 칸).

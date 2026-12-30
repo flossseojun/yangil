@@ -602,6 +602,18 @@
   .req.ms { align-items: center; gap: 10px; } .ms-who { position: relative; flex: 0 0 auto; width: 52px; height: 52px; border: 2.5px solid var(--ink); border-radius: 12px; background: #cfe3ff; overflow: visible; display: grid; place-items: center; } .ms-who img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; } .ms-who i { position: absolute; right: -8px; bottom: -8px; width: 28px; height: 28px; display: grid; place-items: center; background: #fffaf0; border: 2px solid var(--ink); border-radius: 50%; } .ms-who i .ico { display: block; } .ms-who.all { background: #ffe58a; }
   .req.ms.got { opacity: .6; }
   .req.ach .medal { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 2.5px solid var(--ink); background: #efe9df; } .req.ach .medal .ico { display: block; } .req.ach.done .medal { background: #fff3c4; } .req.ach .medal.gold { background: #ffd23f; box-shadow: inset 0 -3px 0 #c98a00; }
+  .mei { grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; } .mei-c { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 6px; background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); text-align: center; min-width: 0; }
+  .mei-pic { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fff3c4; } .mei-pic .ico { display: block; } .mei-pic i { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; display: grid; place-items: center; background: #fffaf0; border: 2px solid var(--ink); border-radius: 50%; }
+  .mei-c b { font: 12px/1.2 Maple, sans-serif; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mei-c small { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; color: #7b7266; } .mei-c small .ico { display: inline-block; }
+  .mei-c.lock { background: #efe9df; border-style: dashed; box-shadow: none; } .mei-c.lock .mei-pic { background: #e3dccd; } .mei-c.lock .mei-pic > .ico { filter: brightness(0); opacity: .18; }
+  .rd-pod { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin: 4px 0 8px; } .pd { flex: 0 1 120px; display: flex; flex-direction: column; align-items: center; min-width: 0; } .pd.empty { visibility: hidden; }
+  .pd b { font: 14px Maple, sans-serif; white-space: nowrap; } .pd small { font-size: 11px; color: #7b7266; margin-bottom: 2px; } .pd-crown .ico { display: block; } .pd.me b { color: #c98a00; }
+  .pd-block { width: 100%; display: grid; place-items: center; border: 2.5px solid var(--ink); border-bottom: 0; border-radius: 10px 10px 0 0; } .pd-block em { font: 22px Maple, sans-serif; font-style: normal; color: #fffaf0; -webkit-text-stroke: 1.5px #231c17; paint-order: stroke; }
+  .pd.p1 .pd-block { height: 64px; background: #ffd23f; } .pd.p2 .pd-block { height: 46px; background: #d6dde8; } .pd.p3 .pd-block { height: 34px; background: #e9b07a; }
+  .rd-boss { position: relative; } .rd-boss-ic { position: absolute; right: 12px; top: 50%; transform: translateY(-50%) rotate(12deg); } .rd-boss-ic .ico { display: block; }
+  .dx { background: var(--cb, #fff) !important; } .dx.on { box-shadow: 0 0 0 3px var(--yellow); } .dx-face { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.65); } .dx-face img { width: 48px !important; height: 48px !important; } .dx small { font-size: 9px; color: #7b7266; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .dx.no { background: #e6dcc6 !important; } .dx.no .dx-face img { filter: brightness(0); opacity: .22; }
+  .sync-pic { display: block; width: 100%; max-width: 360px; height: auto; max-height: 96px; margin: 0 auto 4px; }
 </style>
 </head>
 <body>
@@ -632,19 +644,19 @@
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">지도 © OpenStreetMap</a>
 <div class="loading" id="loading"><div class="ld-box"><b class="ld-title">양일 캠퍼스</b><small>무너진 양평을 다시 세우자!</small><div class="ld-faces" id="ld-faces"></div><div class="ld-bar"><i id="ld-bar"></i></div><p class="ld-tip" id="ld-tip">캠퍼스를 짓는 중…</p></div></div>
 
-<script src="../avatar.js?v=1798600000"></script>
-<script src="../avatar2.js?v=1798600000"></script>
-<script src="../avatar3.js?v=1798600000"></script>
-<script src="../scene.js?v=1798600000"></script>
-<script src="../fullbody.js?v=1798600000"></script>
-<script src="roster.js?v=1798600000"></script>
-<script src="yangpyeong.js?v=1798600000"></script>
-<script src="kits.js?v=1798600000"></script>
-<script src="profiles.js?v=1798600000"></script>
-<script src="ui.js?v=1798600000"></script>
-<script src="raid.js?v=1798600000"></script>
-<script src="cloud.js?v=1798600000"></script>
-<script src="audio.js?v=1798600000"></script>
+<script src="../avatar.js?v=1798620000"></script>
+<script src="../avatar2.js?v=1798620000"></script>
+<script src="../avatar3.js?v=1798620000"></script>
+<script src="../scene.js?v=1798620000"></script>
+<script src="../fullbody.js?v=1798620000"></script>
+<script src="roster.js?v=1798620000"></script>
+<script src="yangpyeong.js?v=1798620000"></script>
+<script src="kits.js?v=1798620000"></script>
+<script src="profiles.js?v=1798620000"></script>
+<script src="ui.js?v=1798620000"></script>
+<script src="raid.js?v=1798620000"></script>
+<script src="cloud.js?v=1798620000"></script>
+<script src="audio.js?v=1798620000"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
 (function () {
@@ -656,7 +668,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1798600000"></script>
-<script type="module" src="notebook.js?v=1798600000"></script>
+<script type="module" src="kingdom.js?v=1798620000"></script>
+<script type="module" src="notebook.js?v=1798620000"></script>
 </body>
 </html>
