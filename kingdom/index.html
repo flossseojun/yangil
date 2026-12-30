@@ -223,6 +223,8 @@
   .dex-d b { font-family: Jua, sans-serif; font-weight: 400; font-size: 17px; } .dex-d small { display: block; color: var(--sub); font-size: 12px; } .dex-d p { margin: 4px 0; font-size: 13px; line-height: 1.5; }
   .dex-d .hearts { display: flex; align-items: center; gap: 2px; font-size: 12px; } .dex-d .mem { background: #fffaf0; border-left: 3px solid var(--yellow); padding: 3px 6px; }
   .sv { font-size: 13px; line-height: 1.6; margin: 4px 0 8px; } .sv.warn { color: var(--red); font-size: 12px; }
+  .cl-on b.red, .sv .red { color: var(--red); } .cl-g .g-ic { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #4285f4; font: 700 14px Arial, sans-serif; margin-right: 4px; vertical-align: -3px; }
+  .cl-ask { z-index: 80; } .cl-ask .sheet { max-width: 420px; } .cl-pick { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin: 6px 0; text-align: left; } .cl-pick small { font-size: 12px; opacity: .8; } .cl-later { display: block; margin: 8px auto 0; font-size: 12px; background: none; border: 0; color: var(--sub); text-decoration: underline; cursor: pointer; }
   .sv-row { display: flex; gap: 8px; } .sv-row .claim { flex: 1; text-align: center; }
   #sv-in { width: 100%; font: 12px monospace; border: 2.5px solid var(--ink); border-radius: 10px; padding: 6px; margin-bottom: 6px; resize: none; user-select: text; -webkit-user-select: text; }
   .lm-st { font-size: 14px; line-height: 1.7; background: #fff; border: 2px dashed #b8ab92; border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; }
@@ -610,18 +612,19 @@
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">지도 © OpenStreetMap</a>
 <div class="loading" id="loading"><div class="ld-box"><b class="ld-title">양일 캠퍼스</b><small>무너진 양평을 다시 세우자!</small><div class="ld-faces" id="ld-faces"></div><div class="ld-bar"><i id="ld-bar"></i></div><p class="ld-tip" id="ld-tip">캠퍼스를 짓는 중…</p></div></div>
 
-<script src="../avatar.js?v=1798470000"></script>
-<script src="../avatar2.js?v=1798470000"></script>
-<script src="../avatar3.js?v=1798470000"></script>
-<script src="../scene.js?v=1798470000"></script>
-<script src="../fullbody.js?v=1798470000"></script>
-<script src="roster.js?v=1798470000"></script>
-<script src="yangpyeong.js?v=1798470000"></script>
-<script src="kits.js?v=1798470000"></script>
-<script src="profiles.js?v=1798470000"></script>
-<script src="ui.js?v=1798470000"></script>
-<script src="raid.js?v=1798470000"></script>
-<script src="audio.js?v=1798470000"></script>
+<script src="../avatar.js?v=1798480000"></script>
+<script src="../avatar2.js?v=1798480000"></script>
+<script src="../avatar3.js?v=1798480000"></script>
+<script src="../scene.js?v=1798480000"></script>
+<script src="../fullbody.js?v=1798480000"></script>
+<script src="roster.js?v=1798480000"></script>
+<script src="yangpyeong.js?v=1798480000"></script>
+<script src="kits.js?v=1798480000"></script>
+<script src="profiles.js?v=1798480000"></script>
+<script src="ui.js?v=1798480000"></script>
+<script src="raid.js?v=1798480000"></script>
+<script src="cloud.js?v=1798480000"></script>
+<script src="audio.js?v=1798480000"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
 (function () {
@@ -633,7 +636,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1798470000"></script>
-<script type="module" src="notebook.js?v=1798470000"></script>
+<script type="module" src="kingdom.js?v=1798480000"></script>
+<script type="module" src="notebook.js?v=1798480000"></script>
 </body>
 </html>

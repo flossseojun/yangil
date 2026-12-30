@@ -37,7 +37,7 @@ function raidInit() {
   if (RAID.ready) return RAID.ready;
   const base = 'https://cdn.jsdelivr.net/npm/firebase@10.12.2/';
   RAID.ready = (window.firebase && firebase.firestore ? Promise.resolve() : raidLoad(base + 'firebase-app-compat.js').then(() => Promise.all([raidLoad(base + 'firebase-auth-compat.js'), raidLoad(base + 'firebase-firestore-compat.js')])))
-    .then(() => { if (!firebase.apps.length) firebase.initializeApp(RAID_FB); RAID.db = firebase.firestore(); return firebase.auth().currentUser ? { user: firebase.auth().currentUser } : firebase.auth().signInAnonymously(); })
+    .then(() => { if (!firebase.apps.length) firebase.initializeApp(RAID_FB); RAID.db = firebase.firestore(); return new Promise(res => { const off = firebase.auth().onAuthStateChanged(u => { off(); res(u); }); }).then(u => u ? { user: u } : firebase.auth().signInAnonymously()); })
     .then(c => { RAID.uid = c.user.uid; RAID.err = ''; return true; })
     .catch(e => { console.warn(e); RAID.err = '레이드 서버에 연결하지 못했어요. 인터넷을 확인해 주세요.'; RAID.ready = null; return false; });
   return RAID.ready;

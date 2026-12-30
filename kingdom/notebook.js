@@ -176,8 +176,22 @@ function tabAch() {
   return `<h3>업적 <small>${n} / ${ACH.length}개 달성</small></h3><div class="pg" data-pg="ach">` + ACH.map(a => { const [id, name, desc, cur, goal, rw] = a, got = !!G.ach[id], c = cur(), ok = c >= goal;
     return `<div class="req ach${got ? ' got' : ok ? ' done' : ''}"><span class="medal">${drawIcon(got || ok ? 'star' : 'starOff', 28)}</span><div class="rq"><b>${name}</b><p>${desc}</p>${got ? '' : bar(c, goal)}<div class="rw">${resText(rw, 13)}</div></div><button class="claim" data-ach="${id}" ${ok && !got ? '' : 'disabled'}>${got ? '달성' : '받기'}</button></div>`; }).join('') + '</div>';
 }
+function cloudHtml() {
+  const c = cloudState();
+  if (c.on) return `<h3>구글 계정 연동 <small>다른 폰에서 같은 구글로 로그인하면 이어서 해요</small></h3>
+    <p class="sv cl-on">✅ <b>${c.email || '구글 계정'}</b>에 자동 저장 중${c.hold ? ' · <b class="red">어느 기록으로 할지 골라 주세요</b>' : c.last ? ` · 마지막 저장 ${cloudAgo(c.last)}` : ''}${c.err ? `<br><span class="red">${c.err}</span>` : ''}</p>
+    <div class="sv-row">${c.hold ? '<button class="claim" data-cl="pick">기록 고르기</button>' : '<button class="claim" data-cl="save">지금 저장</button>'}<button class="claim alt" data-cl="out">로그아웃</button></div>`;
+  if (cloudInApp()) return `<h3>구글 계정 연동 <small>폰을 바꿔도 기록이 이어져요</small></h3>
+    <p class="sv">카톡 같은 앱 안에서는 구글 로그인이 막혀 있어요. ${cloudKakao() ? '아래 버튼으로 사파리·크롬에서 열어 주세요.' : '오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.'}</p>
+    ${cloudKakao() ? '<div class="sv-row"><button class="claim" data-cl="ext">브라우저로 열기</button></div>' : ''}`;
+  cloudPrep();
+  return `<h3>구글 계정 연동 <small>폰을 바꿔도 기록이 이어져요</small></h3>
+    <p class="sv">구글로 로그인하면 기록이 자동으로 저장돼요. 다른 폰에서 같은 구글로 로그인하면 그대로 이어서 할 수 있어요.</p>
+    <div class="sv-row"><button class="claim cl-g" data-cl="login"><span class="g-ic">G</span> 구글로 로그인하고 연동</button></div>`;
+}
 function tabSave() {
-  return `<h3>저장 백업 <small>폰을 바꾸거나 기록이 지워져도 되살릴 수 있어요</small></h3>
+  return `${cloudHtml()}
+    <h3>저장 백업 <small>폰을 바꾸거나 기록이 지워져도 되살릴 수 있어요</small></h3>
     <p class="sv">저장은 이 브라우저에만 돼요. 가끔 <b>저장 코드</b>를 복사해서 카톡 나에게 보내기 같은 곳에 보관해 두세요.</p>
     <div class="sv-row"><button class="claim" data-sv="copy">저장 코드 복사</button><button class="claim alt" data-sv="file">파일로 저장</button></div>
     <h3>되살리기</h3>
@@ -215,6 +229,14 @@ nb.addEventListener('click', e => {
   if (b.dataset.all != null) { if (D.all || !D.ms.every(m => m.got)) return; D.all = true; G.ticket = (G.ticket || 0) + 1; give(allReward()); K.toast('미션 완료 · 뽑기권 1장!'); KS.fx('fanfare'); openNB(); return; }
   if (b.dataset.ach) { const a = ACH.find(x => x[0] === b.dataset.ach); if (!a || !achReady(a)) return; G.ach[a[0]] = Date.now(); give(a[5]); KS.fx('fanfare'); K.toast(`업적 달성 · ${a[1]}`); openNB(); return; }
   if (b.dataset.dx) { KS.fx('pop'); pick = pick === b.dataset.dx ? null : b.dataset.dx; openNB(); nb.querySelector('.nbbody').scrollTop = 0; return; }
+  if (b.dataset.cl) {
+    KS.fx('click'); const k = b.dataset.cl;
+    if (k === 'ext') { cloudOpenOutside(); return; }
+    if (k === 'pick') { CLS.hold = false; nb.hidden = true; cloudCheck(); return; }
+    if (k === 'login') { b.disabled = true; cloudLogin(msg => { if (msg) K.toast(msg); else if (msg === null) K.toast('구글 계정과 연동했어요'); if (!nb.hidden && tab === 'save') openNB(); }); return; }
+    if (k === 'save') { b.disabled = true; cloudPush(true).then(ok => { K.toast(ok === true ? '구글 계정에 저장했어요' : cloudState().err || '저장하지 못했어요'); if (!nb.hidden) openNB(); }); return; }
+    if (k === 'out') { if (!confirm('로그아웃할까요? 이 폰 기록은 그대로 남지만 자동 저장은 멈춰요.')) return; cloudLogout().then(() => { K.toast('로그아웃했어요'); if (!nb.hidden) openNB(); }); return; }
+  }
   if (b.dataset.sv === 'copy') { const c = exportCode(), ta = $('sv-in'); const ok = () => K.toast('저장 코드를 복사했어요'); if (navigator.clipboard) navigator.clipboard.writeText(c).then(ok, () => { ta.value = c; ta.select(); K.toast('아래 코드를 길게 눌러 복사하세요'); }); else { ta.value = c; ta.select(); try { document.execCommand('copy'); ok(); } catch (er) {} } return; }
   if (b.dataset.sv === 'file') { const a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(new Blob([exportCode()], { type: 'text/plain' })); a.download = `양일캠퍼스-저장-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.txt`; document.body.appendChild(a); a.click(); a.remove(); K.toast('저장 파일을 내려받았어요'); return; }
   if (b.dataset.sv === 'load') { importCode($('sv-in').value); return; }
@@ -959,6 +981,7 @@ let rdT = 0; K.HOOK.tick.push(dt => { if ((rdT += dt) < 2) return; rdT = 0; cons
 if (G.raid && G.raid.pend > 0) setTimeout(() => raidSend(G, () => K.save()), 3000);
 // 캠퍼스에 들어올 때마다 내 스테이지 진행을 올린다 (바뀐 게 있을 때만)
 setTimeout(() => campSend(G), 6000);
+cloudStart();
 
 /* ───────── 8⅓. 설정: 그래픽 · 소리 크기 · 진동 ───────── */
 const setEl = document.createElement('div'); setEl.className = 'modal'; setEl.id = 'set'; setEl.hidden = true; document.body.appendChild(setEl);

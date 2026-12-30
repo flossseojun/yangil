@@ -96,6 +96,18 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 양일 캠퍼스 구글 연동 저장: 한 사람당 문서 하나(uid). 본인만 읽고 쓴다. 5초에 한 번, 크기 제한.
+    match /saves/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'stages', 'friends', 'v', 'ts'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 900000
+        && request.resource.data.stages is int && request.resource.data.friends is int && request.resource.data.v is int
+        && request.resource.data.ts == request.time
+        && (resource == null || request.time > resource.data.ts + duration.value(5, 's'));
+      allow delete: if false;
+    }
+
     // 플레이 통계: 날짜별 숫자만. 누구나 읽고, 로그인(익명)하면 한 번에 한 칸씩 1만 더할 수 있다. 지울 수 없다.
     function statKeys() { return ['visits', 'users', 'starts', 'r11', 'r12', 'r21', 'r22', 'r31', 'r32', 'grads']; }
     // 칸 하나가 그대로이거나 정확히 1만 늘었는지
