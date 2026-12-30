@@ -156,7 +156,7 @@ function pages() {
   if (view === 'stage') { if (0) paginate($('chaps'), 'chaps'); const on = $('chaps').querySelector('.ch.on'), nav = $('chaps').nextElementSibling; for (let k = 0; k < 8 && on && on.style.display === 'none' && nav; k++) { const nx = nav.querySelector('[data-pg="1"]'); if (!nx || nx.disabled) break; nx.click(); } }
   else paginate($('list'), 'list-' + tab);
 }
-function setView(v) { view = v; document.querySelectorAll('#ttabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('v-stage').classList.toggle('on', v === 'stage'); $('v-team').classList.toggle('on', v === 'team'); if (v === 'stage') renderMap(); pages();  if (v === 'team') setTimeout(() => { coach('form', '친구를 누르고 다른 칸을 누르면<br>자리를 바꿔요', $('field')); coach('chips', '맞는 줄에 두면 자리 특기가 켜져요<br>칩을 누르면 자세히', $('perks')); }, 300); }
+function setView(v) { view = v; document.querySelectorAll('#ttabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('v-stage').classList.toggle('on', v === 'stage'); $('v-team').classList.toggle('on', v === 'team'); if (v === 'stage') renderMap(); pages();  if (v === 'team') setTimeout(() => { coach('form', '친구를 끌어다 칸에 놓으면 편성돼요<br>칸에서 목록으로 끌면 빠져요', $('field')); coach('chips', '맞는 줄에 두면 자리 특기가 켜져요<br>칩을 누르면 자세히', $('perks')); }, 300); }
 $('ttabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); });
 $('camp-btn').onclick = () => { const c = $('camp'); c.hidden = !c.hidden; $('camp-btn').textContent = c.hidden ? '캠퍼스 보너스 보기' : '캠퍼스 보너스 접기'; pages(); };
 addEventListener('resize', () => { if (view === 'stage') renderMap(); pages(); });
@@ -247,3 +247,53 @@ function playBreak() {
 }
 playBreak();
 setTimeout(() => coach('foes', '고른 스테이지의 적 진형과 별 조건이에요', $('foes')), 900);
+
+/* ── 드래그 편성: 친구 카드를 칸으로 끌어 넣기 · 칸끼리 끌어서 바꾸기 · 칸에서 목록으로 끌면 빼기 ──
+   누르고 조금 움직이면 집는다 (목록이 스크롤되는 화면에서는 0.18초 꾹 누른 뒤). 그냥 탭은 예전처럼 동작한다. */
+(() => {
+  const D = { on: false, id: null, from: null, x0: 0, y0: 0, t0: 0, ghost: null, over: null, el: null, eat: false };
+  const listScrolls = () => { const l = $('list'); if (!l) return false; const oy = getComputedStyle(l).overflowY; return (oy === 'auto' || oy === 'scroll') && l.scrollHeight > l.clientHeight + 4; };
+  const slotAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('#field .slot[data-slot]'); };
+  const overList = (x, y) => { const el = document.elementFromPoint(x, y); return !!(el && el.closest('#list')); };
+  function start(e) {
+    D.on = true; document.body.classList.add('dragging');
+    const g = D.ghost = document.createElement('div'); g.className = 'drag-ghost'; g.innerHTML = `<img src="${headImg(D.id)}" alt=""><b>${nameOf(D.id)}</b>`; document.body.appendChild(g);
+    move(e); if (D.el) D.el.classList.add('lifted'); if (navigator.vibrate) try { navigator.vibrate(12); } catch (er) {}
+    if (typeof KS !== 'undefined') KS.fx('click');
+    document.querySelectorAll('#field .slot[data-slot]').forEach(s => s.classList.add('drop'));
+  }
+  function move(e) {
+    D.ghost.style.left = e.clientX + 'px'; D.ghost.style.top = e.clientY + 'px';
+    const s = slotAt(e.clientX, e.clientY); if (D.over && D.over !== s) D.over.classList.remove('over'); if (s) s.classList.add('over'); D.over = s;
+    D.ghost.classList.toggle('out', D.from != null && !s && overList(e.clientX, e.clientY));
+  }
+  function end(e) {
+    const s = slotAt(e.clientX, e.clientY), cnt = form.filter(Boolean).length;
+    if (s) {
+      const i = +s.dataset.slot;
+      if (D.from != null) { [form[D.from], form[i]] = [form[i], form[D.from]]; }
+      else { const j = form.indexOf(D.id); if (j >= 0) [form[j], form[i]] = [form[i], form[j]]; else if (form[i] || cnt < 5) form[i] = D.id; else flash('팀은 5명까지예요 · 바꿀 친구 칸에 놓아요'); }
+      if (typeof KS !== 'undefined') KS.fx('coin');
+    } else if (D.from != null && overList(e.clientX, e.clientY)) { form[D.from] = null; }
+    selSlot = -1; save(); render(); cleanup(); D.eat = true; setTimeout(() => { D.eat = false; }, 60);
+  }
+  function cleanup() { D.on = false; document.body.classList.remove('dragging'); if (D.ghost) D.ghost.remove(); D.ghost = null; if (D.over) D.over.classList.remove('over'); D.over = null; if (D.el) D.el.classList.remove('lifted'); document.querySelectorAll('#field .slot.drop').forEach(s => { if (selSlot < 0) s.classList.remove('drop'); }); D.id = null; D.from = null; D.el = null; }
+  document.addEventListener('pointerdown', e => {
+    if (e.button > 0 || D.on) return;
+    const card = e.target.closest('#list .card[data-id]'), slot = e.target.closest('#field .slot[data-id]');
+    if (e.target.closest('[data-pf], .info, button.i')) return;
+    if (!card && !slot) return;
+    D.el = card || slot; D.id = D.el.dataset.id; D.from = slot ? +slot.dataset.slot : null; D.x0 = e.clientX; D.y0 = e.clientY; D.t0 = performance.now(); D.pid = e.pointerId;
+  });
+  document.addEventListener('pointermove', e => {
+    if (!D.id || e.pointerId !== D.pid) return;
+    if (D.on) { move(e); return; }
+    const d = Math.hypot(e.clientX - D.x0, e.clientY - D.y0), held = performance.now() - D.t0;
+    if (d > 8 && (D.from != null || !listScrolls() || held > 180)) start(e);
+    else if (d > 8 && D.from == null && listScrolls()) { D.id = null; D.el = null; }   // 스크롤로 본다
+  });
+  document.addEventListener('pointerup', e => { if (e.pointerId !== D.pid) return; if (D.on) end(e); else { D.id = null; D.el = null; } });
+  document.addEventListener('pointercancel', () => { if (D.on) { cleanup(); render(); } D.id = null; D.el = null; });
+  document.addEventListener('touchmove', e => { if (D.on) e.preventDefault(); }, { passive: false });
+  document.addEventListener('click', e => { if (D.eat) { e.stopPropagation(); e.preventDefault(); D.eat = false; } }, true);
+})();
