@@ -1,7 +1,7 @@
 /* 아레나 전투 시뮬레이터: 그림 없이 5 대 5 완전 자동 전투를 계산한다 (노드 시험 · 브라우저 화면이 함께 쓴다)
    kits.js 전역(KITS · ROLES · skillOf · perkOf · SLOT_ROW · teamFx · lvMult · affinity · formOf · UNIQUE)을 읽는다.
    왼쪽(L)은 공격자, 오른쪽(R)은 방어자. 위치는 스테이지 전투 SLOT_POS를 거울로 놓는다. */
-export const ARENA = { HP: 3, HEAL: 1.7, TIME: 90, OT: 15, OT_PCT: .04, DMG: 1.2, SKILL: 1.1 };
+export const ARENA = { HP: 3, HEAL: 1.7, TIME: 90, OT: 15, OT_PCT: .04, DMG: 1, SKILL: 1 };
 const SLOT = [[2.5, .8], [2.3, -1.1], [.3, -.1], [-2.2, 1.0], [-2.6, -1.2]];
 const AOE = new Set(['rain', 'wave', 'smoke', 'aura']);
 const STEP = 1 / 30;
@@ -167,11 +167,13 @@ export function createSim({ left, right, seed = 1, startGauge = 0 }) {
     // 연장전: 스킬 · 부활 불가, 매초 최대 체력 비례 피해가 점점 커진다
     if (sim.ot) {
       sim.otAcc = (sim.otAcc || 0) + dt;
-      if (sim.otAcc >= 1) { sim.otAcc -= 1; const sec = Math.round(sim.time - ARENA.TIME); units.filter(u => u.alive).forEach(u => { const n = Math.round(u.max * ARENA.OT_PCT * sec); u.hp -= n; emit({ t: 'hit', to: u.id, side: u.side, dmg: n, ot: true }); if (u.hp <= 0) { u.alive = false; u.hp = 0; emit({ t: 'down', id: u.id, side: u.side }); } }); }
+      if (sim.otAcc >= 1) { sim.otAcc -= 1; const hpOf = k => live(k).reduce((n, u) => n + u.hp / u.max, 0); sim.otPre = { L: hpOf('L'), R: hpOf('R') }; const sec = Math.round(sim.time - ARENA.TIME); units.filter(u => u.alive).forEach(u => { const n = Math.round(u.max * ARENA.OT_PCT * sec); u.hp -= n; emit({ t: 'hit', to: u.id, side: u.side, dmg: n, ot: true }); if (u.hp <= 0) { u.alive = false; u.hp = 0; emit({ t: 'down', id: u.id, side: u.side }); } }); }
     }
     const a = live('L').length, b = live('R').length;
     if (!a || !b || sim.time >= ARENA.TIME + ARENA.OT) {
       sim.done = true; sim.result = a && !b ? 'left' : b && !a ? 'right' : 'draw';
+      // 연장전 피해로 양쪽이 같은 순간에 다 쓰러지면: 그 직전 남은 체력(비율 합)이 많은 쪽 승리
+      if (!a && !b && sim.ot && sim.otPre && sim.otPre.L !== sim.otPre.R) sim.result = sim.otPre.L > sim.otPre.R ? 'left' : 'right';
       emit({ t: 'end', result: sim.result });
     }
   }
@@ -192,7 +194,7 @@ export const ARENA_UQ = {
   miss: (sim, u) => { sim.U[sim.foe(u.side)].blindT = 5 * u.uqq; return 1; },
   pump: (sim, u) => { sim.U[u.side].pumpT = 6 * u.uqq; return 1; },
   barricade: (sim, u) => { sim.U[u.side].barT = 6 * u.uqq; return 1; },
-  rewind: (sim, u) => { sim.live(sim.foe(u.side)).forEach(x => { x.gauge = Math.max(0, x.gauge - .4 * u.uqq); if (x.castT >= 0) x.castT = -1; }); return 1; },
+  rewind: (sim, u) => { sim.live(sim.foe(u.side)).forEach(x => { x.gauge = Math.max(0, x.gauge - .25 * u.uqq); if (x.castT >= 0) x.castT = -1; }); return 1; },
   guts: (sim, u) => { sim.U[u.side].gutsT = 8 * u.uqq; return 1; },
   menace: (sim, u) => { sim.U[sim.foe(u.side)].weakAtkT = 6 * u.uqq; return 1; },
   thorns: (sim, u) => { sim.U[u.side].thornsT = 6 * u.uqq; return 1; },
@@ -240,7 +242,7 @@ export const ARENA_UQ = {
   megaphone: (sim, u, s) => { if (s.buff) s.buff *= 2; return 1; },
   live: (sim, u, s) => { sim.U[u.side].liveT = (s.buff || 6) * u.uqq; return 1; },
   laugh: (sim, u, s) => { sim.U[u.side].laughT = ((s.sleep || 1.5) + 2) * u.uqq; return 1; },
-  delay: (sim, u) => { sim.live(sim.foe(u.side)).forEach(x => { x.gauge = Math.max(0, x.gauge - .6 * u.uqq); if (x.castT >= 0) x.castT = -1; }); return 1; },
+  delay: (sim, u) => { sim.live(sim.foe(u.side)).forEach(x => { x.gauge = Math.max(0, x.gauge - .2 * u.uqq); if (x.castT >= 0) x.castT = -1; }); return 1; },
   wave2: (sim, u, s) => { sim.U[u.side].wave2T = (s.buff || 6) * u.uqq; return 1; },
   prank: (sim, u) => { const E = sim.foe(u.side), S = sim.sides[E], V = sim.U[E]; S.buffT = 0; S.hasteT = 0; V.critT = 0; V.critV = 0; V.presT = 0; V.pumpT = 0; return 1; },
   approve: (sim, u) => { sim.live(u.side).forEach(x => { if (x !== u) x.nextUp = 1 + .4 * u.uqq; }); return 1; },

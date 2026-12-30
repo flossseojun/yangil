@@ -127,10 +127,11 @@
     const now = Date.now(), logs = await arenaDefLogs(now - DAY), mine = await arenaMyAttacks(now - 2 * DAY), def = packOf('def');
     const head = `<div class="bar" style="margin:0 0 8px"><span class="note">방어 팀 ${def.ids.map(nameOf).join(' · ')} · 전투력 ${fmt(powerOfTeam(def.ids))}</span><button class="btn sub" id="ed-def3">방어 팀 편성</button></div>`;
     if (!logs.length) v.innerHTML = head + `<div class="empty stk"><b>지난 하루 동안 도전받은 기록이 없어요</b><p>누가 내 방어 팀에 도전하면 여기에 남아요</p></div>`;
-    else v.innerHTML = head + `<div class="rows">${logs.map(l => {
+    else v.innerHTML = head + `<div class="rows pg" id="def-list">${logs.map(l => {
       const lost = l.win === true, d = lost ? -Math.max(2, Math.round((l.dt || 0) / 2)) : 3, can = lost && AR.canRevenge(l, mine, now) && LIST.some(x => x.uid === l.att && validDoc(x));
       return `<div class="row stk"><div class="who"><b>${esc(l.attNick || '익명')}</b><small>${ago(l.ts)}</small></div><span class="res ${lost ? 'bad' : 'good'}">${lost ? '방어 실패' : '방어 성공'} ${drawIcon('trophy', 14)}${d > 0 ? '+' : ''}${d}</span>${can ? `<button class="btn" data-rev="${l.id}" data-att="${l.att}"${A.tickets <= 0 ? ' disabled' : ''}>복수</button>` : ''}</div>`;
     }).join('')}</div>`;
+    if ($('def-list')) paginate($('def-list'), 'arena-def');
     v.querySelectorAll('[data-rev]').forEach(b => b.onclick = () => challenge(b.dataset.att, b.dataset.rev));
     const e = $('ed-def3'); if (e) e.onclick = () => { save(); location.href = 'team.html?arena=def'; };
   }
@@ -142,8 +143,10 @@
     if (!rows.length) { v.innerHTML = `<div class="empty stk"><b>아직 순위표가 비어 있어요</b><p>${ONLINE ? '첫 대결을 해 보세요' : '서버에 연결하지 못했어요'}</p></div>`; return; }
     const mi = rows.findIndex(d => d.uid === me), show = rows.slice(0, 100);
     if (mi >= 100) show.push(rows[mi]);
-    v.innerHTML = `<div class="rows">${show.map(d => { const i = rows.indexOf(d), c = crowns[d.uid];
+    v.innerHTML = `<div class="bar" style="margin:0 0 8px"><span class="chip stk" id="rk-me">아직 순위에 없어요</span><span class="note">전교 트로피 순위 · 지난 시즌 1~3등은 왕관</span></div><div class="rows pg" id="rk-list">${show.map(d => { const i = rows.indexOf(d), c = crowns[d.uid];
       return `<div class="row rk-row stk${d.uid === me ? ' me' : ''}"><span class="n">${i + 1}</span><div class="who"><b>${c != null ? `<span class="crown" style="color:${CC[c]}">${drawIcon('crown', 16)}</span>` : ''}${esc(d.nick || '익명')}${d.uid === me ? ' (나)' : ''}</b><small>${esc(d.cls || '')}</small></div>${tierChip(d.trophies)}<span class="t">${fmt(d.trophies)}</span></div>`; }).join('')}</div>`;
+    paginate($('rk-list'), 'arena-rank');
+    const mr = $('rk-me'); if (mr && mi >= 0) mr.innerHTML = `내 순위 <b>${mi + 1}</b>등 · ${drawIcon('trophy', 14)}${fmt(rows[mi].trophies)}`;
   }
 
   // ───────── 메달 상점 (매일 0시 수량 초기화) ─────────

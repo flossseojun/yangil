@@ -38,6 +38,8 @@
 - **장비 `STATIONERY`(kits.js):** 얻는 곳 = 전투 승리 · 친구 선물 · 물맑은시장 문구 좌판 · 문구점. kits.js의 `GEAR`는 옷 그림용이라 이름이 겹치면 안 된다.
 - **저장(localStorage):** `yangil.kingdom.v1`(캠퍼스 G: res, fac, zones, b, friends, lv, bond, stage, chs, wins, story, req) · `.team` · `.chap` · `.stage` · `.voice` · `.sound` · `.deco`.
 - **UI 스타일:** 카툰 + 학교 문구. 잉크 외곽선(#231c17), 종이(#fffaf0), 노랑(#ffd23f), 칠판 초록(#2b4a3c). 이모지 대신 `drawIcon`. 가로 화면은 `@media (max-height: 480px)`.
+- **아레나(비동기 PvP, 설계 docs/superpowers/specs/2026-12-31-arena-design.md):** arena.html+arena.js(홈: 대결 · 방어 기록 · 순위 · 메달 상점 · 보상) · arenafight.html+arenabattle.js(전투 그림만) · arenasim.js(Three.js 없는 대칭 시뮬레이터, ★ 58개 `ARENA_UQ`는 편 기준) · arenarules.js(전역 `AR`: 티어 · 트로피 · 입장권 · 시즌 · 보상 · 상점 · 상대 고르기, 순수 함수) · arenanet.js(Firestore `arena`/`arenaLog`, ==조건만) · fxlib.js(`makeFx`/`makeIconTex`: SIG · FIN · 아이콘을 battle.js와 같이 씀). 저장은 `G.arena`, 편성은 `team.html?arena=att|def`. 열림: 친구 8명 또는 3장 클리어(캠퍼스 독 '아레나').
+- **아레나 시험:** `node --test tests/arena/*.test.mjs`(규칙 · 시뮬레이터) · `node tests/arena/report.mjs 2000 7`(밸런스: 평균 35~80초, ★ 친구 승률 70% 이하) · 헤드리스는 arenanet.js 자리에 가짜 서버를 끼워서 확인.
 - 파일을 바꾸면 html의 `?v=숫자`를 올려야 휴대폰 캐시가 갱신된다.
 
 ## 작업 방법
