@@ -39,3 +39,37 @@ test('이벤트: 시작하면 공격 · 스킬 · 끝 이벤트가 나옴', () =
   const kinds = new Set(s.log.map(e => e.t));
   ['atk', 'cast', 'hit', 'end'].forEach(k => assert.ok(kinds.has(k), k));
 });
+
+const { ARENA_UQ } = await import('../../kingdom/arenasim.js');
+const ALL = Object.keys(KITS);
+test('★ 58개 모두 편 기준 효과가 있음', () => {
+  Object.keys(UNIQUE).forEach(id => assert.equal(typeof ARENA_UQ[UNIQUE[id][0]], 'function', id));
+});
+test('58명을 양쪽에 세워도 오류 없이 끝나고, 모두 ★ 효과를 한 번 이상 씀', () => {
+  const seen = new Set();
+  for (let i = 0; i < ALL.length; i += 5) {
+    const A = ALL.slice(i, i + 5), B = ALL.slice((i + 5) % ALL.length, (i + 5) % ALL.length + 5).filter(x => !A.includes(x));
+    for (const [L, R] of [[A, B.length ? B : TEAM], [B.length ? B : TEAM, A]]) {
+      const s = createSim({ left: makeTeam(def(L, 10)), right: makeTeam(def(R, 10)), seed: i + 1, startGauge: .95 });
+      let t = 0; while (!s.done && t < 200) { s.step(.5); t += .5; }
+      assert.ok(s.done);
+      s.log.filter(e => e.t === 'uq').forEach(e => seen.add(e.id));
+    }
+  }
+  const missing = ALL.filter(id => !seen.has(id));
+  assert.deepEqual(missing, []);
+});
+test('투자 수익: 건우가 있는 공격 팀이 이기면 메달 1.3배', () => {
+  const L = ['geonwoo', 'junyoung', 'jeonggyu', 'yunsu', 'seojun'];
+  const s = createSim({ left: makeTeam(def(L, 10)), right: makeTeam(def(TEAM, 1)), seed: 5, startGauge: .95 });
+  while (!s.done) s.step(.5);
+  assert.equal(s.result, 'left'); assert.equal(s.bonusMedal, 1.3);
+});
+test('빵 터짐: 3초 동안 상대 일반 공격이 상대 편끼리 맞음', () => {
+  const L = ['mingyeol', 'junyoung', 'jeonggyu', 'yunsu', 'seojun'];
+  const s = createSim({ left: makeTeam(def(L, 10)), right: makeTeam(def(TEAM, 10)), seed: 9, startGauge: .99 });
+  let t = 0; while (!s.done && t < 60) { s.step(.25); t += .25; }
+  const c = s.log.find(e => e.t === 'cast' && e.id === 'mingyeol' && e.side === 'L'); assert.ok(c, 'mingyeol cast');
+  const hits = s.log.filter(e => e.t === 'hit' && e.normal && e.fside === 'R' && e.at >= c.at && e.at <= c.at + 3);
+  assert.ok(hits.some(e => e.side === 'R'), 'R hits R');
+});
