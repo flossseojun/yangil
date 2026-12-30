@@ -328,7 +328,7 @@ function stepMobs(dt) {
     wave++;
     if (wave < WAVES) { spawnWave(WAVE_LIST[wave]); sayBoss(`웨이브 ${wave + 1}/${WAVES}!`, 3.4); }
     else if (NOBOSS) finish(true);
-    else { KS.fx('reveal'); setTimeout(() => coach('break', '기절을 맞히면 브레이크 막대가 차요<br>꽉 차면 5초 기절 · 피해 2배', $('brk')), 1500); sayBoss(`${ARENA.name()}이(가) 깨어났다!`, 3); shake(.25, .5); flash(ARENA.hitColor, 8, bossCenter, .8); B.slamT = 2; B.bombT = 5; }
+    else { KS.fx('reveal'); KS.play(bossTrack()); bossIntro(); setTimeout(() => coach('break', '기절을 맞히면 브레이크 막대가 차요<br>꽉 차면 5초 기절 · 피해 2배', $('brk')), 1500); sayBoss(`${ARENA.name()}이(가) 깨어났다!`, 3); shake(.25, .5); flash(ARENA.hitColor, 8, bossCenter, .8); B.slamT = 2; B.bombT = 5; }
   }
 }
 // 큰 기술: 빨간 게이지가 다 차면 터진다. 기절 스킬로 끊을 수 있다
@@ -1192,6 +1192,20 @@ function stepBossUlt(dt) {
   }
   if (!ultDone[B.layer] && B.hp < LAYERS[B.layer] * .55 && B.stun <= 0) { ultDone[B.layer] = true; B.ultT = 3.5; KS.fx('warn'); coach('bult', '보스 필살기 예고!<br>기절 스킬로 끊으면 취소돼요', $('bult')); }
 }
+// 동네별 음악 · 보스가 깨어나면 보스 음악 (마지막 본관은 storm)
+const BGM_OF = { 1: 'ginkgo', 2: 'train', 3: 'parcel', 4: 'market', 5: 'neon', 6: 'ghost', 7: 'soccer', 8: 'farm', 9: 'paint', 10: 'siren', 11: 'river', 12: 'storm', 13: 'maker' };
+const bossTrack = () => CHD.n === 12 ? 'storm' : 'boss';
+// 보스 등장 컷신: 사선 띠 + 이름 카드, 그동안 보스는 잠깐 멈춘다
+function bossIntro() {
+  if (NOBOSS) return;
+  let el = $('bossin'); if (!el) { el = document.createElement('div'); el.id = 'bossin'; $('hud').appendChild(el); }
+  const c = (BOSS_ULT[AK] || BOSS_ULT[1])[1];
+  el.style.setProperty('--c', c);
+  el.innerHTML = `<div class="bi-band"></div><div class="bi-card"><small>${IN_TOWER ? `도전의 탑 ${STAGE}층` : CHD.place}</small><b>${ARENA.name()}</b><em>BOSS</em></div>`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  B.stagger = Math.max(B.stagger, 1.9); shake(.3, .5); flash(c, 12, bossCenter, .8); hitstop(.12);
+  setTimeout(() => el.classList.remove('on'), 2100);
+}
 function special() {
   if (AK === 2) { B.glareT = 1.5; KS.fx('charge'); sayBoss('번쩍 준비…', 1.4); return; }
   if (AK === 3) {
@@ -1400,7 +1414,7 @@ function finish(win) {
 $('go-boss').hidden = !CLEARED;
 $('go-boss').onclick = () => { skipWaves(); $('go').click(); };
 if (RAID_ON) { document.getElementById('st-title').textContent = `반 대항 레이드 · ${clsName(raidCls().cls)}`; document.getElementById('st-desc').innerHTML = `이번 주 보스 · ${CHD.boss} · 60초 동안 준 피해가 우리 반 점수가 돼요<br><b class="sq-list">${SQUADS.length > 1 ? `친구 ${RAID_ALL.length}명 · ${SQUADS.length}조가 ${Math.round(squadLen())}초씩 교대 출격` : '한 조로 출격'}</b><small>쓰러뜨려도 광폭화해서 계속돼요 · 오늘 남은 도전 ${raidLeftTries(CAMP)}번</small>`; $('go-boss').hidden = true; document.body.insertAdjacentHTML('beforeend', `<div id="raid-dmg"><small>${clsName(raidCls().cls)} · 준 피해 · <em id="raid-sq">1 / ${SQUADS.length}조</em></small><b>0</b></div>`); }
-$('go').onclick = () => { if (RAID_ON) skipWaves(); KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon', 'ginkgo', 'neon', 'storm', 'ghost'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300));  setTimeout(() => { coach('skill', '게이지가 차면 눌러서 스킬<br>길게 누르면 설명', $('skills')); if (CONDS) coach('stars', '별 조건 진행 상황', $('objs')); }, 900); };
+$('go').onclick = () => { if (RAID_ON) skipWaves(); KS.play(!NOBOSS && bossAwake() ? bossTrack() : (BGM_OF[CHD.n] || 'ginkgo')); if (!NOBOSS && bossAwake() && !RAID_ON) setTimeout(bossIntro, 400); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300));  setTimeout(() => { coach('skill', '게이지가 차면 눌러서 스킬<br>길게 누르면 설명', $('skills')); if (CONDS) coach('stars', '별 조건 진행 상황', $('objs')); }, 900); };
 $('r-retry').onclick = () => location.reload();
 // 이기면 바로 다음 스테이지로 (동네 마지막이면 새로 열린 동네 1스테이지)
 // 별 조건 확인
