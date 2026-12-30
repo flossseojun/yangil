@@ -37,8 +37,8 @@ document.getElementById('st-place').textContent = PLACE; document.getElementById
 document.getElementById('st-desc').innerHTML = `보스 · ${CHD.boss}${IN_TOWER ? ` · ${CHD.place}에서` : STAGE > 1 ? ` (강화 ${STAGE - 1}단계)` : ''} · 추천 전투력 ${SM.rec.toLocaleString('ko-KR')}<br><small>잡몹을 물리치면 보스가 깨어나요 · ${CHD.desc}</small>`;
 const nameOf = id => (ROSTER.find(f => f.id === id) || { name: id }).name;
 if (!TRAIN && !RAID_ON && !IN_TOWER) {   // 본편: 적 편성 · 조심할 점을 미리 보여 준다
-  const P = enemyPlan(CH0, STAGE), ic = r => `<span class="foe" style="--c:${({ rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' })[r]}">${FOE[r].icon}<small>${FOE[r].name}</small></span>`;
-  document.getElementById('st-desc').innerHTML = `${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브 ${i + 1}` : '적'}</b>${w.map(ic).join('')}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe boss">👑<small>${CHD.boss}</small></span></span>` : ''}
+  const P = enemyPlan(CH0, STAGE), FC = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' }, ic = r => `<span class="foe" style="--c:${({ rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' })[r]}">${FOE[r].icon}<small>${FOE[r].name}</small></span>`;
+  document.getElementById('st-desc').innerHTML = `${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브 ${i + 1}` : '적'}</b>${formGrid(w, FC)}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe boss">👑<small>${CHD.boss}</small></span></span>` : ''}
     <br><small>⭐ 클리어 · ${starConds(CH0, STAGE).map(condText).join(' · ')}<br>추천 전투력 ${SM.rec.toLocaleString('ko-KR')}${planTips(P).map(t => `<br>⚠️ ${t}`).join('')}</small>`;
 }
 const introOf = id => (ROSTER.find(f => f.id === id) || { role: '' }).role.split(' · ')[0];
@@ -220,12 +220,14 @@ function makeMob(role) {
 }
 const MOB_HP = NOBOSS ? 2600 : 900;
 function spawnMobs(n) { spawnWave(Array.from({ length: n }, () => PLAN ? 'rush' : null)); }
+// 적 진형 칸 (우리 쪽이 왼쪽): 앞 0·1 · 중간 2 · 뒤 3·4
+const FOE_POS = [[3.3, .9], [3.3, -1.1], [4.7, -.1], [6.1, 1.0], [6.1, -1.2]];
 function spawnWave(roles) {
-  const zs = [-1.5, 1.3, -.2, .7, -1.0];
-  roles.forEach((role, i) => {
-    const F = role ? FOE[role] : null, x = role === 'shield' ? 3.0 : F && F.back ? rnd(5.6, 6.4) : rnd(3.5, 5.0);
-    const g = makeMob(role), pos = new THREE.Vector3(x, 0, zs[i % zs.length] + rnd(-.2, .2)), max = Math.round(MOB_HP * SM.hp * (F ? F.hp : 1));
-    const m = { g, pos, hp: max, max, role, atkT: rnd(1, 2), skT: rnd(2.5, 4), dead: false, bob: Math.random() * 6, y: 5 + i * .6 };
+  const zs = [-1.5, 1.3, -.2, .7, -1.0], form = roles[0] ? enemyForm(roles) : null;
+  (form ? form.map((role, slot) => ({ role, slot })).filter(o => o.role) : roles.map((role, i) => ({ role, slot: -1, i }))).forEach(({ role, slot, i }, k) => {
+    const F = role ? FOE[role] : null, at = slot >= 0 ? FOE_POS[slot] : [rnd(3.2, 6.2), zs[i % zs.length] + rnd(-.2, .2)];
+    const g = makeMob(role), pos = new THREE.Vector3(at[0], 0, at[1]), max = Math.round(MOB_HP * SM.hp * (F ? F.hp : 1));
+    const m = { g, pos, hp: max, max, role, slot, atkT: rnd(1, 2), skT: rnd(2.5, 4), dead: false, bob: Math.random() * 6, y: 5 + k * .6 };
     g.scale.setScalar(1.45); g.position.set(pos.x, m.y, pos.z); scene.add(g); MOBS.push(m);
   });
   KS.fx('warn');
@@ -274,7 +276,7 @@ function stepMobs(dt) {
     const tgt = m.role === 'sneak' && m.warped ? (m.mark && !m.mark.dead ? m.mark : back) : live.reduce((a, u) => u.pos.distanceTo(m.pos) < a.pos.distanceTo(m.pos) ? u : a, live[0]);
     const d = tgt.pos.clone().sub(m.pos); d.y = 0; const len = d.length();
     if (F && F.back) { if (!m.y && (m.atkT -= dt) <= 0) { m.atkT = rnd(1.8, 2.3); m.lunge = .25; const t2 = live.reduce((a, u) => u.pos.x > a.pos.x ? u : a, live[0]); bolt(m.pos.clone().add(new THREE.Vector3(0, .8, 0)), t2.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), FOE_COLOR[m.role], .4, () => { LOG.by = m.role; hurt(t2, dmg); }, .35); } }
-    else if (len > 1.8 && !m.y) m.pos.add(d.multiplyScalar(Math.min(1, dt * 1.3 * (F ? F.spd : 1) / len)));
+    else if (len > 1.8 && !m.y) { const hold = m.slot >= 2 && m.role !== 'sneak' && MOBS.some(x => !x.dead && x.slot >= 0 && x.slot < m.slot && x.slot < 2) && m.pos.x < FOE_POS[m.slot][0] - 1.2; if (!hold) m.pos.add(d.multiplyScalar(Math.min(1, dt * 1.3 * (F ? F.spd : 1) / len))); }
     else if (!m.y && (m.atkT -= dt) <= 0) { m.atkT = rnd(1.2, 1.6); m.lunge = .25; LOG.by = m.role; hurt(tgt, dmg); }
     m.lunge = Math.max(0, (m.lunge || 0) - dt);
     const lx = m.lunge > 0 ? -Math.sin(m.lunge / .25 * Math.PI) * .3 : 0;
@@ -1001,4 +1003,4 @@ function frame() {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__battle = { B, units, useSkill, hit: n => damageBoss(n, { crit: false }), CH, start: () => $('go').click(), get over() { return over; }, setAuto: v => { auto = v; }, setSpeed: v => { speed = v; } };
+window.__battle = { B, units, MOBS, useSkill, hit: n => damageBoss(n, { crit: false }), CH, start: () => $('go').click(), get over() { return over; }, setAuto: v => { auto = v; }, setSpeed: v => { speed = v; } };

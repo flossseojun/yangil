@@ -106,7 +106,7 @@ function renderFoes() {
   if (ch === TOWER) { el.innerHTML = `<b>도전의 탑 ${stage}층</b> 졸개를 잡으면 보스가 나와요`; return; }
   const P = enemyPlan(ch, stage), C = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' };
   const ic = r => `<span class="foe" style="--c:${C[r]}" title="${FOE[r].desc}">${FOE[r].icon}<small>${FOE[r].name}</small></span>`;
-  el.innerHTML = `<div class="fw-row">${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브${i + 1}` : '적'}</b>${w.map(ic).join('')}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe" style="--c:#ffd23f">👑<small>${CHAPTERS[ch - 1].boss}</small></span></span>` : ''}</div>
+  el.innerHTML = `<div class="fw-row">${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브${i + 1}` : '적'}</b>${formGrid(w, C)}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe" style="--c:#ffd23f">👑<small>${CHAPTERS[ch - 1].boss}</small></span></span>` : ''}</div>
     <p>⭐ 클리어 · ${starConds(ch, stage).map(condText).join(' · ')}</p>${planTips(P).map(t => `<p>⚠️ ${t}</p>`).join('')}`;
 }
 function renderField() {

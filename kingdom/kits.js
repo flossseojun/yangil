@@ -460,3 +460,14 @@ function starConds(ch, st) {
   return [L[a], L[b === a ? (a + 2) % 5 : b]].map(k => ({ k, t: st === MAX_STAGE ? 90 : 55 }));
 }
 const condText = c => STAR_COND[c.k].icon + ' ' + STAR_COND[c.k].name.replace('{t}', c.t);
+// 적 진형: 적도 앞 2 · 중간 1 · 뒤 2칸에 선다 (방패는 앞, 돌격은 앞→중간, 닌자는 중간→앞, 구급·전파·깃발은 뒤→중간)
+function enemyForm(roles) {
+  const f = [null, null, null, null, null], pref = { shield: [0, 1, 2], rush: [0, 1, 2, 3, 4], sneak: [2, 0, 1, 3, 4], heal: [3, 4, 2, 0, 1], jam: [3, 4, 2, 0, 1], buff: [3, 4, 2, 0, 1] };
+  ['shield', 'heal', 'jam', 'buff', 'sneak', 'rush'].forEach(k => roles.filter(r => r === k).forEach(r => { const i = (pref[r] || [0, 1, 2, 3, 4]).concat([0, 1, 2, 3, 4]).find(x => !f[x]); if (i != null) f[i] = r; }));
+  return f;
+}
+// 미리보기 그림: 적은 오른쪽에서 왼쪽(우리 쪽)을 본다 → 왼쪽부터 앞 · 중간 · 뒤
+function formGrid(roles, C) {
+  const f = enemyForm(roles), cell = r => r ? `<span class="foe" style="--c:${C[r]}" title="${FOE[r].desc}">${FOE[r].icon}<small>${FOE[r].name}</small></span>` : '<span class="foe empty"></span>';
+  return `<span class="fgrid"><span class="fcol">${cell(f[0])}${cell(f[1])}</span><span class="fcol mid">${cell(f[2])}</span><span class="fcol">${cell(f[3])}${cell(f[4])}</span></span>`;
+}
