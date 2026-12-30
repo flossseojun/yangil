@@ -1008,6 +1008,11 @@ rd.addEventListener('click', e => {
 const rdBtn = document.createElement('button'); rdBtn.className = 'rbtn'; rdBtn.id = 'b-raid'; rdBtn.setAttribute('aria-label', '레이드');
 rdBtn.innerHTML = drawIcon('trophy', 24) + '<i class="badge" id="rd-n" hidden>0</i>'; $('b-fight').before(rdBtn);
 rdBtn.onclick = () => { KS.fx('click'); openRD(); };
+// 아레나: 친구 8명이 되거나 3장을 깨면 열린다
+const arOpen = () => (G.friends || []).length >= 8 || progOf(G, 3) > MAX_STAGE;
+const arBtn = document.createElement('button'); arBtn.className = 'rbtn'; arBtn.id = 'b-arena'; arBtn.setAttribute('aria-label', '아레나');
+arBtn.innerHTML = drawIcon(arOpen() ? 'medal' : 'lock', 24); $('b-fight').before(arBtn);
+arBtn.onclick = () => { KS.fx('click'); if (!arOpen()) { K.toast(`친구 8명이 되면 열려요 (지금 ${(G.friends || []).length}명)`); return; } K.save(); location.href = 'arena.html'; };
 let rdT = 0; K.HOOK.tick.push(dt => { if ((rdT += dt) < 2) return; rdT = 0; const n = raidLeftTries(G), el = $('rd-n'); if (el) { el.textContent = n; el.hidden = !n || !raidCls(); } });
 // 못 올린 피해가 있으면 들어올 때 올린다
 if (G.raid && G.raid.pend > 0) setTimeout(() => raidSend(G, () => K.save()), 3000);
@@ -1156,7 +1161,7 @@ let evT = 0; K.HOOK.tick.push(dt => { if ((evT += dt) > 2) { evT = 0; syncEV(); 
 /* ───────── 아래 이름 달린 바: 자주 쓰는 버튼을 한 줄로 ───────── */
 {
   const dock = document.createElement('nav'); dock.className = 'dock'; dock.setAttribute('aria-label', '주요 메뉴');
-  const DOCK = [['b-req', '의뢰'], ['b-note', '수첩'], ['b-friends', '친구들'], ['b-gacha', '뽑기'], ['b-adv', '모험'], ['b-raid', '레이드'], ['b-fight', '전투']];
+  const DOCK = [['b-req', '의뢰'], ['b-note', '수첩'], ['b-friends', '친구들'], ['b-gacha', '뽑기'], ['b-adv', '모험'], ['b-raid', '레이드'], ['b-arena', '아레나'], ['b-fight', '전투']];
   DOCK.forEach(([id, label]) => { const b = $(id); if (!b) return; b.querySelectorAll(':scope > span').forEach(x => x.remove()); b.insertAdjacentHTML('beforeend', `<span class="dk">${label}</span>`); dock.appendChild(b); });
   const fb = $('b-friends'); if (fb) { const ic = fb.querySelector('svg'); if (ic) { ic.insertAdjacentHTML('beforebegin', drawIcon('friends', 24)); ic.remove(); } }
   const gb = $('b-gacha'); if (gb) { const ic = gb.querySelector('svg'); if (ic) { ic.insertAdjacentHTML('beforebegin', drawIcon('capsule', 24)); ic.remove(); } }

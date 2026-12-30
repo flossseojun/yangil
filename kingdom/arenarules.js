@@ -71,7 +71,26 @@ const AR = (() => {
     if (now - (log.ts || 0) > 24 * 3600e3) return false;
     return !(myAttacks || []).some(a => a && a.rev === log.id);
   }
-  return { TIERS, tierOf, winGain, loseLoss, defenseDelta, TICKET_MAX, ticketsNow, SEASON_EPOCH, seasonOf, seasonEnd, seasonReset, medalsForWin, dailyReward, seasonReward, COUNT_REWARDS, SHOP, pendingMerge, canRevenge, pickOpponents };
+  // 방어/공격 팀 문서: ids · 배치 · 레벨 · 각성 · 장비 수치 (캠퍼스 건물 보너스는 넣지 않는다)
+  function packTeam(g, ids, form, gearTable) {
+    const lv = {}, aw = {}, gear = {}, G = g || {};
+    (ids || []).forEach(id => {
+      lv[id] = Math.max(1, Math.min(10, (G.lv || {})[id] || 1));
+      if ((G.awake || {})[id]) aw[id] = true;
+      const q = (gearTable || {})[(G.gear || {})[id]]; if (q) gear[id] = { hp: q.hp || 0, atk: q.atk || 0, charge: q.charge || 0 };
+    });
+    return { ids: (ids || []).slice(0, 5), form: (form || []).slice(0, 5).map(x => x || null), lv, aw, gear };
+  }
+  // 지난 시즌 1~3등 왕관 {uid: 0|1|2}
+  function crownsOf(cur, prev, season) {
+    const last = season - 1; if (last < 0) return {};
+    const rows = [];
+    (cur || []).forEach(d => { if (d.last && d.last.season === last) rows.push({ uid: d.uid, t: d.last.trophies || 0 }); });
+    (prev || []).forEach(d => { if (d.season === last && !rows.some(r => r.uid === d.uid)) rows.push({ uid: d.uid, t: d.trophies || 0 }); });
+    const out = {}; rows.sort((a, b) => b.t - a.t || (a.uid < b.uid ? -1 : 1)).slice(0, 3).forEach((r, i) => { if (r.t > 0) out[r.uid] = i; });
+    return out;
+  }
+  return { TIERS, tierOf, winGain, loseLoss, defenseDelta, TICKET_MAX, ticketsNow, SEASON_EPOCH, seasonOf, seasonEnd, seasonReset, medalsForWin, dailyReward, seasonReward, COUNT_REWARDS, SHOP, pendingMerge, canRevenge, packTeam, crownsOf, pickOpponents };
 })();
 if (typeof window !== 'undefined') window.AR = AR;
 if (typeof module !== 'undefined') module.exports = AR;

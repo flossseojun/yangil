@@ -84,3 +84,20 @@ test('canRevenge: 나를 이긴 기록마다 24시간 안에 한 번', () => {
   assert.equal(AR.canRevenge(Object.assign({}, log, { ts: now - 25 * 3600e3 }), [], now), false);
   assert.equal(AR.canRevenge(Object.assign({}, log, { win: false }), [], now), false);
 });
+
+test('packTeam: 레벨·각성·장비를 방어 팀 문서 모양으로', () => {
+  const g = { lv: { seojun: 7 }, awake: { seojun: true }, gear: { seojun: 'goldpen', yejun: 'nope' } };
+  const d = AR.packTeam(g, ['seojun', 'yejun'], ['seojun', null, 'yejun', null, null], STATIONERY);
+  assert.deepEqual(d.ids, ['seojun', 'yejun']);
+  assert.deepEqual(d.form, ['seojun', null, 'yejun', null, null]);
+  assert.equal(d.lv.seojun, 7); assert.equal(d.lv.yejun, 1);
+  assert.equal(d.aw.seojun, true); assert.equal(d.aw.yejun, undefined);
+  assert.deepEqual(d.gear.seojun, { hp: .1, atk: .1, charge: 0 }); assert.equal(d.gear.yejun, undefined);
+});
+
+test('crownsOf: 지난 시즌 1~3등 (옮겨 온 문서의 last + 아직 지난 시즌에 머문 문서)', () => {
+  const cur = [{ uid: 'a', season: 3, trophies: 900, last: { season: 2, trophies: 1600 } }, { uid: 'b', season: 3, trophies: 50 }, { uid: 'c', season: 3, trophies: 0, last: { season: 1, trophies: 3000 } }];
+  const prev = [{ uid: 'd', season: 2, trophies: 1200 }, { uid: 'e', season: 2, trophies: 1700 }, { uid: 'f', season: 2, trophies: 10 }];
+  assert.deepEqual(AR.crownsOf(cur, prev, 3), { e: 0, a: 1, d: 2 });
+  assert.deepEqual(AR.crownsOf([], [], 0), {});
+});

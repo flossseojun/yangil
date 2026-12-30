@@ -170,6 +170,7 @@
   .p-list .tabs { margin-bottom: 6px; } .p-list .hint { margin: 4px 2px 0; flex: 0 0 auto; }
   .syn { margin-top: 8px; } .camp-btn { margin-top: 8px; align-self: flex-start; font-family: Maple, sans-serif; font-size: 13px; background: #fff3c4; border: 2px solid var(--ink); border-radius: 8px; padding: 3px 10px; cursor: pointer; color: var(--ink); }
   .camp[hidden] { display: none; }
+  .arena-mode .top .stage, .arena-mode #ttabs, .arena-mode #camp-btn, .arena-mode #camp { display: none !important; }
   .foot.bottom { flex: 0 0 auto; margin-top: 8px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); padding: 6px 10px; flex-wrap: nowrap; }
   .foot.bottom .pow { margin-right: auto; }
   @media (max-width: 720px) {
@@ -276,17 +277,20 @@
 </div>
 <div class="foot bottom"><span class="pow" id="pow"></span><button class="btn sub" id="auto">자동 편성</button><button class="btn go" id="go">전투 시작</button></div>
 <div class="modal" id="pf" hidden></div>
-<script src="../avatar.js?v=1798790100"></script>
-<script src="../avatar2.js?v=1798790100"></script>
-<script src="../avatar3.js?v=1798790100"></script>
-<script src="../scene.js?v=1798790100"></script>
-<script src="../fullbody.js?v=1798790100"></script>
-<script src="roster.js?v=1798790100"></script>
-<script src="kits.js?v=1798790100"></script>
-<script src="ui.js?v=1798790100"></script>
-<script src="audio.js?v=1798790100"></script>
-<script src="profiles.js?v=1798790100"></script>
-<script src="team.js?v=1798790100"></script>
+<script src="../avatar.js?v=1798790200"></script>
+<script src="../avatar2.js?v=1798790200"></script>
+<script src="../avatar3.js?v=1798790200"></script>
+<script src="../scene.js?v=1798790200"></script>
+<script src="../fullbody.js?v=1798790200"></script>
+<script src="roster.js?v=1798790200"></script>
+<script src="kits.js?v=1798790200"></script>
+<script src="ui.js?v=1798790200"></script>
+<script src="audio.js?v=1798790200"></script>
+<script src="profiles.js?v=1798790200"></script>
+<script src="raid.js?v=1798790200"></script>
+<script src="arenarules.js?v=1798790200"></script>
+<script src="arenanet.js?v=1798790200"></script>
+<script src="team.js?v=1798790200"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import { shootAll, openViewer, closeViewer } from './chibishot.js';

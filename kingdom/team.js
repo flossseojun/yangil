@@ -13,13 +13,16 @@ let team = [];
 try { team = (JSON.parse(localStorage.getItem(TEAM_KEY)) || []).filter(id => owned.includes(id)).slice(0, 5); } catch (e) {}
 if (!team.length) team = DEFAULT_TEAM.filter(id => owned.includes(id));
 let form = loadForm(team), selSlot = -1; team = form.filter(Boolean);   // 배치 3줄: 앞 0·1 · 중간 2 · 뒤 3·4
+// 아레나 편성 (team.html?arena=att|def): 스테이지 팀과 따로 G.arena.att / G.arena.def에 저장한다
+const ARENA_MODE = (() => { const m = new URLSearchParams(location.search).get('arena'); return m === 'att' || m === 'def' ? m : null; })();
+if (ARENA_MODE) { const a = (G.arena || {})[ARENA_MODE]; if (a && Array.isArray(a.ids)) { const ids = a.ids.filter(id => owned.includes(id)).slice(0, 5); if (ids.length) { form = formOf(ids, a.form || null); team = form.filter(Boolean); } } }
 let { ch, st: stage } = loadSel(G);
 let tab = 'all';
 const imgCache = {};
 const shotOf = k => (window.CHIBI_IMG || {})[k];   // 3D 친구 사진이 찍히면 그걸 쓴다
 const fullImg = id => shotOf('f' + id) || imgCache['f' + id] || (imgCache['f' + id] = svgURL(kitSVG(id, 'stand', 'smile')));
 const headImg = id => shotOf('h' + id) || imgCache['h' + id] || (imgCache['h' + id] = svgURL(kitHeadSVG(id)));
-const save = () => { team = form.filter(Boolean); try { localStorage.setItem(TEAM_KEY, JSON.stringify(team)); } catch (e) {} saveForm(form); saveSel(ch, stage); };
+const save = () => { team = form.filter(Boolean); if (ARENA_MODE) { G.arena = G.arena || {}; G.arena[ARENA_MODE] = { ids: team.slice(), form: form.slice() }; saveCampus(G); return; } try { localStorage.setItem(TEAM_KEY, JSON.stringify(team)); } catch (e) {} saveForm(form); saveSel(ch, stage); };
 const BG = { tank: '#22385a', striker: '#5a2418', blaster: '#6a3a12', mage: '#3a2a66', healer: '#1d5b3a', support: '#5a4a16' };
 const fmt = n => n.toLocaleString('ko-KR');
 
@@ -135,6 +138,7 @@ function renderField() {
   const cb = campusBonus(G);
   $('camp').innerHTML = cb.list.length ? '<b>캠퍼스 보너스</b> · ' + cb.list.join(' · ') : '<b>캠퍼스 보너스</b> · 캠퍼스에서 과학실 · 다목적관 · 도서관 · 매점을 레벨업하면 전투가 강해져요';
   const pw = team.reduce((a, id) => a + powerOf(G, id), 0), rec = stageMulOf(ch, stage).rec;
+  if (ARENA_MODE) { $('pow').innerHTML = `${ARENA_MODE === 'att' ? '공격' : '방어'} 팀 전투력 ${fmt(pw)}`; $('go').disabled = !team.length; return; }
   $('pow').innerHTML = `팀 전투력 ${fmt(pw)}<small style="color:${pw >= rec ? '#2f8f4e' : '#d0393e'}">추천 ${fmt(rec)}</small>`;
   $('go').disabled = !team.length;
 }
@@ -224,7 +228,7 @@ $('smap').addEventListener('click', e => { const g = e.target.closest('[data-st]
 $('st-prev').onclick = () => { stage = Math.max(1, stage - 1); save(); render(); };
 $('st-next').onclick = () => { stage = Math.min(Math.min(maxStageOf(ch), progOf(G, ch)), stage + 1); save(); render(); };
 $('auto').onclick = autoPick;
-$('go').onclick = () => { save(); try { localStorage.removeItem('yangil.kingdom.train'); } catch (e) {} location.href = 'battle.html'; };
+$('go').onclick = () => { if (ARENA_MODE) { arenaDone(); return; } save(); try { localStorage.removeItem('yangil.kingdom.train'); } catch (e) {} location.href = 'battle.html'; };
 if (typeof KS !== 'undefined') { KS.play('campus'); KS.bind($('b-music')); document.addEventListener('click', e => { if (e.target.closest('button, .card, .slot, .ch')) KS.fx('click'); }, true); }
 render();
 // 방금 깬 스테이지가 있으면: 깃발이 꽂히고 → 벽이 부서지고 → 길이 칠해지고 → 다음 스테이지가 켜진다
@@ -297,3 +301,22 @@ setTimeout(() => coach('foes', '고른 스테이지의 적 진형과 별 조건�
   document.addEventListener('touchmove', e => { if (D.on) e.preventDefault(); }, { passive: false });
   document.addEventListener('click', e => { if (D.eat) { e.stopPropagation(); e.preventDefault(); D.eat = false; } }, true);
 })();
+
+// 아레나 모드: 스테이지 고르기 없이 팀 짜기만. 방어 팀은 내 아레나 문서에도 올린다
+async function arenaDone() {
+  save(); $('go').disabled = true;
+  if (ARENA_MODE === 'def' && typeof arenaSaveMe === 'function' && typeof AR !== 'undefined') {
+    const d = AR.packTeam(G, team, form, STATIONERY), pw = team.reduce((a, id) => a + powerOf(G, id), 0);
+    await Promise.race([arenaSaveMe({ def: d, power: pw }), new Promise(r => setTimeout(r, 4000))]).catch(() => 0);
+  }
+  location.href = 'arena.html';
+}
+if (ARENA_MODE) {
+  document.body.classList.add('arena-mode');
+  $('ttabs').hidden = true; $('camp-btn').hidden = true; $('camp').hidden = true;
+  const bk = $('back'); bk.href = 'arena.html'; bk.textContent = '아레나';
+  const h = document.querySelector('.top h1'); if (h) h.textContent = ARENA_MODE === 'att' ? '아레나 공격 팀' : '아레나 방어 팀';
+  const st = document.querySelector('.top .stage'); if (st) st.hidden = true;
+  $('go').textContent = '저장하고 아레나로';
+  setView('team'); render();
+}
