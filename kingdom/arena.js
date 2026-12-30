@@ -31,7 +31,7 @@
     if (!t.length) t = owned.filter(id => KITS[id]).slice(0, 5);
     return { ids: t, form: loadForm(t) };
   };
-  const packOf = side => { const s = A[side] && A[side].ids && A[side].ids.length ? A[side] : stageTeam(); const ids = s.ids.filter(id => owned.includes(id) && KITS[id]); return AR.packTeam(G, ids, s.form && s.form.length ? s.form : formOf(ids, null), STATIONERY); };
+  const packOf = side => { const s = A[side] && A[side].ids && A[side].ids.length ? A[side] : stageTeam(); const ids = s.ids.filter(id => owned.includes(id) && KITS[id]); return AR.packTeam(G, ids, s.form && s.form.length ? s.form : formOf(ids, null), WEAR.sumOf); };
   const powerOfTeam = ids => (ids || []).reduce((a, id) => a + (KITS[id] ? powerOf(G, id) : 0), 0);
   const validDoc = d => d && d.def && Array.isArray(d.def.ids) && d.def.ids.some(id => KITS[id]);
   const myUid = () => (typeof RAID !== 'undefined' && RAID.uid) || null;

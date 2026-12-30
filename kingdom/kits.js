@@ -325,7 +325,7 @@ function skillDesc(id) {
 
 /* ───────── 키우기: 친구 레벨 · 친밀도 · 건물 보너스 · 스테이지 ───────── */
 const CAMPUS_KEY = 'yangil.kingdom.v1';
-const loadCampus = () => { try { const g = JSON.parse(localStorage.getItem(CAMPUS_KEY)); if (g && g.res) { if (g.res.coin == null) g.res.coin = 60; if (typeof ypMigrate === 'function') ypMigrate(g); return g; } } catch (e) {} return null; };   // 용돈이 없던 저장은 60을 준다
+const loadCampus = () => { try { const g = JSON.parse(localStorage.getItem(CAMPUS_KEY)); if (g && g.res) { if (g.res.coin == null) g.res.coin = 60; if (typeof ypMigrate === 'function') ypMigrate(g); if (typeof WEAR !== 'undefined') { const n = WEAR.migrate(g); if (n) { try { localStorage.setItem(CAMPUS_KEY, JSON.stringify(g)); } catch (e) {} g._wearMoved = n; } } return g; } } catch (e) {} return null; };   // 용돈이 없던 저장은 60을 준다
 const saveCampus = g => { try { localStorage.setItem(CAMPUS_KEY, JSON.stringify(g)); } catch (e) {} };
 const MAX_LV = 10;
 const lvOf = (g, id) => Math.max(1, ((g && g.lv) || {})[id] || 1);
@@ -396,8 +396,7 @@ const GEAR_ORDER = ['pencil', 'pcase', 'marker', 'gymsuit', 'earphone', 'goldpen
 function rollGear(lv = 0) { const w = { pencil: 30, pcase: 30, marker: 12 + lv, gymsuit: 12 + lv, earphone: 10 + lv, goldpen: Math.min(14, lv * .8) }; let r = Math.random() * Object.values(w).reduce((a, b) => a + b, 0); for (const k of GEAR_ORDER) { r -= w[k]; if (r <= 0) return k; } return 'pencil'; }
 const AWAKE_COST = { power: 400 };
 const awakeOf = (g, id) => !!((g && g.awake) || {})[id];
-const gearOf = (g, id) => STATIONERY[((g && g.gear) || {})[id]] || null;
-function boostOf(g, id) { const a = awakeOf(g, id) ? 1.1 : 1, q = gearOf(g, id) || {}; return { hp: a * (1 + (q.hp || 0)), atk: a * (1 + (q.atk || 0)), skill: awakeOf(g, id) ? 1.3 : 1, charge: 1 + (q.charge || 0) }; }
+function boostOf(g, id) { const a = awakeOf(g, id) ? 1.1 : 1, q = (typeof WEAR !== 'undefined' && g) ? WEAR.sumOf(g, id) : {}; return { hp: a * (1 + (q.hp || 0)), atk: a * (1 + (q.atk || 0)), skill: awakeOf(g, id) ? 1.3 : 1, charge: 1 + (q.charge || 0) }; }
 function powerOf(g, id) { const r = ROLES[kitOf(id).role], m = lvMult(lvOf(g, id)), b = boostOf(g, id); return Math.round((r.hp / 4 * b.hp + r.atk * 4 * b.atk) * m * (b.skill > 1 ? 1.05 : 1) * b.charge); }
 // 챕터 = 양평 동네: 학교 앞에서 출발해 양평을 탐험한다. 동네마다 스테이지 5개, 3을 깨면 다음 동네가 열린다.
 // ak = 전투 무대 종류(bosses.js): 1 은행나무 · 2 전광판 · 3 유령 · 4 본관(최종) · 6 기차 · 7 시장 · 8 택배 상자 · 9 축구공 · 10 트랙터 · 11 도화지 · 12 구급차 · 13 구름이

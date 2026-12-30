@@ -306,7 +306,7 @@ setTimeout(() => coach('foes', '고른 스테이지의 적 진형과 별 조건�
 async function arenaDone() {
   save(); $('go').disabled = true;
   if (ARENA_MODE === 'def' && typeof arenaSaveMe === 'function' && typeof AR !== 'undefined') {
-    const d = AR.packTeam(G, team, form, STATIONERY), pw = team.reduce((a, id) => a + powerOf(G, id), 0);
+    const d = AR.packTeam(G, team, form, WEAR.sumOf), pw = team.reduce((a, id) => a + powerOf(G, id), 0);
     await Promise.race([arenaSaveMe({ def: d, power: pw }), new Promise(r => setTimeout(r, 4000))]).catch(() => 0);
   }
   location.href = 'arena.html';

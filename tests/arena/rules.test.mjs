@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load.mjs';
-load('kits.js', 'arenarules.js');
+load('roster.js', 'kits.js', 'wear.js', 'arenarules.js');
 const AR = globalThis.AR;
 const H = 3600e3;
 
@@ -85,14 +85,20 @@ test('canRevenge: 나를 이긴 기록마다 24시간 안에 한 번', () => {
   assert.equal(AR.canRevenge(Object.assign({}, log, { win: false }), [], now), false);
 });
 
-test('packTeam: 레벨·각성·장비를 방어 팀 문서 모양으로', () => {
-  const g = { lv: { seojun: 7 }, awake: { seojun: true }, gear: { seojun: 'goldpen', yejun: 'nope' } };
-  const d = AR.packTeam(g, ['seojun', 'yejun'], ['seojun', null, 'yejun', null, null], STATIONERY);
+test('packTeam: 레벨·각성·옷 합계를 방어 팀 문서 모양으로', () => {
+  const it = WEAR.make('top', 3, 1), g = { lv: { seojun: 7 }, awake: { seojun: true }, bag: [it], wear: { seojun: { top: it.i } } };
+  const d = AR.packTeam(g, ['seojun', 'yejun'], ['seojun', null, 'yejun', null, null], WEAR.sumOf);
   assert.deepEqual(d.ids, ['seojun', 'yejun']);
   assert.deepEqual(d.form, ['seojun', null, 'yejun', null, null]);
   assert.equal(d.lv.seojun, 7); assert.equal(d.lv.yejun, 1);
   assert.equal(d.aw.seojun, true); assert.equal(d.aw.yejun, undefined);
-  assert.deepEqual(d.gear.seojun, { hp: .1, atk: .1, charge: 0 }); assert.equal(d.gear.yejun, undefined);
+  assert.deepEqual(d.gear.seojun, { hp: .16, atk: 0, charge: 0 }); assert.equal(d.gear.yejun, undefined);
+});
+
+test('boostOf uses wear', () => {
+  const it = WEAR.make('top', 3, 1), g = { lv: { seojun: 7 }, awake: { seojun: true }, bag: [it], wear: { seojun: { top: it.i } } };
+  assert.ok(Math.abs(boostOf(g, 'seojun').hp - 1.1 * 1.16) < 1e-9);
+  assert.ok(Math.abs(boostOf(g, 'seojun').atk - 1.1) < 1e-9);
 });
 
 test('crownsOf: 지난 시즌 1~3등 (옮겨 온 문서의 last + 아직 지난 시즌에 머문 문서)', () => {

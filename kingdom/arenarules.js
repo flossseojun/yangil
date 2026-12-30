@@ -71,16 +71,17 @@ const AR = (() => {
     if (now - (log.ts || 0) > 24 * 3600e3) return false;
     return !(myAttacks || []).some(a => a && a.rev === log.id);
   }
-  // 방어/공격 팀 문서: ids · 배치 · 레벨 · 각성 · 장비 수치 (캠퍼스 건물 보너스는 넣지 않는다)
-  function packTeam(g, ids, form, gearTable) {
+  // 방어/공격 팀 문서: ids · 배치 · 레벨 · 각성 · 옷 합계(sumOf) (캠퍼스 건물 보너스는 넣지 않는다)
+  function packTeam(g, ids, form, sumOf) {
     const lv = {}, aw = {}, gear = {}, G = g || {};
     (ids || []).forEach(id => {
       lv[id] = Math.max(1, Math.min(10, (G.lv || {})[id] || 1));
       if ((G.awake || {})[id]) aw[id] = true;
-      const q = (gearTable || {})[(G.gear || {})[id]]; if (q) gear[id] = { hp: q.hp || 0, atk: q.atk || 0, charge: q.charge || 0 };
+      const q = typeof sumOf === 'function' ? sumOf(G, id) : null; if (q && (q.hp || q.atk || q.charge)) gear[id] = { hp: q.hp || 0, atk: q.atk || 0, charge: q.charge || 0 };
     });
     return { ids: (ids || []).slice(0, 5), form: (form || []).slice(0, 5).map(x => x || null), lv, aw, gear };
   }
+
   // 지난 시즌 1~3등 왕관 {uid: 0|1|2}
   function crownsOf(cur, prev, season) {
     const last = season - 1; if (last < 0) return {};
