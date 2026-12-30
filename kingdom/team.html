@@ -226,19 +226,20 @@
   .yp { cursor: pointer; } .yp.lock { cursor: default; } .yp.cur circle.c { animation: ndp 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
   @media (prefers-reduced-motion: reduce) { .yp.cur circle.c { animation: none; } }
   .mapcol { flex: 1 1 42%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; } .mapcol .smap { flex: 1 1 auto !important; min-height: 0; }
-  .foes { flex: 0 0 auto; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px; padding: 5px 8px; font-size: 12px; line-height: 1.35; } .foes p { margin: 2px 0 0; }
+  .foes { flex: 0 0 auto; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); padding: 8px 12px; font-size: 12px; line-height: 1.5; } .foes p { margin: 4px 0 0; display: flex; align-items: center; gap: 4px; } .foes .ico, .perks .ico, .cmb .ico { flex: 0 0 auto; vertical-align: -3px; }
   .fw-row { display: flex; flex-wrap: wrap; gap: 4px 10px; } .fw { display: inline-flex; align-items: center; gap: 3px; } .fw > b { font-family: Jua, sans-serif; font-size: 11px; margin-right: 2px; }
-  .foe { display: inline-flex; flex-direction: column; align-items: center; min-width: 28px; padding: 1px 2px; border-radius: 7px; border: 2px solid var(--c); background: #fff; font-size: 14px; line-height: 1.05; } .foe small { font-size: 9px; font-family: Jua, sans-serif; }
+  .foe { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 32px; padding: 4px 4px 2px; border-radius: 8px; border: 2px solid var(--c); background: #fff; line-height: 1; } .foe small { font-size: 9px; font-family: Jua, sans-serif; }
   .slot.sel img { filter: drop-shadow(0 0 0 #ffd23f) drop-shadow(0 0 6px #ffd23f) drop-shadow(0 4px 0 rgba(35,28,23,.35)); } .slot.sel .nm { background: #ffd23f; }
   .slot.empty small { display: block; font-family: Jua, sans-serif; font-size: 11px; color: #fffaf0; margin-top: 2px; } .slot.empty.drop::before { border-color: #ffd23f; color: #ffd23f; animation: ndp .6s ease-in-out infinite alternate; }
-  .slot .perk { position: absolute; top: -4px; right: -10px; z-index: 2; font-family: Jua, sans-serif; font-size: 10px; padding: 0 4px; border-radius: 6px; background: rgba(255,250,240,.85); border: 1.5px solid var(--ink); color: #8a7a64; } .slot .perk.on { background: #ffd23f; color: var(--ink); font-size: 13px; }
+  .slot .perk { position: absolute; top: -4px; right: -12px; z-index: 2; display: inline-flex; align-items: center; font-family: Jua, sans-serif; font-size: 10px; padding: 0 4px; height: 18px; border-radius: 6px; background: rgba(255,250,240,.85); border: 1.5px solid var(--ink); color: #8a7a64; } .slot .perk.on { background: #ffd23f; color: var(--ink); font-size: 13px; }
   .perks { font-size: 12px; line-height: 1.4; margin: 4px 0 2px; } .perks b { font-family: Jua, sans-serif; }
-  .cmb { font-size: 11px; padding: 0 5px; border-radius: 6px; background: #eee6d6; color: #8a7a64; } .cmb.on { background: #ffd23f; color: var(--ink); }
+  .cmb { display: inline-block; margin: 2px 2px 0 0; font-size: 11px; padding: 2px 8px; border-radius: 8px; background: #eee6d6; color: #8a7a64; } .cmb.on { background: #ffd23f; color: var(--ink); }
   .fgrid { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; border-radius: 8px; background: rgba(0,0,0,.08); } .fcol { display: inline-flex; flex-direction: column; gap: 2px; } .foe.empty { border: 1.5px dashed rgba(35,28,23,.25); background: transparent; min-height: 26px; }
+  .foes .ico, .perks .ico, .cmb .ico, .slot .perk .ico { display: inline-block; }
 </style>
 </head>
 <body>
-<div class="top"><a href="./" id="back">캠퍼스</a><h1>팀 편성</h1><button class="sbtn mus" id="b-music" aria-label="소리 켜고 끄기"></button><div class="res" id="res"></div><div class="stage"><button class="sbtn" id="st-prev" aria-label="이전 스테이지">◀</button><span>STAGE <b id="st-n">1-1</b><small id="st-rec"></small></span><button class="sbtn" id="st-next" aria-label="다음 스테이지">▶</button></div></div>
+<div class="top"><a href="./" id="back">캠퍼스</a><h1>팀 편성</h1><button class="sbtn mus" id="b-music" aria-label="소리 켜고 끄기"></button><div class="res" id="res"></div><div class="stage"><button class="sbtn" id="st-prev" aria-label="이전 스테이지">◀</button><span>스테이지 <b id="st-n">1-1</b><small id="st-rec"></small></span><button class="sbtn" id="st-next" aria-label="다음 스테이지">▶</button></div></div>
 <div class="ttabs" id="ttabs"><button data-v="stage" class="on">① 스테이지 고르기</button><button data-v="team">② 팀 짜기</button></div>
 <div class="view on" id="v-stage">
   <div class="chapcol"><div class="chaps pg" id="chaps" data-pg="chaps"></div></div>
@@ -262,17 +263,17 @@
 </div>
 <div class="foot bottom"><span class="pow" id="pow"></span><button class="btn sub" id="auto">자동 편성</button><button class="btn go" id="go">전투 시작</button></div>
 <div class="modal" id="pf" hidden></div>
-<script src="../avatar.js?v=1798550000"></script>
-<script src="../avatar2.js?v=1798550000"></script>
-<script src="../avatar3.js?v=1798550000"></script>
-<script src="../scene.js?v=1798550000"></script>
-<script src="../fullbody.js?v=1798550000"></script>
-<script src="roster.js?v=1798550000"></script>
-<script src="kits.js?v=1798550000"></script>
-<script src="ui.js?v=1798550000"></script>
-<script src="audio.js?v=1798550000"></script>
-<script src="profiles.js?v=1798550000"></script>
-<script src="team.js?v=1798550000"></script>
+<script src="../avatar.js?v=1798560000"></script>
+<script src="../avatar2.js?v=1798560000"></script>
+<script src="../avatar3.js?v=1798560000"></script>
+<script src="../scene.js?v=1798560000"></script>
+<script src="../fullbody.js?v=1798560000"></script>
+<script src="roster.js?v=1798560000"></script>
+<script src="kits.js?v=1798560000"></script>
+<script src="ui.js?v=1798560000"></script>
+<script src="audio.js?v=1798560000"></script>
+<script src="profiles.js?v=1798560000"></script>
+<script src="team.js?v=1798560000"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import { shootAll, openViewer, closeViewer } from './chibishot.js';

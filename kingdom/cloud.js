@@ -88,8 +88,8 @@ function cloudAsk(cdata, ct, local, uid) {
   const c = cloudSummary(cdata), l = cloudSummary(local);
   m.innerHTML = `<div class="sheet" role="dialog" aria-label="어느 기록으로 할까요"><div class="sh-top"><b>어느 기록으로 할까요?</b></div>
     <p class="sv">구글 계정에 저장된 기록과 이 폰의 기록이 달라요. 고르지 않은 기록은 사라져요.</p>
-    <button class="claim cl-pick" data-pick="cloud"><b>☁️ 구글 계정 기록 불러오기</b><small>${c.text} · ${cloudAgo(ct)} 저장</small></button>
-    <button class="claim alt cl-pick" data-pick="local"><b>📱 이 폰 기록으로 계속하기</b><small>${l.text} · 구글 계정 기록을 이걸로 바꿔요</small></button>
+    <button class="claim cl-pick" data-pick="cloud"><b>${drawIcon('cloud', 16)} 구글 계정 기록 불러오기</b><small>${c.text} · ${cloudAgo(ct)} 저장</small></button>
+    <button class="claim alt cl-pick" data-pick="local"><b>${drawIcon('phone', 16)} 이 폰 기록으로 계속하기</b><small>${l.text} · 구글 계정 기록을 이걸로 바꿔요</small></button>
     <button class="link cl-later" data-pick="later">나중에 고를게요 (그동안 자동 저장 멈춤)</button></div>`;
   m.hidden = false;
   m.addEventListener('click', e => {

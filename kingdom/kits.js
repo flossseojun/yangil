@@ -414,12 +414,12 @@ const perkText = p => Object.entries(p.fx).map(([k, v]) => k === 'gauge' ? `${PE
 
 /* ───────── 적 팀: 스테이지 1~4는 역할이 섞인 적 2웨이브, 5는 적 1웨이브 + 보스 ───────── */
 const FOE = {
-  rush:   { name: '돌격', pre: '돌격', icon: '💢', hp: 1.0, dmg: 1.35, spd: 1.9, desc: '앞줄로 빠르게 달려와 세게 때려요' },
-  shield: { name: '방패', pre: '방패', icon: '🛡️', hp: 2.2, dmg: .6, spd: 1.0, desc: '살아 있는 동안 다른 적이 받는 피해 절반' },
-  heal:   { name: '회복', pre: '구급', icon: '➕', hp: .8, dmg: .5, spd: 1.0, back: true, desc: '뒤에서 다친 적을 치료해요' },
-  sneak:  { name: '기습', pre: '닌자', icon: '🥷', hp: .7, dmg: 1.2, spd: 1.3, desc: '우리 뒷줄로 순간이동해서 공격해요' },
-  jam:    { name: '방해', pre: '전파', icon: '📡', hp: .8, dmg: .4, spd: 1.0, back: true, desc: '우리 친구의 스킬 게이지를 깎아요' },
-  buff:   { name: '응원', pre: '깃발', icon: '🚩', hp: .9, dmg: .5, spd: 1.0, back: true, desc: '살아 있는 동안 적 공격력 +30%' },
+  rush:   { name: '돌격', pre: '돌격', icon: 'f_rush', hp: 1.0, dmg: 1.35, spd: 1.9, desc: '앞줄로 빠르게 달려와 세게 때려요' },
+  shield: { name: '방패', pre: '방패', icon: 'f_shield', hp: 2.2, dmg: .6, spd: 1.0, desc: '살아 있는 동안 다른 적이 받는 피해 절반' },
+  heal:   { name: '회복', pre: '구급', icon: 'f_heal', hp: .8, dmg: .5, spd: 1.0, back: true, desc: '뒤에서 다친 적을 치료해요' },
+  sneak:  { name: '기습', pre: '닌자', icon: 'f_sneak', hp: .7, dmg: 1.2, spd: 1.3, desc: '우리 뒷줄로 순간이동해서 공격해요' },
+  jam:    { name: '방해', pre: '전파', icon: 'f_jam', hp: .8, dmg: .4, spd: 1.0, back: true, desc: '우리 친구의 스킬 게이지를 깎아요' },
+  buff:   { name: '응원', pre: '깃발', icon: 'f_buff', hp: .9, dmg: .5, spd: 1.0, back: true, desc: '살아 있는 동안 적 공격력 +30%' },
 };
 // 동네가 바뀔수록 새 역할이 하나씩 나온다 (동네 순서 = 보스 모습 종류 ak와 상관없이 챕터 번호)
 const FOE_UNLOCK = [['rush', 'shield'], ['heal'], ['sneak'], ['jam'], ['buff']];
@@ -449,17 +449,17 @@ function planTips(plan) { const s = new Set([].concat(...plan.waves)); return ['
 
 /* ───────── 별 조건: 클리어 ★1 + 스테이지마다 다른 조건 2개 (본편만) ───────── */
 const STAR_COND = {
-  nodown: { name: '아무도 안 쓰러지기', icon: '💪' },
-  time:   { name: '{t}초 안에 클리어', icon: '⏱️' },
-  cut:    { name: '적 기술 2번 끊기', icon: '✋' },
-  combo:  { name: '스킬 콤보 2번', icon: '🔗' },
-  noheal: { name: '회복 친구 없이 클리어', icon: '🚫' },
+  nodown: { name: '아무도 안 쓰러지기', icon: 'muscle' },
+  time:   { name: '{t}초 안에 클리어', icon: 'clock' },
+  cut:    { name: '적 기술 2번 끊기', icon: 'hand' },
+  combo:  { name: '스킬 콤보 2번', icon: 'chain' },
+  noheal: { name: '회복 친구 없이 클리어', icon: 'noheal' },
 };
 function starConds(ch, st) {
   const L = ['nodown', 'time', 'cut', 'combo', 'noheal'], a = (ch * 3 + st) % 5, b = (a + 1 + (ch + st * 2) % 4) % 5;
   return [L[a], L[b === a ? (a + 2) % 5 : b]].map(k => ({ k, t: st === MAX_STAGE ? 90 : 55 }));
 }
-const condText = c => STAR_COND[c.k].icon + ' ' + STAR_COND[c.k].name.replace('{t}', c.t);
+const condText = c => drawIcon(STAR_COND[c.k].icon, 14) + ' ' + STAR_COND[c.k].name.replace('{t}', c.t);
 // 적 진형: 적도 앞 2 · 중간 1 · 뒤 2칸에 선다 (방패는 앞, 돌격은 앞→중간, 닌자는 중간→앞, 구급·전파·깃발은 뒤→중간)
 function enemyForm(roles) {
   const f = [null, null, null, null, null], pref = { shield: [0, 1, 2], rush: [0, 1, 2, 3, 4], sneak: [2, 0, 1, 3, 4], heal: [3, 4, 2, 0, 1], jam: [3, 4, 2, 0, 1], buff: [3, 4, 2, 0, 1] };
@@ -468,7 +468,7 @@ function enemyForm(roles) {
 }
 // 미리보기 그림: 적은 오른쪽에서 왼쪽(우리 쪽)을 본다 → 왼쪽부터 앞 · 중간 · 뒤
 function formGrid(roles, C) {
-  const f = enemyForm(roles), cell = r => r ? `<span class="foe" style="--c:${C[r]}" title="${FOE[r].desc}">${FOE[r].icon}<small>${FOE[r].name}</small></span>` : '<span class="foe empty"></span>';
+  const f = enemyForm(roles), cell = r => r ? `<span class="foe" style="--c:${C[r]}" title="${FOE[r].desc}">${drawIcon(FOE[r].icon, 16)}<small>${FOE[r].name}</small></span>` : '<span class="foe empty"></span>';
   return `<span class="fgrid"><span class="fcol">${cell(f[0])}${cell(f[1])}</span><span class="fcol mid">${cell(f[2])}</span><span class="fcol">${cell(f[3])}${cell(f[4])}</span></span>`;
 }
 // 모드별 적 편성: 본편은 그대로, 탑은 모든 역할 · 5층마다 보스, 요일 훈련은 보스 없이 짧게, 레이드는 보스만

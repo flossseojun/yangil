@@ -72,7 +72,7 @@ function stepTut() {
 }
 function nextTut() {
   G.tut++; K.save(); KS.fx('pop');
-  if (G.tut >= TUT.length) { endTut(); const rw = { know: 30, snack: 20, power: 10 }; give(rw); K.toast('안내 끝! 선물로 자원을 받았어요'); }
+  if (G.tut >= TUT.length) { endTut(); const rw = { know: 30, snack: 20, power: 10 }; give(rw); K.toast('안내 끝 · 선물로 자원을 받았어요'); }
 }
 K.HOOK.tick.push(() => { if (G.tut < 99) stepTut(); });
 $('b-req').addEventListener('click', () => { flags.req = true; });
@@ -107,7 +107,7 @@ const msProg = m => Math.min(m.n, MISSIONS[m.k].cur() - m.base);
 function claimAtt() {
   const D = daily(); if (D.att) return;
   D.streak = D.last === D.day - 1 ? D.streak + 1 : 1; D.last = D.day; D.best = Math.max(D.best, D.streak); D.att = true;
-  G.ticket = (G.ticket || 0) + 1; give(attReward((D.streak - 1) % 7 + 1)); KS.fx('fanfare'); K.toast('출석 선물 · 뽑기권 1장도 받았어요!');
+  G.ticket = (G.ticket || 0) + 1; give(attReward((D.streak - 1) % 7 + 1)); KS.fx('fanfare'); K.toast('출석 선물 · 뽑기권 1장도 받았어요');
 }
 
 /* ───────── 4. 업적 ───────── */
@@ -179,7 +179,7 @@ function tabAch() {
 function cloudHtml() {
   const c = cloudState();
   if (c.on) return `<h3>구글 계정 연동 <small>다른 폰에서 같은 구글로 로그인하면 이어서 해요</small></h3>
-    <p class="sv cl-on">✅ <b>${c.email || '구글 계정'}</b>에 자동 저장 중${c.hold ? ' · <b class="red">어느 기록으로 할지 골라 주세요</b>' : c.last ? ` · 마지막 저장 ${cloudAgo(c.last)}` : ''}${c.err ? `<br><span class="red">${c.err}</span>` : ''}</p>
+    <p class="sv cl-on">${drawIcon('check', 16)} <b>${c.email || '구글 계정'}</b>에 자동 저장 중${c.hold ? ' · <b class="red">어느 기록으로 할지 골라 주세요</b>' : c.last ? ` · 마지막 저장 ${cloudAgo(c.last)}` : ''}${c.err ? `<br><span class="red">${c.err}</span>` : ''}</p>
     <div class="sv-row">${c.hold ? '<button class="claim" data-cl="pick">기록 고르기</button>' : '<button class="claim" data-cl="save">지금 저장</button>'}<button class="claim alt" data-cl="out">로그아웃</button></div>`;
   if (cloudInApp()) return `<h3>구글 계정 연동 <small>폰을 바꿔도 기록이 이어져요</small></h3>
     <p class="sv">카톡 같은 앱 안에서는 구글 로그인이 막혀 있어요. ${cloudKakao() ? '아래 버튼으로 사파리·크롬에서 열어 주세요.' : '오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.'}</p>
@@ -226,7 +226,7 @@ nb.addEventListener('click', e => {
   if (!b || b.disabled) return;
   if (b.dataset.att != null) { claimAtt(); openNB(); return; }
   if (b.dataset.ms != null) { const m = D.ms[+b.dataset.ms]; if (m.got || msProg(m) < m.n) return; m.got = true; give(msReward()); KS.fx('coin'); openNB(); return; }
-  if (b.dataset.all != null) { if (D.all || !D.ms.every(m => m.got)) return; D.all = true; G.ticket = (G.ticket || 0) + 1; give(allReward()); K.toast('미션 완료 · 뽑기권 1장!'); KS.fx('fanfare'); openNB(); return; }
+  if (b.dataset.all != null) { if (D.all || !D.ms.every(m => m.got)) return; D.all = true; G.ticket = (G.ticket || 0) + 1; give(allReward()); K.toast('미션 완료 · 뽑기권 1장'); KS.fx('fanfare'); openNB(); return; }
   if (b.dataset.ach) { const a = ACH.find(x => x[0] === b.dataset.ach); if (!a || !achReady(a)) return; G.ach[a[0]] = Date.now(); give(a[5]); KS.fx('fanfare'); K.toast(`업적 달성 · ${a[1]}`); openNB(); return; }
   if (b.dataset.dx) { KS.fx('pop'); pick = pick === b.dataset.dx ? null : b.dataset.dx; openNB(); nb.querySelector('.nbbody').scrollTop = 0; return; }
   if (b.dataset.cl) {
@@ -279,7 +279,7 @@ function openLM(kind, name) {
 lm.addEventListener('click', e => {
   if (e.target === lm || e.target.closest('[data-close]')) { lm.hidden = true; return; }
   const b = e.target.closest('button'); if (!b || b.disabled) return; const kind = lm.dataset.kind, I = LM_INFO[kind];
-  if (b.dataset.gday != null) { if (G.town.gearDay === dayNum()) return; G.town.gearDay = dayNum(); const t = GEAR_ORDER[dayNum() % 5]; G.items[t] = (G.items[t] || 0) + 1; K.save(); KS.fx('levelup'); K.toast(`${STATIONERY[t].name}을(를) 받았어요! 친구들 → 장비에서 끼워요`); }
+  if (b.dataset.gday != null) { if (G.town.gearDay === dayNum()) return; G.town.gearDay = dayNum(); const t = GEAR_ORDER[dayNum() % 5]; G.items[t] = (G.items[t] || 0) + 1; K.save(); KS.fx('levelup'); K.toast(`${STATIONERY[t].name}을(를) 받았어요 · 친구들 → 장비에서 끼워요`); }
   else if (b.dataset.day != null) { if (G.town[kind] === dayNum()) return; G.town[kind] = dayNum(); give(I.rw()); KS.fx('coin'); }
   else if (b.dataset.tr != null) { const [pay, get] = I.trades[+b.dataset.tr]; if (!canPay(pay)) return; Object.entries(pay).forEach(([k, n]) => { G.res[k] -= n; }); give(get); KS.fx('coin'); }
   openLM(kind, lm.dataset.name);
@@ -505,7 +505,7 @@ function frStage(id) {
       <div class="fx-name"><small>${f.title || ''}</small><b>${f.name}</b></div></div>
     <div class="fx-info">
       <div class="fx-lvrow"><span class="fx-lv">Lv.<b>${lv}</b><small>/${MAX_LV}</small></span><span class="fx-pow">전투력 <b>${fmt(powerOf(G, id))}</b></span></div>
-      <div class="fx-xp"><u style="width:${max ? 100 : xpOf(G, id) / xpNeed(lv) * 100}%"></u><em>${max ? 'MAX' : `경험치 ${xpOf(G, id)}/${xpNeed(lv)}`}</em></div>
+      <div class="fx-xp"><u style="width:${max ? 100 : xpOf(G, id) / xpNeed(lv) * 100}%"></u><em>${max ? '최고' : `경험치 ${xpOf(G, id)}/${xpNeed(lv)}`}</em></div>
       <div class="fx-st"><b>체력</b>${bar(now.hp, topHp, nx.hp)}<span>${fmt(now.hp)}${max ? '' : `<em>+${fmt(nx.hp - now.hp)}</em>`}</span></div>
       <div class="fx-st atk"><b>공격</b>${bar(now.atk, topAtk, nx.atk)}<span>${fmt(now.atk)}${max ? '' : `<em>+${fmt(nx.atk - now.atk)}</em>`}</span></div>
       ${clubsOf(id).length ? `<div class="fx-club">${clubsOf(id).map(t => `<span>${CLUB_NAME[t] || t}</span>`).join('')}</div>` : ''}
@@ -520,7 +520,7 @@ function frCards(list) {
   return list.map(id => {
     const f = K.rosterOf(id), k = kitOf(id), r = ROLES[k.role], lv = lvOf(G, id), aw = awakeOf(G, id), gq = G.gear[id], max = lv >= MAX_LV, can = max ? !aw && canPay(AWAKE_COST) : canPay(upCost(lv)); queueBust(id);
     return `<button class="fk${frOpen === id ? ' on' : ''}${aw ? ' awake' : ''}${can ? ' can' : ''}" data-pick="${id}" style="--rc:${r.color}">
-      <span class="fk-bg"></span><img data-b="${id}" src="${bustOf(id)}" alt=""><span class="fk-lv">${max ? 'MAX' : 'Lv.' + lv}</span><span class="fk-r">${roleIcon(k.role, 12)}</span>${gq ? `<span class="fk-g">${gearIcon(gq, 13)}</span>` : ''}${teamIds().includes(id) ? '<span class="fk-t">팀</span>' : ''}
+      <span class="fk-bg"></span><img data-b="${id}" src="${bustOf(id)}" alt=""><span class="fk-lv">${max ? '최고' : 'Lv.' + lv}</span><span class="fk-r">${roleIcon(k.role, 12)}</span>${gq ? `<span class="fk-g">${gearIcon(gq, 13)}</span>` : ''}${teamIds().includes(id) ? '<span class="fk-t">팀</span>' : ''}
       <b>${f.name}</b><span class="fk-xp"><u style="width:${max ? 100 : xpOf(G, id) / xpNeed(lv) * 100}%"></u></span></button>`;
   }).join('');
 }
@@ -574,7 +574,7 @@ fr.addEventListener('click', e => {
   const tu = e.target.closest('[data-tapup]');
   if (tu) {
     const id = tu.dataset.tapup, lv = lvOf(G, id);
-    if (lv >= MAX_LV) { if (!awakeOf(G, id)) { frOpen = id; openFR(); } else K.toast('최고 레벨 · 각성까지 끝났어요!'); return; }
+    if (lv >= MAX_LV) { if (!awakeOf(G, id)) { frOpen = id; openFR(); } else K.toast('최고 레벨 · 각성까지 끝났어요'); return; }
     const cost = upCost(lv); if (!canPay(cost)) { lackHint(cost); return; }
     Object.entries(cost).forEach(([k, n]) => { G.res[k] -= n; }); G.lv[id] = lv + 1; G.xp = G.xp || {}; G.xp[id] = 0; G.stat.lvup = (G.stat.lvup || 0) + 1;
     K.save(); K.hud(); refreshBadge(); KS.fx('levelup');
@@ -774,7 +774,7 @@ function syncGacha() {
 K.HOOK.tick.push(dt => { if ((gaT += dt) > .8) { gaT = 0; syncGacha(); } });
 syncGacha();
 if (K.lvOfFac('club') && G.gachaTold == null && G.friends.length > 5) G.gachaTold = 1;   // 이미 동아리실이 있던 친구는 짧게 알려 준다
-if (G.gachaTold === 1 && !G.gachaSeen && K.lvOfFac('club')) setTimeout(() => K.toast('동아리실 친구 모집이 별 버튼(뽑기)으로 바뀌었어요!'), 2500);
+if (G.gachaTold === 1 && !G.gachaSeen && K.lvOfFac('club')) setTimeout(() => K.toast('동아리실 친구 모집이 별 버튼(뽑기)으로 바뀌었어요'), 2500);
 
 /* ───────── 8¼. 모험: 기차 원정 · 요일 훈련 · 소탕 · 학교 보물 ───────── */
 G.exped = G.exped || [];
@@ -841,7 +841,7 @@ function doSweep(times) {
     G.sweep.n++; G.wins = (G.wins || 0) + 1;
   }
   give(tot); KS.fx('fanfare');
-  K.toast(`소탕 ${times}번 완료!${gears.length ? ` 장비 ${gears.length}개` : ''}${ups.length ? ` · ${[...new Set(ups)].join(', ')} 레벨 업` : ''}`);
+  K.toast(`소탕 ${times}번 완료${gears.length ? ` 장비 ${gears.length}개` : ''}${ups.length ? ` · ${[...new Set(ups)].join(', ')} 레벨 업` : ''}`);
 }
 function tabTreasure() {
   const own = G.treasure || {}, n = TREASURE_ORDER.filter(t => own[t]).length;
@@ -851,7 +851,7 @@ function tabTreasure() {
 }
 function openADV(t) {
   if (t) advTab = t;
-  if (!expOpen()) { K.toast('1-5를 깨면 모험이 열려요!'); return; }
+  if (!expOpen()) { K.toast('1-5를 깨면 모험이 열려요'); return; }
   const tabs = [['exp', '기차 원정'], ['train', '요일 훈련'], ['sweep', '소탕'], ['tre', '보물']];
   adv.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="모험"><div class="sh-top"><b>모험</b><span class="nbres">${resText(G.res, 14)}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <div class="nbtabs">${tabs.map(([k, n]) => `<button class="${advTab === k ? 'on' : ''}" data-at="${k}">${n}</button>`).join('')}</div>
@@ -865,7 +865,7 @@ adv.addEventListener('click', e => {
   if (b.dataset.xd) { KS.fx('click'); pickDest = b.dataset.xd; pickIds = []; adv.dataset.slot = b.dataset.slot; openADV(); return; }
   if (b.dataset.xp) { KS.fx('pop'); const id = b.dataset.xp; pickIds = pickIds.includes(id) ? pickIds.filter(x => x !== id) : pickIds.length < 3 ? [...pickIds, id] : pickIds; const sc = adv.querySelector('.sheet').scrollTop; openADV(); adv.querySelector('.sheet').scrollTop = sc; return; }
   if (b.dataset.xback != null) { pickDest = null; pickIds = []; openADV(); return; }
-  if (b.dataset.xgo != null) { const d = DEST.find(x => x.id === pickDest), now = Date.now(); G.exped[+adv.dataset.slot] = { dest: d.id, ids: pickIds.slice(), start: now, end: now + d.h * 3600e3, m: 1 + Math.max(0, pickIds.reduce((a, id) => a + lvOf(G, id), 0) - 3) * .05 }; pickDest = null; pickIds = []; K.save(); KS.fx('throw'); K.toast(`${d.name}(으)로 출발! 칙칙폭폭`); openADV(); return; }
+  if (b.dataset.xgo != null) { const d = DEST.find(x => x.id === pickDest), now = Date.now(); G.exped[+adv.dataset.slot] = { dest: d.id, ids: pickIds.slice(), start: now, end: now + d.h * 3600e3, m: 1 + Math.max(0, pickIds.reduce((a, id) => a + lvOf(G, id), 0) - 3) * .05 }; pickDest = null; pickIds = []; K.save(); KS.fx('throw'); K.toast(`${d.name}(으)로 출발 · 칙칙폭폭`); openADV(); return; }
   if (b.dataset.xget != null) {
     const i = +b.dataset.xget, ex = G.exped[i]; if (!ex || Date.now() < ex.end) return; const d = DEST.find(x => x.id === ex.dest), got = [];
     give(d.rw(ex.m || 1));
@@ -890,7 +890,7 @@ let advT = 0; K.HOOK.tick.push(dt => { if ((advT += dt) < 2) return; advT = 0; a
 try { localStorage.removeItem(RAID_GO); } catch (e) {}
 const rd = document.createElement('div'); rd.className = 'modal'; rd.id = 'rd'; rd.hidden = true; document.body.appendChild(rd);
 let rdEdit = false, rdGrade = 0, rdLastRank = null, rdLastMe = null, rdTab = 'cls', rdCheers = null, rdPickMsg = -1, rdPickEmo = 0;
-const rdTitle = () => { const t = G.raidTitle; return t && t.until === raidWeek() ? `<i class="rd-ttl">👑 ${RAID_TITLE[t.rank]}</i>` : ''; };
+const rdTitle = () => { const t = G.raidTitle; return t && t.until === raidWeek() ? `<i class="rd-ttl">${drawIcon('crown', 14)} ${RAID_TITLE[t.rank]}</i>` : ''; };
 const rdFmt = n => Math.round(n).toLocaleString('ko-KR');
 function rdSetup() {
   const c = raidCls(), cur = c ? c.cls.split('-') : [], g = rdGrade || +cur[0] || 0;
@@ -962,14 +962,14 @@ rd.addEventListener('click', e => {
   if (b.dataset.rdok != null) {
     const nk = (rd.querySelector('#rd-nick') || {}).value || '', why = raidNickProblem(nk), pick = rd.dataset.pick || (raidCls() || {}).cls;
     if (why) { K.toast(why); return; } if (!pick) { K.toast('학년과 반을 골라 주세요'); return; }
-    raidSetNick(nk.trim()); raidSetCls(pick); rdEdit = false; rdGrade = 0; delete rd.dataset.pick; KS.fx('fanfare'); K.toast(`${clsName(pick)}으로 레이드에 참여해요!`); openRD(); return;
+    raidSetNick(nk.trim()); raidSetCls(pick); rdEdit = false; rdGrade = 0; delete rd.dataset.pick; KS.fx('fanfare'); K.toast(`${clsName(pick)}으로 레이드에 참여해요`); openRD(); return;
   }
   if (b.dataset.rdedit != null) { KS.fx('click'); rdEdit = true; openRD(); return; }
   if (b.dataset.rdtab) { KS.fx('click'); rdTab = b.dataset.rdtab; if (rdTab === 'cheer') rdCheers = null; openRD(); return; }
   if (b.dataset.stmine) { KS.fx('click'); rdStageMine = b.dataset.stmine === '1'; openRD(); return; }
   if (b.dataset.cemo) { KS.fx('pop'); rdPickEmo = +b.dataset.cemo; openRD(); return; }
   if (b.dataset.cmsg) { KS.fx('pop'); rdPickMsg = +b.dataset.cmsg; openRD(); return; }
-  if (b.dataset.csend != null) { b.disabled = true; raidCheer(rdPickMsg, rdPickEmo).then(err => { if (err) { K.toast(err); b.disabled = false; return; } KS.fx('fanfare'); K.toast('응원을 남겼어요!'); rdPickMsg = -1; rdCheers = null; openRD(); }); return; }
+  if (b.dataset.csend != null) { b.disabled = true; raidCheer(rdPickMsg, rdPickEmo).then(err => { if (err) { K.toast(err); b.disabled = false; return; } KS.fx('fanfare'); K.toast('응원을 남겼어요'); rdPickMsg = -1; rdCheers = null; openRD(); }); return; }
   if (b.dataset.rdprize != null) { const rk = rdLastRank, me = rdLastMe, p = rdPrize(); give(p); G.raidLast.claimed = true; if (me != null && me < 3) G.raidTitle = { rank: me, until: raidWeek() }; K.save(); K.hud(); KS.fx('fanfare'); K.toast(me != null && me < 3 ? `개인 ${me + 1}등! 이번 주 칭호 「${RAID_TITLE[me]}」` : rk < 3 ? `우리 반 ${rk + 1}위 보상!` : '레이드 참여 보상!'); openRD(); return; }
   if (b.dataset.rdgo != null) { if (!raidLeftTries(G)) return; KS.fx('click'); try { localStorage.setItem(RAID_GO, JSON.stringify({ week: raidWeek(), ts: Date.now() })); localStorage.removeItem('yangil.kingdom.train'); } catch (e) {} K.save(); location.href = 'battle.html'; }
 });
@@ -1082,8 +1082,8 @@ ev.addEventListener('click', e => {
   const { E, S } = evState(), b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.evm) { const k = b.dataset.evm; if (S.got[k] || evProg(S, k) < EV_M[k].n) return; S.got[k] = 1; KS.fx('coin'); K.save(); openEV(); return; }
   if (b.dataset.evrw) { const p = +b.dataset.evrw, r = (EV_STEPS.find(x => x[0] === p) || [])[1]; if (!r || S.rw[p] || evPts(S) < p) return; S.rw[p] = 1;
-    if (r.big) { G.ticket = (G.ticket || 0) + r.ticket; give({ coin: r.coin }); G.evDone = 1; K.toast(`행사 완주! 뽑기권 ${r.ticket}장과 용돈을 받았어요`); KS.fx('fanfare'); }
-    else if (r.ticket) { G.ticket = (G.ticket || 0) + r.ticket; K.toast(`뽑기권 ${r.ticket}장!`); KS.fx('fanfare'); }
+    if (r.big) { G.ticket = (G.ticket || 0) + r.ticket; give({ coin: r.coin }); G.evDone = 1; K.toast(`행사 완주 · 뽑기권 ${r.ticket}장과 용돈을 받았어요`); KS.fx('fanfare'); }
+    else if (r.ticket) { G.ticket = (G.ticket || 0) + r.ticket; K.toast(`뽑기권 ${r.ticket}장`); KS.fx('fanfare'); }
     else { give(r); KS.fx('coin'); }
     K.save(); openEV(); }
 });
@@ -1118,8 +1118,8 @@ const isIOS = () => /iPhone|iPod/.test(navigator.userAgent) || isIPad();
 let a2hsEvt = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); a2hsEvt = e; });
 // 그림: 폰 화면 일부를 간단히 그리고, 누를 곳을 노란 동그라미와 손가락으로 짚는다
 const A2_INK = '#231c17';
-const a2Tap = (x, y, r = 22) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffcc2e" stroke-width="5"><animate attributeName="r" values="${r};${r + 6};${r}" dur="1.2s" repeatCount="indefinite"/></circle><text x="${x + r + 4}" y="${y + r + 18}" font-size="26">👆</text>`;
-const a2Row = (x, y, w, h = 28) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#ffcc2e" opacity=".55"><animate attributeName="opacity" values=".55;.25;.55" dur="1.2s" repeatCount="indefinite"/></rect><text x="${x + w - 6}" y="${y + h + 8}" font-size="24">👆</text>`;
+const a2Tap = (x, y, r = 22) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffcc2e" stroke-width="5"><animate attributeName="r" values="${r};${r + 6};${r}" dur="1.2s" repeatCount="indefinite"/></circle><g transform="translate(${x + r - 6} ${y + r - 8}) scale(1.3)" fill="none" stroke="#231c17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS.hand}</g>`;
+const a2Row = (x, y, w, h = 28) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#ffcc2e" opacity=".55"><animate attributeName="opacity" values=".55;.25;.55" dur="1.2s" repeatCount="indefinite"/></rect><g transform="translate(${x + w - 16} ${y + h - 12}) scale(1.2)" fill="none" stroke="#231c17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS.hand}</g>`;
 const a2Svg = (body, h = 170) => `<svg class="a2-pic" viewBox="0 0 320 ${h}" xmlns="http://www.w3.org/2000/svg" font-family="Gowun Dodum, sans-serif"><rect x="1" y="1" width="318" height="${h - 2}" rx="18" fill="#f4f1ea" stroke="${A2_INK}" stroke-width="2"/>${body}</svg>`;
 const a2Game = (y, h) => `<rect x="14" y="${y}" width="292" height="${h}" rx="8" fill="#9ccb7a"/><text x="160" y="${y + h / 2 + 6}" text-anchor="middle" font-size="15" fill="#2b4a3c">양일 캠퍼스 게임 화면</text>`;
 const A2_PICS = {
@@ -1134,13 +1134,13 @@ const A2_PICS = {
   share: a2Svg(`<rect x="24" y="12" width="272" height="146" rx="14" fill="#fff" stroke="#ccc"/>${a2Row(34, 106, 252)}<text x="44" y="40" font-size="13" fill="#999">공유 창 (아래로 내리기 ↓)</text>${['복사', '읽기 목록에 추가', '홈 화면에 추가', '페이지 마크업'].map((t, i) => `<line x1="40" x2="280" y1="${54 + i * 26}" y2="${54 + i * 26}" stroke="#eee"/><text x="44" y="${72 + i * 26}" font-size="15" fill="${i === 2 ? A2_INK : '#888'}" font-weight="${i === 2 ? 700 : 400}">${t}</text>`).join('')}<rect x="252" y="110" width="20" height="20" rx="4" fill="none" stroke="${A2_INK}" stroke-width="2"/><path d="M262 114v12M256 120h12" stroke="${A2_INK}" stroke-width="2"/>`),
   // 추가 화면: 웹 앱으로 열기 켜고 오른쪽 위 추가
   add: a2Svg(`<rect x="24" y="12" width="272" height="146" rx="14" fill="#fff" stroke="#ccc"/><text x="44" y="38" font-size="14" fill="#2f7cf6">취소</text><text x="160" y="38" text-anchor="middle" font-size="15" font-weight="700" fill="${A2_INK}">홈 화면에 추가</text><text x="276" y="38" text-anchor="end" font-size="15" font-weight="700" fill="#2f7cf6">추가</text>
-    <rect x="44" y="54" width="44" height="44" rx="10" fill="#ffd23f" stroke="${A2_INK}" stroke-width="2"/><text x="66" y="83" text-anchor="middle" font-size="18">🏫</text><text x="100" y="82" font-size="15" fill="${A2_INK}">양일 캠퍼스</text>
+    <rect x="44" y="54" width="44" height="44" rx="10" fill="#ffd23f" stroke="${A2_INK}" stroke-width="2"/><g transform="translate(54 64) scale(1)" fill="none" stroke="${A2_INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS.school}</g><text x="100" y="82" font-size="15" fill="${A2_INK}">양일 캠퍼스</text>
     <text x="44" y="132" font-size="14" fill="${A2_INK}">웹 앱으로 열기</text><rect x="232" y="116" width="46" height="26" rx="13" fill="#34c759"/><circle cx="265" cy="129" r="11" fill="#fff"/>${a2Tap(262, 34, 22)}`),
   // 안드로이드 크롬
   anMenu: a2Svg(`<rect x="14" y="14" width="292" height="40" rx="20" fill="#fff" stroke="#bbb"/><text x="140" y="39" text-anchor="middle" font-size="13" fill="#555">flossseojun.github.io</text><circle cx="286" cy="26" r="2.6" fill="${A2_INK}"/><circle cx="286" cy="34" r="2.6" fill="${A2_INK}"/><circle cx="286" cy="42" r="2.6" fill="${A2_INK}"/>${a2Tap(286, 34)}${a2Game(64, 92)}`),
   anMenu2: a2Svg(`<rect x="60" y="12" width="246" height="146" rx="12" fill="#fff" stroke="#ccc"/>${a2Row(70, 86, 226, 58)}${['새 탭', '방문 기록', '홈 화면에 추가', '앱 설치'].map((t, i) => `<text x="80" y="${42 + i * 32}" font-size="15" fill="${i >= 2 ? A2_INK : '#888'}" font-weight="${i >= 2 ? 700 : 400}">${t}</text>`).join('')}`),
   anAdd: a2Svg(`<rect x="34" y="22" width="252" height="126" rx="14" fill="#fff" stroke="#ccc"/><text x="56" y="54" font-size="16" font-weight="700" fill="${A2_INK}">앱 설치</text><text x="56" y="84" font-size="14" fill="#555">양일 캠퍼스</text><text x="190" y="128" font-size="14" fill="#2f7cf6">취소</text><text x="244" y="128" font-size="15" font-weight="700" fill="#2f7cf6">설치</text>${a2Tap(258, 123, 22)}`),
-  home: a2Svg(`<rect x="14" y="14" width="292" height="142" rx="12" fill="#5b8def"/>${[0, 1, 2, 3].map(i => `<rect x="${36 + i * 68}" y="34" width="46" height="46" rx="11" fill="${i === 2 ? '#ffd23f' : '#ffffff88'}" ${i === 2 ? 'stroke="#231c17" stroke-width="2"' : ''}/>${i === 2 ? `<text x="${59 + i * 68}" y="64" text-anchor="middle" font-size="20">🏫</text><text x="${59 + i * 68}" y="98" text-anchor="middle" font-size="11" fill="#fff">양일 캠퍼스</text>` : ''}`).join('')}${a2Tap(195, 57, 30)}`),
+  home: a2Svg(`<rect x="14" y="14" width="292" height="142" rx="12" fill="#5b8def"/>${[0, 1, 2, 3].map(i => `<rect x="${36 + i * 68}" y="34" width="46" height="46" rx="11" fill="${i === 2 ? '#ffd23f' : '#ffffff88'}" ${i === 2 ? 'stroke="#231c17" stroke-width="2"' : ''}/>${i === 2 ? `<g transform="translate(${47 + i * 68} 45)" fill="none" stroke="#231c17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS.school}</g><text x="${59 + i * 68}" y="98" text-anchor="middle" font-size="11" fill="#fff">양일 캠퍼스</text>` : ''}`).join('')}${a2Tap(195, 57, 30)}`),
 };
 function a2Steps() {
   const ios = isIOS(), ipad = isIPad(), safari = ios && !/CriOS|FxiOS|EdgiOS|Whale|NAVER/.test(navigator.userAgent);
@@ -1169,7 +1169,7 @@ function openA2HS(force) {
   const m = document.createElement('div'); m.className = 'modal a2hs'; document.body.appendChild(m); cloudPrep();
   const draw = () => {
     const last = at === steps.length - 1, S = at >= 0 ? steps[at] : null;
-    m.innerHTML = `<div class="sheet" role="dialog" aria-label="홈 화면에 추가"><div class="sh-top"><b>📱 앱처럼 꽉 찬 화면으로 하기</b><button class="x" data-a2="close" aria-label="닫기">${drawIcon('close', 18)}</button></div>
+    m.innerHTML = `<div class="sheet" role="dialog" aria-label="홈 화면에 추가"><div class="sh-top"><b>앱처럼 꽉 찬 화면으로 하기</b><button class="x" data-a2="close" aria-label="닫기">${drawIcon('close', 18)}</button></div>
       ${at < 0 ? `<p class="sv">브라우저로 하면 주소창이 화면을 가려요. 홈 화면에 추가하면 <b>꽉 찬 화면</b>으로 할 수 있어요.</p>
         <div class="a2-step"><span class="a2-no">0</span><div><b>먼저 구글 연동</b>을 해 두세요<small>홈 화면 앱은 기록을 사파리와 따로 저장해요. 지금 기록(스테이지 ${campStats(G).stages}개)을 앱에서 이어 가려면 구글 계정에 먼저 저장해야 해요.</small></div></div>
         <div class="sv-row"><button class="claim cl-g" data-a2="login"><span class="g-ic">G</span> 구글로 로그인하고 연동</button></div>`
@@ -1185,7 +1185,7 @@ function openA2HS(force) {
     const b = e.target.closest('[data-a2]'); if (e.target !== m && !b) return; const k = b ? b.dataset.a2 : 'close'; KS.fx('click');
     if (k === 'next') { at++; return draw(); }
     if (k === 'prev') { at--; return draw(); }
-    if (k === 'login') { b.disabled = true; cloudLogin(msg => { if (msg) { K.toast(msg); b.disabled = false; return; } if (msg === null) { K.toast('연동했어요! 이제 홈 화면에 추가해요'); at = 0; draw(); } }); return; }
+    if (k === 'login') { b.disabled = true; cloudLogin(msg => { if (msg) { K.toast(msg); b.disabled = false; return; } if (msg === null) { K.toast('연동했어요. 이제 홈 화면에 추가해요'); at = 0; draw(); } }); return; }
     if (k === 'install' && a2hsEvt) { a2hsEvt.prompt(); a2hsEvt = null; }
     if (k === 'never') try { localStorage.setItem(A2HS_KEY, 'no'); } catch (e) {}
     m.remove();
@@ -1196,7 +1196,7 @@ function openAppLogin() {
   if (!isStandalone() || cloudState().on || cloudInApp()) return;
   try { if (localStorage.getItem(APPIN_KEY)) return; localStorage.setItem(APPIN_KEY, '1'); } catch (e) {}
   const m = document.createElement('div'); m.className = 'modal a2hs'; document.body.appendChild(m); cloudPrep();
-  m.innerHTML = `<div class="sheet" role="dialog" aria-label="구글 로그인"><div class="sh-top"><b>🎉 앱으로 열었어요!</b></div>
+  m.innerHTML = `<div class="sheet" role="dialog" aria-label="구글 로그인"><div class="sh-top"><b>앱으로 열었어요</b></div>
     <p class="sv">이제 주소창 없이 꽉 찬 화면이에요. <b>구글로 로그인</b>하면</p>
     <ul class="a2-why"><li>브라우저에서 하던 기록을 그대로 불러와요</li><li>앞으로 자동 저장돼서 폰을 바꿔도 이어서 해요</li><li>레이드·스테이지 순위 기록도 계정을 따라가요</li></ul>
     <div class="sv-row"><button class="claim cl-g" data-a2="login"><span class="g-ic">G</span> 구글로 로그인</button><button class="claim alt" data-a2="close">나중에</button></div>

@@ -1,6 +1,26 @@
 // 양일 캠퍼스 손그림 아이콘 (이모지 대신). 굵은 잉크 선 + 납작한 색.
 const INK = '#231c17';
 const ICON_PATHS = {
+  // 적 역할 · 별 조건 · 안내 (전략 전투)
+  f_rush: '<path d="M6 13.5V9a2 2 0 0 1 4 0v-1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v5.5a6 6 0 0 1-6 6h-.5A5.5 5.5 0 0 1 6 15z" fill="#ff7a5c"/><path d="M10 8v4M14 8v4"/><path d="M3 5l2 1.5M5 2.5l1 2.2" stroke-width="1.8"/>',
+  f_shield: '<path d="M12 2.8l7.5 2.7v6c0 4.8-3.2 8.2-7.5 9.8C7.7 19.7 4.5 16.3 4.5 11.5v-6z" fill="#7fa8f0"/><path d="M12 6.5v11M7.5 10.5h9" stroke="#fffaf0" stroke-width="2.2"/>',
+  f_heal: '<rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="#fffaf0"/><path d="M12 7.5v9M7.5 12h9" stroke="#3fae62" stroke-width="3"/>',
+  f_sneak: '<path d="M3.5 10.5c2-3.5 15-3.5 17 0v3c-2 3.5-15 3.5-17 0z" fill="#3a3145"/><path d="M7 12h3.5M13.5 12H17" stroke="#fffaf0" stroke-width="2"/><path d="M20 11l2.5-2M20 13l2.5 1.5" stroke-width="1.8"/>',
+  f_jam: '<path d="M12 12v9M8.5 21h7"/><circle cx="12" cy="10" r="2.2" fill="#ffd23f"/><path d="M7.5 6.5a6.5 6.5 0 0 0 0 7M16.5 6.5a6.5 6.5 0 0 1 0 7M4.8 4a10 10 0 0 0 0 12M19.2 4a10 10 0 0 1 0 12"/>',
+  f_buff: '<path d="M6 21V3"/><path d="M6 4h12l-3 4 3 4H6z" fill="#ff9f1c"/>',
+  crown: '<path d="M3.5 18l-1-10 5 4 4.5-7 4.5 7 5-4-1 10z" fill="#ffd23f"/><path d="M4 18h16v2.5H4z" fill="#e9b949"/>',
+  tower: '<path d="M7 21V8h10v13z" fill="#d9cbb0"/><path d="M6 8V4.5h2.5V6H11V4.5h2V6h2.5V4.5H18V8z" fill="#b9a585"/><path d="M10.5 21v-4a1.5 1.5 0 0 1 3 0v4"/><path d="M10.5 11h3"/>',
+  clock: '<circle cx="12" cy="13" r="8" fill="#fffaf0"/><path d="M12 9v4.5l3 2"/><path d="M9.5 2.5h5M12 2.5V5"/>',
+  hand: '<path d="M7.5 12V6a1.6 1.6 0 0 1 3.2 0v4.5V4.5a1.6 1.6 0 0 1 3.2 0v6V6a1.6 1.6 0 0 1 3.2 0v8a6.5 6.5 0 0 1-6.5 6.5h-.4a6 6 0 0 1-4.6-2.2L3.5 15a1.6 1.6 0 0 1 2.4-2.1z" fill="#ffd9b0"/>',
+  chain: '<rect x="2.5" y="8.5" width="11" height="7" rx="3.5" fill="#ffd23f" transform="rotate(-30 8 12)"/><rect x="10.5" y="8.5" width="11" height="7" rx="3.5" fill="#fffaf0" transform="rotate(-30 16 12)"/>',
+  warn: '<path d="M12 3.5L21.5 20h-19z" fill="#ffd23f"/><path d="M12 9.5v5M12 17.3v.2" stroke-width="2.4"/>',
+  muscle: '<path d="M4 17c0-6 3-11 6-12.5l2.5 2-1.5 2.5 1 2c3-2.5 8-1.5 8 3 0 3-2.5 4.5-6 4.5H6.5A2.5 2.5 0 0 1 4 17z" fill="#ffc48a"/><path d="M12.5 11.5c1.5 1 1.5 3 0 4"/>',
+  noheal: '<rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="#fffaf0"/><path d="M12 7.5v9M7.5 12h9" stroke="#3fae62" stroke-width="3"/><path d="M5 19L19 5" stroke="#e5484d" stroke-width="2.6"/>',
+  sparkle: '<path d="M12 2.5l2.2 6.8 6.8 2.7-6.8 2.7L12 21.5l-2.2-6.8L3 12l6.8-2.7z" fill="#ffd23f"/>',
+  check: '<circle cx="12" cy="12" r="9" fill="#8fd06a"/><path d="M7.5 12.5l3 3 6-6.5" stroke-width="2.4"/>',
+  cloud: '<path d="M7 19a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 19z" fill="#e6f0ff"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="#fffaf0"/><path d="M10.5 18.5h3"/>',
+  share: '<path d="M12 14V3M7.5 7.5L12 3l4.5 4.5"/><path d="M8 10.5H5.5V21h13V10.5H16"/>',
   know: '<rect x="5" y="3" width="14" height="18" rx="2" fill="#5b8def"/><path d="M8.5 3v18"/><path d="M11.5 8h4.5M11.5 11.5h4.5" stroke="#fff"/>',
   snack: '<path d="M4 12.5a8 5.5 0 0 1 16 0V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z" fill="#f2b25c"/><path d="M9 9.5l1 3M13 9l1 3M16.5 10l.6 2.5"/>',
   power: '<path d="M13.5 2.5L5 13.5h6l-1.5 8 9-11.5h-6z" fill="#ffd23f"/>',

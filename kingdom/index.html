@@ -271,7 +271,7 @@
   @keyframes gmb { to { transform: translateY(-6px) rotate(20deg); } }
   .gm-body { width: 170px; height: 70px; margin-top: -3px; background: #e5484d; border: 3px solid var(--ink); border-radius: 10px 10px 16px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 5px 0 var(--ink); }
   .gm-body span { font-family: Jua, sans-serif; color: #fff; font-size: 16px; text-shadow: 0 2px 0 var(--ink); } .gm-body b { width: 46px; height: 14px; background: var(--ink); border-radius: 7px; }
-  .summon { position: fixed; inset: 0; z-index: 70; overflow: hidden; background: radial-gradient(circle at 50% 45%, #3a3170, #15122b 70%); display: grid; place-items: center; user-select: none; touch-action: manipulation; }
+  .summon { position: fixed; inset: 0; z-index: 70; overflow: hidden; background: radial-gradient(circle at 50% 42%, #35584a, #1d332a 72%); display: grid; place-items: center; user-select: none; touch-action: manipulation; }
   .summon[hidden] { display: none; }
   .summon.gold { background: radial-gradient(circle at 50% 45%, #7a5410, #241606 72%); }
   .sm-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
@@ -585,6 +585,7 @@
   @media (max-height: 480px) { #prog { top: calc(max(6px, env(safe-area-inset-top)) + 70px); width: 164px; } #prog .pg-r { padding: 3px 7px 5px; } #prog .pg-r span { font-size: 12px; margin-bottom: 2px; } #prog u { line-height: 16px; font-size: 12px; } }
   .unlock-bn .ub-p { display: flex; justify-content: center; gap: 6px; margin: 4px 0 6px; } .ub-p i { width: 26px; height: 12px; border: 2.5px solid #231c17; border-radius: 5px; background: #d9d0bd; } .ub-p i.on { background: #ffd23f; } .ub-p i.now { animation: ubp .5s .35s cubic-bezier(.3,1.8,.5,1) backwards; } @keyframes ubp { from { transform: scale(2.4); background: #fff; } }
   .unlock-bn span { font-size: 14px; color: #6a5a48; }
+  .cl-on .ico, .cl-pick .ico, .rd-ttl .ico, .sv .ico { display: inline-block; vertical-align: -3px; }
 </style>
 </head>
 <body>
@@ -615,19 +616,19 @@
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">지도 © OpenStreetMap</a>
 <div class="loading" id="loading"><div class="ld-box"><b class="ld-title">양일 캠퍼스</b><small>무너진 양평을 다시 세우자!</small><div class="ld-faces" id="ld-faces"></div><div class="ld-bar"><i id="ld-bar"></i></div><p class="ld-tip" id="ld-tip">캠퍼스를 짓는 중…</p></div></div>
 
-<script src="../avatar.js?v=1798550000"></script>
-<script src="../avatar2.js?v=1798550000"></script>
-<script src="../avatar3.js?v=1798550000"></script>
-<script src="../scene.js?v=1798550000"></script>
-<script src="../fullbody.js?v=1798550000"></script>
-<script src="roster.js?v=1798550000"></script>
-<script src="yangpyeong.js?v=1798550000"></script>
-<script src="kits.js?v=1798550000"></script>
-<script src="profiles.js?v=1798550000"></script>
-<script src="ui.js?v=1798550000"></script>
-<script src="raid.js?v=1798550000"></script>
-<script src="cloud.js?v=1798550000"></script>
-<script src="audio.js?v=1798550000"></script>
+<script src="../avatar.js?v=1798560000"></script>
+<script src="../avatar2.js?v=1798560000"></script>
+<script src="../avatar3.js?v=1798560000"></script>
+<script src="../scene.js?v=1798560000"></script>
+<script src="../fullbody.js?v=1798560000"></script>
+<script src="roster.js?v=1798560000"></script>
+<script src="yangpyeong.js?v=1798560000"></script>
+<script src="kits.js?v=1798560000"></script>
+<script src="profiles.js?v=1798560000"></script>
+<script src="ui.js?v=1798560000"></script>
+<script src="raid.js?v=1798560000"></script>
+<script src="cloud.js?v=1798560000"></script>
+<script src="audio.js?v=1798560000"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
 (function () {
@@ -639,7 +640,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1798550000"></script>
-<script type="module" src="notebook.js?v=1798550000"></script>
+<script type="module" src="kingdom.js?v=1798560000"></script>
+<script type="module" src="notebook.js?v=1798560000"></script>
 </body>
 </html>

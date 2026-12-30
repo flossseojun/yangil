@@ -32,14 +32,14 @@ const AK = akOf(CH);
 const MAIN = !TRAIN && !RAID_ON && !IN_TOWER, PLAN = planFor(TRAIN ? TK.ch : CH0, STAGE, RAID_ON ? 'raid' : IN_TOWER ? 'tower' : TRAIN ? 'train' : 'main'), NOBOSS = !!(PLAN && !PLAN.boss);
 const LOG = { down: null, by: null, cuts: 0, combos: 0 }, CONDS = MAIN ? starConds(CH0, STAGE) : null;   // 무대 · 보스 모습 종류 (bosses.js)
 const SM = TRAIN ? Object.assign({}, stageMulOf(CH0, STAGE), { hp: stageMulOf(CH0, STAGE).hp * .7 }) : stageMulOf(CH0, STAGE), SID = RAID_ON ? '레이드' : TRAIN ? '요일 훈련' : stageName(CH0, STAGE), PLACE = RAID_ON ? clsName(raidCls().cls) : TRAIN ? `요일 훈련 · ${TK.name}` : IN_TOWER ? `도전의 탑 ${STAGE}층` : CHD.place;
-document.getElementById('stg').textContent = SID; document.getElementById('st-sub').textContent = RAID_ON ? 'CLASS RAID' : TRAIN ? 'TRAINING' : 'STAGE ' + SID;
+document.getElementById('stg').textContent = SID; document.getElementById('st-sub').textContent = RAID_ON ? '반 대항 레이드' : TRAIN ? '요일 훈련' : '스테이지 ' + SID;
 document.getElementById('st-place').textContent = PLACE; document.getElementById('st-title').textContent = PLACE; document.getElementById('boss-name').textContent = CHD.boss;
 document.getElementById('st-desc').innerHTML = `보스 · ${CHD.boss}${IN_TOWER ? ` · ${CHD.place}에서` : STAGE > 1 ? ` (강화 ${STAGE - 1}단계)` : ''} · 추천 전투력 ${SM.rec.toLocaleString('ko-KR')}<br><small>잡몹을 물리치면 보스가 깨어나요 · ${CHD.desc}</small>`;
 const nameOf = id => (ROSTER.find(f => f.id === id) || { name: id }).name;
 if (PLAN) {   // 적 편성 · 조심할 점을 미리 보여 준다 (레이드 빼고 전부)
-  const P = PLAN, FC = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' }, ic = r => `<span class="foe" style="--c:${({ rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' })[r]}">${FOE[r].icon}<small>${FOE[r].name}</small></span>`;
-  document.getElementById('st-desc').innerHTML = `${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브 ${i + 1}` : '적'}</b>${formGrid(w, FC)}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe boss">👑<small>${CHD.boss}</small></span></span>` : ''}
-    <br><small>${MAIN ? `⭐ 클리어 · ${starConds(CH0, STAGE).map(condText).join(' · ')}<br>` : TRAIN ? `요일 훈련 · ${TK.name} · 이기면 자원을 많이 받아요<br>` : `도전의 탑 ${STAGE}층${P.boss ? ' · 보스 층' : ''}<br>`}추천 전투력 ${SM.rec.toLocaleString('ko-KR')}${planTips(P).map(t => `<br>⚠️ ${t}`).join('')}</small>`;
+  const P = PLAN, FC = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' }, ic = r => `<span class="foe" style="--c:${({ rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' })[r]}">${drawIcon(FOE[r].icon, 16)}<small>${FOE[r].name}</small></span>`;
+  document.getElementById('st-desc').innerHTML = `${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브 ${i + 1}` : '적'}</b>${formGrid(w, FC)}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe boss">${drawIcon('crown', 16)}<small>${CHD.boss}</small></span></span>` : ''}
+    <br><small>${MAIN ? `${drawIcon('star', 14)} 클리어 · ${starConds(CH0, STAGE).map(condText).join(' · ')}<br>` : TRAIN ? `요일 훈련 · ${TK.name} · 이기면 자원을 많이 받아요<br>` : `도전의 탑 ${STAGE}층${P.boss ? ' · 보스 층' : ''}<br>`}추천 전투력 ${SM.rec.toLocaleString('ko-KR')}${planTips(P).map(t => `<br>${drawIcon('warn', 14)} ${t}`).join('')}</small>`;
 }
 const introOf = id => (ROSTER.find(f => f.id === id) || { role: '' }).role.split(' · ')[0];
 
@@ -182,7 +182,7 @@ const mobsAlive = () => MOBS.filter(m => !m.dead);
 const MOB_NAME = { 1: '은행 열매', 2: '고장 난 모니터', 3: '꼬마 유령', 4: '벽돌 졸개', 5: '졸개', 6: '표 검사 로봇', 7: '떡꼬치', 8: '골판지 상자', 9: '탱탱볼', 10: '볏단 꼬마', 11: '크레파스', 12: '꼬마 반창고', 13: '아기 도마뱀' };
 const mobName = () => MOB_NAME[AK] || '졸개';
 const FOE_COLOR = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' }, FOE_TEX = {};
-const foeIcon = role => FOE_TEX[role] || (FOE_TEX[role] = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#fffaf0'; x.strokeStyle = '#231c17'; x.lineWidth = 7; x.beginPath(); x.arc(48, 48, 42, 0, 7); x.fill(); x.stroke(); x.font = '52px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(FOE[role].icon, 48, 52); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })());
+const foeIcon = role => FOE_TEX[role] || (FOE_TEX[role] = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#fffaf0'; x.strokeStyle = '#231c17'; x.lineWidth = 7; x.beginPath(); x.arc(48, 48, 42, 0, 7); x.fill(); x.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const img = new Image(); img.onload = () => { x.drawImage(img, 18, 18, 60, 60); t.needsUpdate = true; }; img.src = svgURL(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="#231c17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[FOE[role].icon]}</svg>`); return t; })());
 function makeMob(role) {
   // 카툰 느낌: 툰 재질 + 잉크 외곽선 + 큰 눈 · 볼터치 · 작은 발
   const g = new THREE.Group(), ink = new THREE.MeshBasicMaterial({ color: '#231c17', side: THREE.BackSide }), M = (c, o = {}) => new THREE.MeshToonMaterial(Object.assign({ color: c, emissive: c, emissiveIntensity: .28 }, o)), add = (geo, m, x, y, z, line = .07) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); if (line && !m.transparent) { const l = new THREE.Mesh(geo, ink); l.scale.setScalar(1 + line); o.add(l); } return o; };
@@ -232,7 +232,7 @@ function spawnWave(roles) {
   });
   KS.fx('warn');
   const sp = [...new Set(roles.filter(r => r && r !== 'rush'))];
-  if (sp.length) setTimeout(() => { if (!over) sayBoss(sp.map(r => `${FOE[r].icon} ${FOE[r].pre} ${mobName()}`).join(' · '), 2.8); }, 700);
+  if (sp.length) setTimeout(() => { if (!over) sayBoss(sp.map(r => `${drawIcon(FOE[r].icon, 18)} ${FOE[r].pre} ${mobName()}`).join(' · '), 2.8); }, 700);
 }
 const foeAlive = role => MOBS.some(m => !m.dead && m.role === role);
 const foeName = m => m.role ? `${FOE[m.role].pre} ${mobName()}` : mobName();
@@ -246,7 +246,7 @@ function damageMob1(m, n, opts) {
   if (m.wall > 0) n *= .5;
   const cb = comboOf(opts, wasStun(m), wasBurn(m)); if (cb) { showCombo(cb, opts, m.pos.clone().add(new THREE.Vector3(0, 2.6, 0))); if (cb.spread) mobsAlive().forEach(x => { x.burn = Math.max(x.burn || 0, 3); }); }
   const crit = (cb && cb.crit) || (opts.crit ?? Math.random() < .15), dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * (guarded ? .5 : 1) * (cb ? cb.k : 1) * rnd(.92, 1.08));
-  if (guarded && Math.random() < .25) popText(m.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'block', '🛡️ 방패가 막는 중');
+  if (guarded && Math.random() < .25) popText(m.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'block', `${drawIcon('f_shield', 16)} 방패가 막는 중`);
   m.hp -= dmg; m.flash = .12; m.punch = .18; KS.fx(crit ? 'crit' : 'hit');
   popText(m.pos.clone().add(new THREE.Vector3(rnd(-.3, .3), 1.7, .4)), crit ? 'big' : 'mid', fmt(dmg));
   if (m.hp <= 0) {
@@ -255,7 +255,7 @@ function damageMob1(m, n, opts) {
     // 콤보: 연달아 잡을수록 친구들 스킬 게이지가 찬다
     combo = comboT > 0 ? combo + 1 : 1; comboT = 3; bestCombo = Math.max(bestCombo, combo);
     alive().forEach(u => { u.gauge = Math.min(1, u.gauge + .18 + combo * .04); });
-    const el = $('combo'); if (el) { el.innerHTML = `<b>${combo}</b> COMBO!<small>스킬 충전 +${18 + combo * 4}%</small>`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+    const el = $('combo'); if (el) { el.innerHTML = `<b>${combo}</b>콤보!<small>스킬 충전 +${18 + combo * 4}%</small>`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
     if (combo >= 3) KS.fx('charge');
   }
 }
@@ -302,26 +302,26 @@ const CAST = {
 function stepCast(m, dt, live, dmg) {
   const C = CAST[m.role]; if (!C) return false;
   const bar = m.g.userData.cast;
-  if (!m.cast) { if (m.castCd == null) m.castCd = rnd(5, 8); if ((m.castCd -= dt) <= 0) { m.cast = C.t; popText(m.pos.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', `⚠️ ${C.name} 준비!`); KS.fx('warn'); } else { bar.visible = false; return false; } }
+  if (!m.cast) { if (m.castCd == null) m.castCd = rnd(5, 8); if ((m.castCd -= dt) <= 0) { m.cast = C.t; popText(m.pos.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', `${drawIcon('warn', 18)} ${C.name} 준비!`); KS.fx('warn'); } else { bar.visible = false; return false; } }
   m.cast -= dt; bar.visible = true; bar.userData.fill.scale.x = Math.max(.01, 1 - m.cast / C.t); bar.userData.fill.position.x = -.38 * (m.cast / C.t);
   if (m.cast > 0) { m.g.position.set(m.pos.x, m.y + Math.abs(Math.sin(m.bob * 4)) * .08, m.pos.z); return true; }   // 준비하는 동안은 멈춰서 부들부들
   m.cast = 0; m.castCd = rnd(C.cd[0], C.cd[1]); bar.visible = false; flash(FOE_COLOR[m.role], 4, m.pos.clone().add(new THREE.Vector3(0, .8, 0)), .5); shake(.15, .3);
   const front = live.reduce((a, u) => u.pos.x > a.pos.x ? u : a, live[0]);
-  if (m.role === 'rush') { LOG.by = 'rush'; hurt(front, dmg * 3); popText(front.pos.clone().add(new THREE.Vector3(0, 3, 0)), 'big', '💥 필살 박치기!'); }
-  if (m.role === 'shield') { MOBS.forEach(x => { if (!x.dead) x.wall = 4; }); popText(m.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'big', '🛡️ 철벽! 4초 동안 피해 -50%'); }
+  if (m.role === 'rush') { LOG.by = 'rush'; hurt(front, dmg * 3); popText(front.pos.clone().add(new THREE.Vector3(0, 3, 0)), 'big', '필살 박치기!'); }
+  if (m.role === 'shield') { MOBS.forEach(x => { if (!x.dead) x.wall = 4; }); popText(m.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'big', `${drawIcon('f_shield', 22)} 철벽! 4초 동안 피해 -50%`); }
   if (m.role === 'heal') { MOBS.forEach(x => { if (!x.dead) { const h = Math.round(x.max * .2); x.hp = Math.min(x.max, x.hp + h); popText(x.pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'heal', '+' + fmt(h)); } }); }
-  if (m.role === 'jam') { live.forEach(u => { u.gauge = Math.max(0, u.gauge - .35); }); popText(m.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'big', '📡 전파 폭풍! 게이지 -35%'); }
-  if (m.role === 'buff') { RAGE.t = 8; popText(m.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'big', '🚩 총공격! 적 공격 +50%'); }
+  if (m.role === 'jam') { live.forEach(u => { u.gauge = Math.max(0, u.gauge - .35); }); popText(m.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'big', `${drawIcon('f_jam', 22)} 전파 폭풍! 게이지 -35%`); }
+  if (m.role === 'buff') { RAGE.t = 8; popText(m.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'big', `${drawIcon('f_buff', 22)} 총공격! 적 공격 +50%`); }
   return false;
 }
 const RAGE = { t: 0 };
-function cutCast(m) { m.cast = 0; m.castCd = rnd(8, 11); m.g.userData.cast.visible = false; LOG.cuts++; popText(m.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), 'big', '✋ 끊었다!'); KS.fx('break'); }
+function cutCast(m) { m.cast = 0; m.castCd = rnd(8, 11); m.g.userData.cast.visible = false; LOG.cuts++; popText(m.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), 'big', `${drawIcon('hand', 22)} 끊었다!`); KS.fx('break'); }
 // 역할별 특수 행동
 function foeSkill(m, dt, live) {
   if (m.role === 'sneak' && !m.warped && (m.skT -= dt) <= 0) {
     m.warped = true; const back = live.reduce((a, u) => u.pos.x < a.pos.x ? u : a, live[0]); m.mark = back;
     flash('#9b7bff', 2.5, m.pos.clone().add(new THREE.Vector3(0, .6, 0)), .35); m.pos.set(back.pos.x - 1.4, 0, back.pos.z + rnd(-.3, .3)); flash('#9b7bff', 2.5, m.pos.clone().add(new THREE.Vector3(0, .6, 0)), .35);
-    KS.fx('swing'); popText(m.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'info', `🥷 뒷줄 ${nameOf(back.id)}을(를) 노린다!`);
+    KS.fx('swing'); popText(m.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'info', `${drawIcon('f_sneak', 18)} 뒷줄 ${nameOf(back.id)}을(를) 노린다!`);
   }
   if (m.role === 'heal' && (m.skT -= dt) <= 0) {
     m.skT = 4; const hurtM = MOBS.filter(x => !x.dead && x.hp < x.max * .92).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
@@ -329,7 +329,7 @@ function foeSkill(m, dt, live) {
   }
   if (m.role === 'jam' && (m.skT -= dt) <= 0) {
     m.skT = 6; const u = live.slice().sort((a, b) => b.gauge - a.gauge)[0];
-    if (u && u.gauge > .1) { u.gauge = Math.max(0, u.gauge - .3); bolt(m.pos.clone().add(new THREE.Vector3(0, 1, 0)), u.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), '#ffd23f', .35, null, .3); popText(u.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'block', '📡 게이지 -30%'); }
+    if (u && u.gauge > .1) { u.gauge = Math.max(0, u.gauge - .3); bolt(m.pos.clone().add(new THREE.Vector3(0, 1, 0)), u.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), '#ffd23f', .35, null, .3); popText(u.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'block', `${drawIcon('f_jam', 16)} 게이지 -30%`); }
   }
   if (m.role === 'buff' && (m.skT -= dt) <= 0) { m.skT = 3; flash('#ff9f1c', 3, m.pos.clone().add(new THREE.Vector3(0, .5, 0)), .4); }
 }
@@ -465,15 +465,15 @@ function comboOf(opts, stunned, burning) {
 }
 function showCombo(c, opts, at) {
   if (comboSeen.has(opts.cast)) return; comboSeen.add(opts.cast); LOG.combos++;
-  KS.fx('charge'); popText(at, 'big', `🔗 ${c.t} 콤보!`);
-  const el = $('combo'); if (el) { el.innerHTML = `<b>🔗</b> ${c.t} 콤보!<small>${c.crit ? '무조건 크리티컬' : `피해 +${Math.round((c.k - 1) * 100)}%`}${c.spread ? ' · 화상 번짐' : ''}</small>`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+  KS.fx('charge'); popText(at, 'big', `${drawIcon('chain', 22)} ${c.t} 콤보!`);
+  const el = $('combo'); if (el) { el.innerHTML = `<b>${drawIcon('chain', 26)}</b> ${c.t} 콤보!<small>${c.crit ? '무조건 크리티컬' : `피해 +${Math.round((c.k - 1) * 100)}%`}${c.spread ? ' · 화상 번짐' : ''}</small>`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
 }
 // 보스 브레이크: 기절·끊기를 모으면 5초 기절 + 받는 피해 2배
 function addBreak(n, cut) {
   if (B.broken > 0 || RAID_ON && false) return;
-  if (cut) { LOG.cuts++; popText(bossCenter.clone().add(new THREE.Vector3(0, 3, 0)), 'info', '✋ 끊었다!'); }
+  if (cut) { LOG.cuts++; popText(bossCenter.clone().add(new THREE.Vector3(0, 3, 0)), 'info', `${drawIcon('hand', 18)} 끊었다!`); }
   B.brk = Math.min(100, (B.brk || 0) + n);
-  if (B.brk >= 100) { B.brk = 0; B.broken = 5; B.stun = Math.max(B.stun, 5); cancelBombs(); KS.fx('break'); shake(.3, .6); screenFlash('#ffd23f', .55); flash('#ffd23f', 9, bossCenter, .9); popText(bossCenter.clone().add(new THREE.Vector3(0, 3.4, 0)), 'big', 'BREAK! 받는 피해 2배'); }
+  if (B.brk >= 100) { B.brk = 0; B.broken = 5; B.stun = Math.max(B.stun, 5); cancelBombs(); KS.fx('break'); shake(.3, .6); screenFlash('#ffd23f', .55); flash('#ffd23f', 9, bossCenter, .9); popText(bossCenter.clone().add(new THREE.Vector3(0, 3.4, 0)), 'big', '브레이크! 받는 피해 2배'); }
 }
 function castSkill(u, big) {
   KS.fx('cast'); castNo++;
@@ -544,7 +544,7 @@ function cutIn(id) {
 function renderSkills() {
 $('skills').innerHTML = SKILL_ORDER.map(id => {
   const u = U(id), src = svgURL(kitHeadSVG(id));
-  return `<div class="sk" data-id="${id}" style="--bg:linear-gradient(160deg, ${u.st.bg}, #0d0b14)"><div class="face"><img src="${src}" alt=""></div><div class="cd"></div><span class="ult">READY</span><b>${u.st.skill}</b></div>`;
+  return `<div class="sk" data-id="${id}" style="--bg:linear-gradient(160deg, ${u.st.bg}, #0d0b14)"><div class="face"><img src="${src}" alt=""></div><div class="cd"></div><span class="ult">준비</span><b>${u.st.skill}</b></div>`;
 }).join('');
 // 3D 친구 사진: 스킬 카드(상반신) · 컷인(필살기 자세 전신)
 shootAll(SKILL_ORDER.flatMap(id => [{ id, kind: 'bust', w: 164, h: 164, face: 'normal' }, { id, kind: 'full', w: 320, h: 560, pose: 'cast', face: 'fight', turn: .5 }]), (j, url) => {
@@ -812,13 +812,13 @@ function finish(win) {
   }
   if (win) setTimeout(() => alive().forEach((u, i) => { u.ch.set('cheer'); setTimeout(() => sayLine(u, 'win'), i * 260); }), 500);
   setTimeout(() => {
-    $('r-sub').textContent = win ? 'STAGE CLEAR' : 'STAGE FAILED';
+    $('r-sub').textContent = win ? '스테이지 클리어' : '스테이지 실패';
     $('r-title').textContent = win ? '승리!' : clockT <= 0 ? '시간 초과…' : '패배…';
     $('r-stars').innerHTML = [0, 1, 2].map(i => drawIcon(i < stars ? 'star' : 'starOff', i === 1 ? 46 : 36)).join('');
     $('r-time').innerHTML = win ? `${Math.round(TIME_LIMIT - clockT)}초 만에 ${NOBOSS ? '적 무리를 물리쳤다' : josa(ARENA.name(), '을', '를') + ' 쓰러뜨렸다'} · 남은 친구 ${left}명${newStars ? `<br><b style="color:#ffd779">새 별 ${newStars}개 · 보너스 받음!</b>` : stars < 3 ? `<br><small>친구를 더 많이 살리면 별을 더 받아요</small>` : ''}${unlocked ? `<br><b style="color:#ffd779">${IN_TOWER ? `탑 ${STAGE + 1}층` : `스테이지 ${CH0}-${STAGE + 1}`} 열림!</b>` : ''}${chapOpen ? [].concat(chapOpen).map(n => `<br><b style="color:#9dffb0">새 챕터 「${CHAPTERS[n - 1].place}」 열림!</b>`).join('') : ''}<br>함께한 친구들 경험치 +${xpGain}${lvUps.length ? ` · <b style="color:#ffd779">${lvUps.map(([id, l]) => `${nameOf(id)} Lv.${l}`).join(', ')} 레벨 업!</b>` : ''}${treasureGot ? `<br><b style="color:#ffd23f">학교 보물 · ${TREASURES[treasureGot].name}! (${TREASURES[treasureGot].desc})</b>` : ''}${gearGot ? `<br><b style="color:#9ad5ff">장비 획득 · ${STATIONERY[gearGot].name}! (${STATIONERY[gearGot].desc})</b>` : ''}${tickets ? `<br><b style="color:#ffd779">뽑기권 ${tickets}장 받음! 캠퍼스 뽑기에서 써요</b>` : ''}${bondUp.length ? `<br>함께한 친구들 친밀도 +1` : ''}` : `${josa(ARENA.name(), '이', '가')} 너무 강했다. 캠퍼스에서 친구를 키우거나 건물을 지어 보자.`;
     $('r-rw').innerHTML = RES_ORDER.filter(k => rw[k]).map(k => `<span class="rs">${drawIcon(k, 20)}+${rw[k]}</span>`).join('');
-    if (TRAIN) { $('r-sub').textContent = 'TRAINING'; $('r-title').textContent = win ? '훈련 성공!' : '훈련 실패…'; }
-    if (RAID_ON) { $('r-sub').textContent = 'CLASS RAID'; $('r-title').textContent = raidMsg.nb ? '최고 기록!' : '레이드 끝!'; $('r-stars').innerHTML = ''; }
+    if (TRAIN) { $('r-sub').textContent = '요일 훈련'; $('r-title').textContent = win ? '훈련 성공!' : '훈련 실패…'; }
+    if (RAID_ON) { $('r-sub').textContent = '반 대항 레이드'; $('r-title').textContent = raidMsg.nb ? '최고 기록!' : '레이드 끝!'; $('r-stars').innerHTML = ''; }
     // 그림으로 보여 주는 결과: 기록 칩 · 친구 경험치 바 · 획득 카드 · 보상 숫자
     const chips = [];
     if (win && newStars) chips.push(['star', `새 별 ${newStars}개`, '#ffe58a']);
@@ -830,9 +830,9 @@ function finish(win) {
     trainGear.forEach(t => chips.push([t, STATIONERY[t].name, '#d6e6ff']));
     if (treasureGot) chips.push([treasureGot, `보물 ${TREASURES[treasureGot].name}`, '#ffd9a8']);
     const pct = (lv, xp) => lv >= MAX_LV ? 100 : Math.round(xp / xpNeed(lv) * 100);
-    const team = xpRows.map(r => `<div class="rt-f${r.up ? ' up' : ''}"><img src="${svgURL(kitHeadSVG(r.id))}" alt=""><b>${nameOf(r.id)}</b><span class="rt-lv">Lv.<i data-lv="${r.lv1}">${r.lv0}</i></span><i class="rt-xp"><u style="width:${pct(r.lv0, r.xp0)}%" data-to="${pct(r.lv1, r.xp1)}" data-up="${r.up ? 1 : 0}"></u></i><small>+${xpGain}</small>${r.up ? '<em>LEVEL UP!</em>' : ''}${win && bondUp.includes(r.id) ? `<span class="rt-h">${drawIcon('heart', 12)}+1</span>` : ''}</div>`).join('');
+    const team = xpRows.map(r => `<div class="rt-f${r.up ? ' up' : ''}"><img src="${svgURL(kitHeadSVG(r.id))}" alt=""><b>${nameOf(r.id)}</b><span class="rt-lv">Lv.<i data-lv="${r.lv1}">${r.lv0}</i></span><i class="rt-xp"><u style="width:${pct(r.lv0, r.xp0)}%" data-to="${pct(r.lv1, r.xp1)}" data-up="${r.up ? 1 : 0}"></u></i><small>+${xpGain}</small>${r.up ? '<em>레벨 업!</em>' : ''}${win && bondUp.includes(r.id) ? `<span class="rt-h">${drawIcon('heart', 12)}+1</span>` : ''}</div>`).join('');
     $('r-time').innerHTML = `<div class="rt-stat">${win || TRAIN ? `<span><small>걸린 시간</small><b>${Math.round(TIME_LIMIT - clockT)}초</b></span>` : ''}<span><small>남은 친구</small><b>${left} / ${units.length}</b></span><span><small>잡몹 처치</small><b>${mobKills}</b></span>${bestCombo > 1 ? `<span><small>최고 콤보</small><b>${bestCombo}</b></span>` : ''}${TRAIN ? `<span><small>오늘 남은 훈련</small><b>${Math.max(0, TRAIN_MAX - ((loadCampus() || {}).train || { n: 0 }).n)}번</b></span>` : ''}</div>
-      ${CONDS ? `<div class="rt-conds"><span class="${win ? 'ok' : ''}">⭐ 클리어</span>${CONDS.map((c, i) => `<span class="${met[i] ? 'ok' : ''}">${condText(c)}</span>`).join('')}</div>` : ''}
+      ${CONDS ? `<div class="rt-conds"><span class="${win ? 'ok' : ''}">클리어</span>${CONDS.map((c, i) => `<span class="${met[i] ? 'ok' : ''}">${condText(c)}</span>`).join('')}</div>` : ''}
       ${team ? `<div class="rt-team${xpRows.length > 5 ? ' many' : ''}">${team}</div>` : ''}
       ${chips.length ? `<div class="rt-chips">${chips.map(([ic, tx, c], i) => `<span style="--c:${c};animation-delay:${.6 + i * .15}s">${drawIcon(ic, 18)}${tx}</span>`).join('')}</div>` : ''}
       ${RAID_ON ? `<div class="raid-res"><small>${clsName(raidMsg.cls)}에 더한 피해</small><b data-n="${raidMsg.d}">0</b><span>친구 ${RAID_ALL.length}명 · ${SQUADS.length}조 출격 · 내 이번 주 합계 ${fmt(raidMsg.total)} · 광폭화 ${raidRage}단계 · 오늘 남은 도전 ${raidMsg.left}번</span></div>` : ''}
