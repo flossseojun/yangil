@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b4a3c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>양일 아레나</title>
+<link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff" as="font" type="font/woff" crossorigin>
+<style>
+@font-face { font-family: 'Maple'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'MapleL'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFLight.woff') format('woff'); font-display: swap; }
+:root { --ink: #231c17; --paper: #fffaf0; --paper2: #f1e7d0; --yellow: #ffd23f; --red: #e5484d; --green: #2b4a3c; --me: #3fae5e; --foe: #e5484d; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1a2430; font-family: MapleL, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+.top { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; }
+.side { display: flex; align-items: center; gap: 6px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px; padding: 4px 10px; box-shadow: 0 3px 0 var(--ink); }
+.side b { font-family: Maple, sans-serif; font-weight: 400; font-size: 14px; max-width: 26vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dots { display: flex; gap: 3px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--ink); background: var(--c); }
+.dots i.off { background: #c9c0b0; }
+.clock { min-width: 66px; text-align: center; font-family: Maple, sans-serif; font-size: 20px; background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 12px; padding: 2px 10px; box-shadow: 0 3px 0 var(--ink); font-variant-numeric: tabular-nums; }
+.clock small { display: block; font-size: 10px; margin-top: -2px; }
+.clock.ot { background: var(--red); color: #fff; }
+.ctl { position: fixed; top: max(8px, env(safe-area-inset-top)); right: 10px; display: flex; gap: 6px; pointer-events: auto; }
+.ctl button { font-family: Maple, sans-serif; font-size: 13px; color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: 10px; padding: 5px 10px; box-shadow: 0 3px 0 var(--ink); }
+.ctl button.on { background: var(--yellow); }
+.ctl button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.unit { position: fixed; transform: translate(-50%, -50%); width: 46px; }
+.unit .bar { height: 6px; border-radius: 3px; background: #2a2420; border: 1.5px solid var(--ink); overflow: hidden; }
+.unit .bar i { display: block; height: 100%; background: var(--c); }
+.tag { position: fixed; transform: translate(-50%, -100%); font-family: Maple, sans-serif; font-size: 12px; color: #fff; background: var(--foe); border: 2px solid var(--ink); border-radius: 8px; padding: 1px 8px; white-space: nowrap; }
+.dmg { position: fixed; transform: translate(-50%, -50%); font-family: Maple, sans-serif; font-size: 17px; color: #fff; text-shadow: 0 2px 0 #7a160f, 0 0 6px rgba(0,0,0,.5); pointer-events: none; animation: rise .9s ease-out forwards; white-space: nowrap; }
+.dmg.big { font-size: 26px; color: #ffe58a; text-shadow: 0 2px 0 #8a4a00, 0 0 8px rgba(0,0,0,.5); }
+.dmg.heal { color: #8dffb0; text-shadow: 0 2px 0 #14503a; }
+.dmg.info { font-size: 14px; color: #fff3d0; text-shadow: 0 2px 0 var(--ink); }
+.dmg.star { font-size: 16px; color: var(--ink); background: var(--yellow); border: 2px solid var(--ink); border-radius: 8px; padding: 0 8px; text-shadow: none; }
+@keyframes rise { from { opacity: 1; margin-top: 0; } 70% { opacity: 1; } to { opacity: 0; margin-top: -34px; } }
+.cast { position: fixed; top: 19%; padding: 3px 16px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); font-family: Maple, sans-serif; font-size: 15px; opacity: 0; transition: opacity .15s; }
+.cast.L { left: 12px; border-left: 8px solid var(--me); } .cast.R { right: 12px; border-right: 8px solid var(--foe); }
+.cast.show { opacity: 1; }
+.cast small { font-family: MapleL, sans-serif; font-size: 11px; margin-left: 6px; }
+.combo { position: fixed; left: 50%; top: 31%; transform: translateX(-50%) rotate(-2deg); font-family: Maple, sans-serif; font-size: 20px; background: var(--yellow); border: 3px solid var(--ink); border-radius: 10px; padding: 2px 16px; box-shadow: 0 4px 0 var(--ink); opacity: 0; transition: opacity .15s; }
+.combo.show { opacity: 1; }
+.big-say { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); font-family: Maple, sans-serif; font-size: 54px; color: var(--yellow); -webkit-text-stroke: 3px var(--ink); paint-order: stroke; text-shadow: 0 5px 0 var(--ink); opacity: 0; transition: opacity .2s, transform .2s; }
+.big-say.show { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+#result { position: fixed; inset: 0; display: none; place-items: center; background: rgba(20,16,12,.55); pointer-events: auto; }
+#result.show { display: grid; }
+#result .panel { width: min(420px, 92vw); text-align: center; background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 16px 18px 18px; box-shadow: 0 6px 0 var(--ink); animation: pin .35s cubic-bezier(.2,1.4,.4,1); }
+@keyframes pin { from { transform: scale(.8); opacity: 0; } }
+#result h2 { margin: 0 0 4px; font-family: Maple, sans-serif; font-weight: 400; font-size: 34px; }
+#result h2.win { color: #1f7a3c; } #result h2.lose { color: var(--red); } #result h2.draw { color: #6b5f4f; }
+#result p { margin: 0 0 10px; font-size: 13px; color: #5e554a; }
+.rt-mvp { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 2px 12px 2px 3px; border-radius: 14px; background: #fff; border: 2.5px solid var(--ink); text-align: left; }
+.rt-mvp img { width: 34px; height: 34px; border-radius: 50%; background: var(--paper2); border: 2px solid var(--ink); }
+.rt-mvp b { display: block; font-family: Maple, sans-serif; font-weight: 400; font-size: 15px; }
+.rt-mvp em { font-style: normal; background: var(--ink); color: var(--yellow); border-radius: 6px; padding: 0 6px; margin-right: 4px; font-size: 12px; }
+.rt-mvp small { font-size: 12px; color: #5e554a; }
+.btn { display: inline-block; font-family: Maple, sans-serif; font-size: 17px; color: var(--ink); background: var(--yellow); border: 3px solid var(--ink); border-radius: 12px; padding: 8px 28px; box-shadow: 0 4px 0 var(--ink); text-decoration: none; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+#nofight { position: fixed; inset: 0; display: none; place-items: center; text-align: center; color: #fff; font-family: Maple, sans-serif; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="top">
+    <div class="side" style="--c: var(--me)"><b id="me-nick">우리 팀</b><span class="dots" id="dots-L"></span></div>
+    <div class="clock" id="clock">1:30</div>
+    <div class="side" style="--c: var(--foe)"><span class="dots" id="dots-R"></span><b id="opp-nick">상대</b></div>
+  </div>
+  <div class="cast L" id="cast-L"></div>
+  <div class="cast R" id="cast-R"></div>
+  <div class="combo" id="combo"></div>
+  <div class="big-say" id="say"></div>
+  <div class="tag" id="opp-tag"></div>
+</div>
+<div class="ctl"><button id="sp1" class="on">×1</button><button id="sp2">×2</button><button id="pause">멈춤</button></div>
+<div id="result"><div class="panel"><h2 id="rt-title"></h2><p id="rt-sub"></p><div id="rt-mvp"></div><a class="btn" href="arena.html">아레나로</a></div></div>
+<div id="nofight"><div>대결 정보가 없어요<br><br><a class="btn" href="arena.html">아레나로</a></div></div>
+<script src="../avatar.js?v=1798790100"></script>
+<script src="../avatar2.js?v=1798790100"></script>
+<script src="../avatar3.js?v=1798790100"></script>
+<script src="../scene.js?v=1798790100"></script>
+<script src="../fullbody.js?v=1798790100"></script>
+<script src="roster.js?v=1798790100"></script>
+<script src="kits.js?v=1798790100"></script>
+<script src="ui.js?v=1798790100"></script>
+<script src="audio.js?v=1798790100"></script>
+<script src="profiles.js?v=1798790100"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module" src="arenabattle.js?v=1798790100"></script>
+</body>
+</html>
