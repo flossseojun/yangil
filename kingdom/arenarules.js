@@ -46,7 +46,7 @@ const AR = (() => {
   const SHOP = [
     { id: 'ticket', name: '입장권', icon: 'f_rush', cost: 60, daily: 5 },
     { id: 'gacha', name: '뽑기권', icon: 'capsule', cost: 300, daily: 2 },
-    { id: 'gearbox', name: '문구 장비 상자', icon: 'gift', cost: 200, daily: 2 },
+    { id: 'gearbox', name: '옷 상자', icon: 'w_top', cost: 200, daily: 2 },
     { id: 'cheer', name: '친구 응원장', icon: 'lvup', cost: 600, daily: 1 },
     { id: 'know', name: '지식 묶음', icon: 'know', cost: 80, daily: 3 },
     { id: 'snack', name: '간식 묶음', icon: 'snack', cost: 80, daily: 3 },

@@ -1168,9 +1168,9 @@ function stepGifts(dt) {
 }
 function takeGift(p) {
   world.remove(p.gift); p.gift = null;
-  if (typeof rollGear === 'function' && Math.random() < .12) {   // 가끔 문구 장비를 준다
-    const t = rollGear(campusLv() / 6); G.items = G.items || {}; G.items[t] = (G.items[t] || 0) + 1; bump('gift'); save(); KS.fx('levelup');
-    floatText(`${drawIcon(t, 22)}+1`, p.spr.position.clone().add(new THREE.Vector3(0, 1.8, 0))); sayText(p, `${STATIONERY[t].name} 하나 더 있어서 가져왔어. 너 써!`); return;
+  if (typeof WEAR !== 'undefined' && Math.random() < .12) {   // 가끔 옷을 준다
+    const it = WEAR.roll(campusLv() / 6); WEAR.give(G, it); bump('gift'); save(); KS.fx('levelup');
+    floatText(`${drawIcon(WEAR.SLOT_ICON[it.s], 22)}+1`, p.spr.position.clone().add(new THREE.Vector3(0, 1.8, 0))); sayText(p, `${WEAR.nameOf(it)}… 안 입어서 가져왔어. 너 입어!`); return;
   }
   const k = ['know', 'snack', 'power', 'coin'][Math.floor(Math.random() * 4)], n = Math.round((4 + Math.floor(campusLv() * 1.2 + Math.random() * 5)) * (k === 'coin' ? .5 : 1));
   G.res[k] += n; bump('gift'); G.bond = G.bond || {}; save(); hud(); KS.fx('coin');

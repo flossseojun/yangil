@@ -284,14 +284,14 @@ function openLM(kind, name) {
   const trades = (I.trades || []).map((t, i) => `<div class="req"><div class="rq"><b>교환</b><div class="rw">${resText(t[0], 14)} → ${resText(t[1], 14)}</div></div><button class="claim" data-tr="${i}" ${canPay(t[0]) ? '' : 'disabled'}>바꾸기</button></div>`).join('');
   lm.innerHTML = `<div class="sheet" role="dialog" aria-label="${name}"><div class="sh-top"><b>${name}</b><small>다시 살아난 양평</small><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <p class="lm-st">${I.story}</p><div class="pg" data-pg="lm">${news}
-    ${kind === 'market' ? (() => { const gt = G.town.gearDay === dayNum(), t = GEAR_ORDER[dayNum() % 5]; return `<div class="req${gt ? '' : ' done'}"><div class="rq"><b>문구 좌판 · 오늘의 장비</b><p>하루에 한 번 공짜로 하나 받아요</p><div class="rw">${drawIcon(t, 16)} ${STATIONERY[t].name} <small>${STATIONERY[t].desc}</small></div></div><button class="claim" data-gday ${gt ? 'disabled' : ''}>${gt ? '내일 또' : '받기'}</button></div>`; })() : ''}
+    ${kind === 'market' ? (() => { const gt = G.town.gearDay === dayNum(), it = marketWear(); return `<div class="req${gt ? '' : ' done'}"><div class="rq"><b>옷 좌판 · 오늘의 옷</b><p>하루에 한 번 공짜로 한 벌 받아요</p><div class="rw">${drawIcon(WEAR.SLOT_ICON[it.s], 16)} ${WEAR.nameOf(it)} <small>${WEAR.TIERS[it.t].name} ${WEAR.SLOT_NAME[it.s]}</small></div></div><button class="claim" data-gday ${gt ? 'disabled' : ''}>${gt ? '내일 또' : '받기'}</button></div>`; })() : ''}
     <div class="req${got ? '' : ' done'}"><div class="rq"><b>${I.daily}</b><p>하루에 한 번 받을 수 있어요</p><div class="rw">${resText(rw, 13)}</div></div><button class="claim" data-day ${got ? 'disabled' : ''}>${got ? '내일 또' : '받기'}</button></div>${trades}</div></div>`;
   lm.dataset.kind = kind; lm.dataset.name = name; lm.hidden = false; paginateIn(lm, 'lm-' + kind + '-');
 }
 lm.addEventListener('click', e => {
   if (e.target === lm || e.target.closest('[data-close]')) { lm.hidden = true; return; }
   const b = e.target.closest('button'); if (!b || b.disabled) return; const kind = lm.dataset.kind, I = LM_INFO[kind];
-  if (b.dataset.gday != null) { if (G.town.gearDay === dayNum()) return; G.town.gearDay = dayNum(); const t = GEAR_ORDER[dayNum() % 5]; G.items[t] = (G.items[t] || 0) + 1; K.save(); KS.fx('levelup'); K.toast(`${STATIONERY[t].name}을(를) 받았어요 · 친구들 → 장비에서 끼워요`); }
+  if (b.dataset.gday != null) { if (G.town.gearDay === dayNum()) return; G.town.gearDay = dayNum(); const it = marketWear(); it.i = WEAR.make(it.s, it.t, it.k).i; WEAR.give(G, it); K.save(); KS.fx('levelup'); K.toast(`${WEAR.nameOf(it)}을(를) 받았어요 · 친구들에서 입혀요`); }
   else if (b.dataset.day != null) { if (G.town[kind] === dayNum()) return; G.town[kind] = dayNum(); give(I.rw()); KS.fx('coin'); }
   else if (b.dataset.tr != null) { const [pay, get] = I.trades[+b.dataset.tr]; if (!canPay(pay)) return; Object.entries(pay).forEach(([k, n]) => { G.res[k] -= n; }); give(get); KS.fx('coin'); }
   openLM(kind, lm.dataset.name);
@@ -866,12 +866,12 @@ function doSweep(times) {
   const tot = { know: 0, snack: 0, power: 0, coin: 0 }, gears = [], ups = [];
   for (let i = 0; i < times; i++) {
     Object.entries(sweepReward(c, st)).forEach(([k, v]) => { tot[k] += v; });
-    if (Math.random() < .3) { const t = rollGear(effStage(c, st) / 2); G.items[t] = (G.items[t] || 0) + 1; gears.push(STATIONERY[t].name); }
+    if (Math.random() < .3) { const it = WEAR.roll(effStage(c, st) / 2); WEAR.give(G, it); gears.push(WEAR.nameOf(it)); }
     teamIds().filter(id => G.friends.includes(id)).forEach(id => { if (addXp(G, id, sweepXp(c, st))) ups.push(K.rosterOf(id).name); });
     G.sweep.n++; G.wins = (G.wins || 0) + 1;
   }
   give(tot); KS.fx('fanfare');
-  K.toast(`소탕 ${times}번 완료${gears.length ? ` 장비 ${gears.length}개` : ''}${ups.length ? ` · ${[...new Set(ups)].join(', ')} 레벨 업` : ''}`);
+  K.toast(`소탕 ${times}번 완료${gears.length ? ` · 옷 ${gears.length}벌 (${gears[0]}${gears.length > 1 ? ' 외' : ''})` : ''}${ups.length ? ` · ${[...new Set(ups)].join(', ')} 레벨 업` : ''}`);
 }
 function tabTreasure() {
   const own = G.treasure || {}, n = TREASURE_ORDER.filter(t => own[t]).length;
@@ -899,7 +899,7 @@ adv.addEventListener('click', e => {
   if (b.dataset.xget != null) {
     const i = +b.dataset.xget, ex = G.exped[i]; if (!ex || Date.now() < ex.end) return; const d = DEST.find(x => x.id === ex.dest), got = [];
     give(d.rw(ex.m || 1));
-    for (let k = 0; k < (d.gear || 0); k++) { const g2 = rollGear(L() / 5 + d.h / 2); G.items[g2] = (G.items[g2] || 0) + 1; got.push(STATIONERY[g2].name); }
+    for (let k = 0; k < Math.max(1, d.gear || 0); k++) { const it = WEAR.roll(L() / 5 + d.h / 2); WEAR.give(G, it); got.push(`${WEAR.TIERS[it.t].name} ${WEAR.nameOf(it)}`); }
     if (d.ticket && Math.random() < d.ticket) { G.ticket = (G.ticket || 0) + 1; got.push('뽑기권'); }
     if (d.treasure && Math.random() < d.treasure) { const tr = grantTreasure(G); if (tr) got.push(`학교 보물 ${TREASURES[tr].name}!`); }
     ex.ids.forEach(id => addXp(G, id, 20 * d.h));
@@ -1306,3 +1306,5 @@ function pushAsk() {
 }
 setTimeout(pushAsk, 9000);
 setTimeout(() => pushTouch(), 5000);
+// 옷 좌판: 날마다 정해진 한 벌 (쓸 만함, 닷새마다 레어)
+function marketWear() { const d = dayNum(); return WEAR.make(WEAR.SLOTS[d % 4], d % 5 === 0 ? 2 : 1, d * 7919 + 13); }

@@ -153,7 +153,7 @@
   function drawShop() {
     if (A.shopDay !== todayKey()) { A.shopDay = todayKey(); A.bought = {}; }
     const cheerPool = owned.filter(id => KITS[id] && (G.lv[id] || 1) < MAX_LV);
-    const DESC = { ticket: '아레나 입장권 1장', gacha: '친구 뽑기권 1장', gearbox: '문구 장비 1개', cheer: '고른 친구 레벨 +1', know: '지식 +100', snack: '간식 +100' };
+    const DESC = { ticket: '아레나 입장권 1장', gacha: '친구 뽑기권 1장', gearbox: '무작위 옷 1벌', cheer: '고른 친구 레벨 +1', know: '지식 +100', snack: '간식 +100' };
     $('v-shop').innerHTML = `<div class="shop">${AR.SHOP.map(it => {
       const left = it.daily - (A.bought[it.id] || 0), why = left <= 0 ? '오늘 다 샀어요' : A.medals < it.cost ? '메달 부족' : it.id === 'cheer' && !cheerPool.length ? '모두 최고 레벨' : '';
       return `<div class="item stk"><span class="ic">${drawIcon(it.icon, 24)}</span><b>${it.name}</b><small>${DESC[it.id]} · 오늘 ${left}/${it.daily}</small><button class="btn" data-buy="${it.id}"${why ? ' disabled' : ''}>${why || `${drawIcon('medal', 15)}${it.cost}`}</button></div>`;
@@ -168,7 +168,7 @@
     let msg = '';
     if (id === 'ticket') { A.tickets += 1; msg = '입장권 +1'; }
     else if (id === 'gacha') { G.ticket = (G.ticket || 0) + 1; msg = '뽑기권 +1 · 캠퍼스 뽑기에서 써요'; }
-    else if (id === 'gearbox') { const t = rollGear(2); G.items = G.items || {}; G.items[t] = (G.items[t] || 0) + 1; msg = `${STATIONERY[t].name}을(를) 받았어요`; }
+    else if (id === 'gearbox') { const it = WEAR.roll(12); WEAR.give(G, it); msg = `${WEAR.TIERS[it.t].name} · ${WEAR.nameOf(it)}`; }
     else if (id === 'cheer') { const lv = G.lv[friend] || 1; if (lv >= MAX_LV) return; G.lv[friend] = lv + 1; msg = `${nameOf(friend)} Lv.${lv + 1}`; }
     else if (id === 'know' || id === 'snack') { G.res[id] = (G.res[id] || 0) + 100; msg = `${id === 'know' ? '지식' : '간식'} +100`; }
     A.medals -= it.cost; A.bought[id] = (A.bought[id] || 0) + 1; save(); snd('coin'); toast(msg); drawTop(); drawShop();

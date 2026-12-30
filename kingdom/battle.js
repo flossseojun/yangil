@@ -968,7 +968,7 @@ function finish(win) {
   // MVP: 피해 + 회복×1.2 + 끊기×1500
   const mvpScore = id => { const b = BSTAT[id] || { dmg: 0, heal: 0, cut: 0 }; return b.dmg + b.heal * 1.2 + b.cut * 1500; };
   const MVP = units.map(u => u.id).sort((a, b) => mvpScore(b) - mvpScore(a))[0];
-  const g = loadCampus(); let unlocked = false, chapOpen = 0, bondUp = [], newStars = 0, tickets = 0, gearGot = null, lvUps = [], xpGain = 0, trainMsg = '', treasureGot = null, xpRows = [], trainGear = [], broke = false;
+  const g = loadCampus(); let unlocked = false, chapOpen = 0, bondUp = [], newStars = 0, tickets = 0, gearGot = null, wearCoin = 0, lvUps = [], xpGain = 0, trainMsg = '', treasureGot = null, xpRows = [], trainGear = [], broke = false;
   let raidMsg = '';
   if (g) {   // 친구별 누적 전투 기록 (친구 카드에서 본다)
     g.fstat = g.fstat || {};
@@ -987,7 +987,7 @@ function finish(win) {
     Object.keys(rw).forEach(r => { rw[r] = 0; });
     if (['know', 'snack', 'power', 'coin'].includes(k)) rw[k] = Math.round({ know: 180, snack: 140, power: 110, coin: 110 }[k] * R * m);
     const got = [];
-    if (k === 'gear' && win) { g.items = g.items || {}; for (let i = 0; i < 2; i++) { const t = rollGear(effStage(CH, STAGE) / 2 + 2); g.items[t] = (g.items[t] || 0) + 1; got.push(STATIONERY[t].name); trainGear.push(t); } }
+    if (k === 'gear' && win) { for (let i = 0; i < 2; i++) { const it = WEAR.roll(effStage(CH, STAGE) / 2 + 2); wearCoin += WEAR.give(g, it).coin; got.push(WEAR.nameOf(it)); trainGear.push(it); } }
     Object.keys(rw).forEach(r => { g.res[r] = (g.res[r] || 0) + rw[r]; });
     xpGain = Math.round(30 * (1 + (effStage(CH, STAGE) - 1) * .15) * (k === 'xp' ? 3 : 1) * m);
     PICK.forEach(id => { if (!(g.friends || []).includes(id)) return; const lv0 = lvOf(g, id), xp0 = xpOf(g, id), up = addXp(g, id, xpGain); xpRows.push({ id, lv0, xp0, lv1: lvOf(g, id), xp1: xpOf(g, id), up }); if (up) lvUps.push([id, lvOf(g, id)]); });
@@ -1008,8 +1008,8 @@ function finish(win) {
     // 별: 처음 얻은 별마다 보너스
     if (win) { g.star = g.star || {}; const key = CH0 + '-' + STAGE, had2 = g.star[key] || 0; if (stars > had2) { newStars = stars - had2; g.star[key] = stars; const bk = Math.round(15 * newStars * SM.reward), bs = Math.round(10 * newStars * SM.reward); g.res.know += bk; g.res.snack += bs; rw.know += bk; rw.snack += bs; } }
     if (chapOpen) { const k = [].concat(chapOpen).length * 2; g.ticket = (g.ticket || 0) + k; tickets += k; }   // 챕터를 처음 깨면 뽑기권 2장
-    // 장비: 처음 깬 스테이지는 꼭, 다시 깨면 30% (탑은 40%)
-    if (win && (unlocked || chapOpen || Math.random() < (IN_TOWER ? .4 : .3))) { gearGot = rollGear(effStage(CH, IN_TOWER ? 5 + STAGE : STAGE) / 2); g.items = g.items || {}; g.items[gearGot] = (g.items[gearGot] || 0) + 1; }
+    // 옷: 처음 깬 스테이지 · 보스 스테이지는 꼭, 다시 깨면 30% (탑은 40%)
+    if (win && (unlocked || chapOpen || (!IN_TOWER && !TRAIN && STAGE === MAX_STAGE) || Math.random() < (IN_TOWER ? .4 : .3))) { gearGot = WEAR.roll(effStage(CH, IN_TOWER ? 5 + STAGE : STAGE) / 2); wearCoin += WEAR.give(g, gearGot).coin; }
     if (win && IN_TOWER) { if (STAGE % 10 === 0 && STAGE > (g.towerBest || 0)) treasureGot = grantTreasure(g); if (STAGE % 5 === 0 && STAGE > (g.towerBest || 0)) { g.ticket = (g.ticket || 0) + 1; tickets += 1; } g.towerBest = Math.max(g.towerBest || 0, STAGE); }   // 탑 5층마다 1장
     saveCampus(g);
   }
@@ -1020,7 +1020,7 @@ function finish(win) {
     $('r-sub').textContent = win ? '스테이지 클리어' : '스테이지 실패';
     $('r-title').textContent = win ? '승리!' : clockT <= 0 ? '시간 초과…' : '패배…';
     $('r-stars').innerHTML = [0, 1, 2].map(i => drawIcon(i < stars ? 'star' : 'starOff', i === 1 ? 46 : 36)).join('');
-    $('r-time').innerHTML = win ? `${Math.round(TIME_LIMIT - clockT)}초 만에 ${NOBOSS ? '적 무리를 물리쳤다' : josa(ARENA.name(), '을', '를') + ' 쓰러뜨렸다'} · 남은 친구 ${left}명${newStars ? `<br><b style="color:#ffd779">새 별 ${newStars}개 · 보너스 받음!</b>` : stars < 3 ? `<br><small>친구를 더 많이 살리면 별을 더 받아요</small>` : ''}${unlocked ? `<br><b style="color:#ffd779">${IN_TOWER ? `탑 ${STAGE + 1}층` : `스테이지 ${CH0}-${STAGE + 1}`} 열림!</b>` : ''}${chapOpen ? [].concat(chapOpen).map(n => `<br><b style="color:#9dffb0">새 챕터 「${CHAPTERS[n - 1].place}」 열림!</b>`).join('') : ''}<br>함께한 친구들 경험치 +${xpGain}${lvUps.length ? ` · <b style="color:#ffd779">${lvUps.map(([id, l]) => `${nameOf(id)} Lv.${l}`).join(', ')} 레벨 업!</b>` : ''}${treasureGot ? `<br><b style="color:#ffd23f">학교 보물 · ${TREASURES[treasureGot].name}! (${TREASURES[treasureGot].desc})</b>` : ''}${gearGot ? `<br><b style="color:#9ad5ff">장비 획득 · ${STATIONERY[gearGot].name}! (${STATIONERY[gearGot].desc})</b>` : ''}${tickets ? `<br><b style="color:#ffd779">뽑기권 ${tickets}장 받음! 캠퍼스 뽑기에서 써요</b>` : ''}${bondUp.length ? `<br>함께한 친구들 친밀도 +1` : ''}` : `${josa(ARENA.name(), '이', '가')} 너무 강했다. 캠퍼스에서 친구를 키우거나 건물을 지어 보자.`;
+    $('r-time').innerHTML = win ? `${Math.round(TIME_LIMIT - clockT)}초 만에 ${NOBOSS ? '적 무리를 물리쳤다' : josa(ARENA.name(), '을', '를') + ' 쓰러뜨렸다'} · 남은 친구 ${left}명${newStars ? `<br><b style="color:#ffd779">새 별 ${newStars}개 · 보너스 받음!</b>` : stars < 3 ? `<br><small>친구를 더 많이 살리면 별을 더 받아요</small>` : ''}${unlocked ? `<br><b style="color:#ffd779">${IN_TOWER ? `탑 ${STAGE + 1}층` : `스테이지 ${CH0}-${STAGE + 1}`} 열림!</b>` : ''}${chapOpen ? [].concat(chapOpen).map(n => `<br><b style="color:#9dffb0">새 챕터 「${CHAPTERS[n - 1].place}」 열림!</b>`).join('') : ''}<br>함께한 친구들 경험치 +${xpGain}${lvUps.length ? ` · <b style="color:#ffd779">${lvUps.map(([id, l]) => `${nameOf(id)} Lv.${l}`).join(', ')} 레벨 업!</b>` : ''}${treasureGot ? `<br><b style="color:#ffd23f">학교 보물 · ${TREASURES[treasureGot].name}! (${TREASURES[treasureGot].desc})</b>` : ''}${gearGot ? `<br><b style="color:#9ad5ff">옷 획득 · ${WEAR.nameOf(gearGot)}! (${WEAR.TIERS[gearGot.t].name} ${WEAR.SLOT_NAME[gearGot.s]})</b>` : ''}${tickets ? `<br><b style="color:#ffd779">뽑기권 ${tickets}장 받음! 캠퍼스 뽑기에서 써요</b>` : ''}${bondUp.length ? `<br>함께한 친구들 친밀도 +1` : ''}` : `${josa(ARENA.name(), '이', '가')} 너무 강했다. 캠퍼스에서 친구를 키우거나 건물을 지어 보자.`;
     $('r-rw').innerHTML = RES_ORDER.filter(k => rw[k]).map(k => `<span class="rs">${drawIcon(k, 20)}+${rw[k]}</span>`).join('');
     if (TRAIN) { $('r-sub').textContent = '요일 훈련'; $('r-title').textContent = win ? '훈련 성공!' : '훈련 실패…'; }
     if (RAID_ON) { $('r-sub').textContent = '반 대항 레이드'; $('r-title').textContent = raidMsg.nb ? '최고 기록!' : '레이드 끝!'; $('r-stars').innerHTML = ''; }
@@ -1031,8 +1031,9 @@ function finish(win) {
     if (unlocked) chips.push(['next', IN_TOWER ? `탑 ${STAGE + 1}층 열림` : `${CH0}-${STAGE + 1} 열림`, '#c8f5d2']);
     [].concat(chapOpen || []).filter(Boolean).forEach(n => chips.push(['lock', `${CHAPTERS[n - 1].place} 열림`, '#c8f5d2']));
     if (tickets) chips.push(['star', `뽑기권 ×${tickets}`, '#ffe58a']);
-    if (gearGot) chips.push([gearGot, STATIONERY[gearGot].name, '#d6e6ff']);
-    trainGear.forEach(t => chips.push([t, STATIONERY[t].name, '#d6e6ff']));
+    if (gearGot) chips.push([WEAR.SLOT_ICON[gearGot.s], `${WEAR.TIERS[gearGot.t].name} · ${WEAR.nameOf(gearGot)}`, WEAR.TIERS[gearGot.t].color]);
+    trainGear.forEach(it => chips.push([WEAR.SLOT_ICON[it.s], `${WEAR.TIERS[it.t].name} · ${WEAR.nameOf(it)}`, WEAR.TIERS[it.t].color]));
+    if (wearCoin) chips.push(['coin', `가방이 꽉 차서 약한 옷 분해 · 용돈 +${wearCoin}`, '#ffe58a']);
     if (treasureGot) chips.push([treasureGot, `보물 ${TREASURES[treasureGot].name}`, '#ffd9a8']);
     const pct = (lv, xp) => lv >= MAX_LV ? 100 : Math.round(xp / xpNeed(lv) * 100);
     const team = xpRows.map(r => `<div class="rt-f${r.up ? ' up' : ''}"><img src="${svgURL(kitHeadSVG(r.id))}" alt=""><b>${nameOf(r.id)}</b><span class="rt-lv">Lv.<i data-lv="${r.lv1}">${r.lv0}</i></span><i class="rt-xp"><u style="width:${pct(r.lv0, r.xp0)}%" data-to="${pct(r.lv1, r.xp1)}" data-up="${r.up ? 1 : 0}"></u></i><small>+${xpGain}</small>${r.up ? '<em>레벨 업!</em>' : ''}${win && bondUp.includes(r.id) ? `<span class="rt-h">${drawIcon('heart', 12)}+1</span>` : ''}</div>`).join('');
