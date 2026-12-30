@@ -572,15 +572,87 @@ const VIS = {
 };
 
 // 직접 누른 필살기의 마무리: 거대한 아이콘이 내리꽂히고 화면이 번쩍
-function finisher(s, teamSkill) {
+/* ───────── 필살기 마무리: 친구마다 다른 마무리 모션 (공격 12종 · 팀 8종) × 파편 모양 4종 ───────── */
+function finParts(to, color, shape, n = 22, power = 1) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = new THREE.Vector3(Math.cos(a), Math.sin(a) * .8 + .3, rnd(-.3, .3)).multiplyScalar(rnd(3, 7) * power);
+    let d;
+    if (shape === 'star' || shape === 'heart') { d = iconSprite(shape, rnd(.25, .45)); }
+    else if (shape === 'square') { d = new THREE.Mesh(new THREE.PlaneGeometry(.28, .28), new THREE.MeshBasicMaterial({ color: i % 2 ? color : '#ffffff', transparent: true, side: THREE.DoubleSide, depthWrite: false })); scene.add(d); }
+    else { d = new THREE.Sprite(additive(i % 3 ? color : '#ffffff')); d.scale.set(shape === 'streak' ? .9 : rnd(.25, .6), shape === 'streak' ? .12 : rnd(.25, .6), 1); if (shape === 'streak') d.material.rotation = a; scene.add(d); }
+    d.position.copy(to);
+    tween(.6, k => { d.position.set(to.x + v.x * k, to.y + v.y * k - 3 * k * k, to.z + v.z * k); if (d.material) d.material.opacity = 1 - k; if (shape === 'square') { d.rotation.x += .3; d.rotation.y += .2; } }, () => scene.remove(d));
+  }
+}
+const FIN_HIT = {
+  // 위에서 내리꽂기
+  slam(s, to, sp) { const from = to.clone().add(V3(-1.5, 7, 0)); return [.32, k => { sp.position.lerpVectors(from, to, k * k); sp.material.rotation = (1 - k) * -1.4; }]; },
+  // 옆에서 회전하며 날아와 박힘
+  spinThrow(s, to, sp) { const from = to.clone().add(V3(-9, 1.5, 0)); return [.4, k => { sp.position.lerpVectors(from, to, k); sp.material.rotation = k * 14; }]; },
+  // 땅에서 솟구치는 어퍼컷
+  uppercut(s, to, sp) { const from = to.clone().add(V3(0, -3, .5)); return [.3, k => { sp.position.lerpVectors(from, to.clone().add(V3(0, 1.2, 0)), Math.sqrt(k)); sp.material.rotation = Math.sin(k * 3) * .3; }]; },
+  // 화면 쪽으로 튀어나왔다가 박힘
+  zoom(s, to, sp) { const cam = camera.position.clone(), near = cam.clone().lerp(to, .25); return [.45, k => { if (k < .45) sp.position.lerpVectors(to.clone().add(V3(0, 2, 0)), near, k / .45); else sp.position.lerpVectors(near, to, (k - .45) / .55); }]; },
+  // 세 번 통통 튀면서 커짐
+  bounce(s, to, sp) { const from = to.clone().add(V3(-4, 0, 0)); return [.6, k => { sp.position.lerpVectors(from, to, k); sp.position.y = to.y + Math.abs(Math.sin(k * Math.PI * 3)) * 2 * (1 - k); }]; },
+  // 다섯 개가 빙글 돌다 모임
+  orbit(s, to, sp) { const ghosts = [1, 2, 3, 4].map(() => iconSprite(s.icon, 1)); return [.55, k => { const r = 3 * (1 - k); ghosts.concat([sp]).forEach((g, i) => { const a = i / 5 * 6.28 + k * 8; g.position.set(to.x + Math.cos(a) * r, to.y + Math.sin(a) * r * .6, to.z); }); if (k > .98) ghosts.forEach(g => scene.remove(g)); }, () => ghosts.forEach(g => scene.remove(g))]; },
+  // 작은 것들이 쏟아진 뒤 큰 하나
+  barrage(s, to, sp) { for (let i = 0; i < 10; i++) tween(i * .035, null, () => { const m = iconSprite(s.icon, .45), f = to.clone().add(V3(rnd(-3, 1), 6, rnd(-1, 1))), t2 = to.clone().add(V3(rnd(-1.2, 1.2), rnd(-.6, .6), 0)); tween(.25, k => m.position.lerpVectors(f, t2, k), () => { scene.remove(m); flash(s.color, 2, t2, .25); }); }); const from = to.clone().add(V3(0, 7, 0)); return [.5, k => { sp.position.lerpVectors(from, to, Math.max(0, (k - .5) * 2) ** 2); sp.material.opacity = k < .5 ? 0 : 1; }]; },
+  // X자로 두 번 베기
+  crossCut(s, to, sp) { [1, -1].forEach((d, i) => tween(i * .14, null, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(7, .16), addMat(s.color, 1)); m.position.copy(to); m.rotation.z = d * .8; m.renderOrder = 22; life(m, .35, t => { m.scale.x = Math.min(1, t * 4); m.material.opacity = 1 - t; }); KS.fx('slash'); })); return [.35, k => { sp.position.copy(to); sp.material.opacity = k > .6 ? 1 : 0; }]; },
+  // 빨려 들어갔다가 터짐 (블랙홀)
+  implode(s, to, sp) { for (let i = 0; i < 18; i++) { const d = new THREE.Sprite(additive(s.color)), a = i / 18 * 6.28, r = 4; d.scale.set(.4, .4, 1); scene.add(d); tween(.45, k => { const rr = r * (1 - k); d.position.set(to.x + Math.cos(a + k * 3) * rr, to.y + Math.sin(a + k * 3) * rr * .6, to.z); d.material.opacity = k; }, () => scene.remove(d)); } return [.45, k => { sp.position.copy(to); const z = .2 + k * .3; sp.scale.set(z * 3, z * 3, 1); }]; },
+  // 빛기둥이 위로 솟음
+  pillarUp(s, to, sp) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, 12, 24, 1, true), addMat(s.color, 0)); m.position.set(to.x, 6, to.z); life(m, .9, t => { m.material.opacity = Math.sin(t * Math.PI) * .7; m.scale.set(1 + t, 1, 1 + t); }); return [.35, k => { sp.position.set(to.x, to.y - 2 + k * 3, to.z); }]; },
+  // 지진처럼 짓누르기 (찌그러졌다 펴짐)
+  squash(s, to, sp) { const from = to.clone().add(V3(0, 4, 0)); return [.4, k => { sp.position.lerpVectors(from, to, Math.min(1, k * 1.6)); const q = k > .6 ? Math.sin((k - .6) / .4 * Math.PI) : 0; sp.scale.set(3.4 * (1 + q * .6), 3.4 * (1 - q * .45), 1); }]; },
+  // 지그재그 번개처럼 꺾여 들어옴
+  zigzag(s, to, sp) { const pts = [to.clone().add(V3(-6, 4, 0)), to.clone().add(V3(-3, 1, 0)), to.clone().add(V3(-2, 4, 0)), to.clone().add(V3(1, 2, 0)), to]; const l = lineOf(pts, s.color); life(l, .5, t => { l.material.opacity = 1 - t; }); return [.4, k => { const i = Math.min(3, Math.floor(k * 4)), q = k * 4 - i; sp.position.lerpVectors(pts[i], pts[i + 1], q); }]; },
+};
+const FIN_TEAM = {
+  // 팀 가운데서 솟아오름 (기존)
+  rise(s, to, sp) { const from = to.clone().add(V3(0, -2.5, 0)); return [.32, k => { sp.position.lerpVectors(from, to, k * k); }]; },
+  // 꽃잎처럼 둥글게 피어남
+  bloom(s, to, sp) { for (let i = 0; i < 8; i++) { const p = iconSprite(s.icon, .6), a = i / 8 * 6.28; tween(.6, k => { p.position.set(to.x + Math.cos(a) * k * 2.2, to.y + Math.sin(a) * k * 1.2, to.z); p.material.rotation = a; fadeOut(p, k, .6); }, () => scene.remove(p)); } return [.3, k => { sp.position.copy(to); }]; },
+  // 후광이 내려앉음
+  halo(s, to, sp) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.6, .1, 8, 48), addMat(s.color, 1)); r.rotation.x = Math.PI / 2; life(r, .9, t => { r.position.set(to.x, to.y + 2 - t * 3.6, to.z); r.material.opacity = 1 - t * .8; }); return [.4, k => { sp.position.set(to.x, to.y + 1.5 - k * 1.5, to.z); }]; },
+  // 분수처럼 솟아 퍼짐
+  fountain(s, to, sp) { for (let i = 0; i < 12; i++) tween(i * .03, null, () => { const p = iconSprite(s.icon, .4), v = V3(rnd(-2, 2), rnd(4, 6), rnd(-.6, .6)), o = to.clone().add(V3(0, -2, 0)); tween(.8, k => { p.position.set(o.x + v.x * k, o.y + v.y * k - 6 * k * k, o.z + v.z * k); fadeOut(p, k, .6); }, () => scene.remove(p)); }); return [.35, k => { sp.position.set(to.x, to.y - 2 + k * 2, to.z); }]; },
+  // 육각 방패막이 펼쳐짐
+  hexWall(s, to, sp) { const m = new THREE.Mesh(new THREE.CircleGeometry(3, 6), addMat(s.color, 0)), e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CircleGeometry(3, 6)), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true })); [m, e].forEach(o => { o.position.set(to.x + 2, to.y - .6, to.z); o.rotation.y = Math.PI / 2; life(o, .9, t => { o.scale.setScalar(Math.min(1, t * 4)); o.material.opacity = (o === m ? .35 : 1) * (1 - t); }); }); return [.3, k => { sp.position.copy(to); }]; },
+  // 나선으로 감아 올라감
+  spiral(s, to, sp) { return [.5, k => { const a = k * 12; sp.position.set(to.x + Math.cos(a) * 1.5 * (1 - k), to.y - 2 + k * 2, to.z + Math.sin(a) * .8 * (1 - k)); }]; },
+  // 심장처럼 두근두근
+  pulse(s, to, sp) { return [.5, k => { sp.position.copy(to); const z = 2.4 * 1.45 * (.6 + Math.abs(Math.sin(k * Math.PI * 2)) * .7); sp.scale.set(z, z, 1); }]; },
+  // 친구들 머리 위를 차례로 통통
+  hop(s, to, sp) { const heads = alive().map(x => x.pos.clone().add(V3(0, 2.8, 0))); if (!heads.length) heads.push(to); return [.6, k => { const i = Math.min(heads.length - 1, Math.floor(k * heads.length)), q = k * heads.length - i, a = heads[i], b = heads[Math.min(heads.length - 1, i + 1)]; sp.position.lerpVectors(a, b, q); sp.position.y += Math.sin(q * Math.PI) * .9; }]; },
+};
+const FIN_SHAPES = ['dot', 'star', 'square', 'streak', 'heart'];
+// 친구 → [마무리 모션, 파편]: 같은 역할 안에서 차례로 돌려 겹치지 않게
+const FIN_OF = (() => {
+  // 공격 12종 × 파편 4종, 팀 8종 × 파편 5종: 순서대로 돌리면 58명 모두 다른 조합
+  const out = {}, cnt = { hit: 0, team: 0 };
+  ['striker', 'blaster', 'mage', 'tank', 'healer', 'support'].forEach(r => Object.keys(KITS).filter(id => KITS[id].role === r).forEach(id => {
+    const team = ['tank', 'healer', 'support'].includes(r), list = Object.keys(team ? FIN_TEAM : FIN_HIT), n = cnt[team ? 'team' : 'hit']++;
+    out[id] = [list[n % list.length], FIN_SHAPES[Math.floor(n / list.length) % (team ? 5 : 4)]];
+  }));
+  return out;
+})();
+function finisher(s, teamSkill, id) {
   const big = iconSprite(s.icon, 2.4);
   const to = teamSkill ? teamCenter().add(new THREE.Vector3(0, 2.2, 0)) : bossCenter.clone().add(new THREE.Vector3(0, .4, 1));
-  const from = teamSkill ? to.clone().add(new THREE.Vector3(0, -2.5, 0)) : to.clone().add(new THREE.Vector3(-1.5, 7, 0));
-  tween(.32, k => { big.position.lerpVectors(from, to, k * k); big.material.rotation = (1 - k) * (teamSkill ? 0 : -1.4); const z = 2.4 * 1.45 * (teamSkill ? .4 + k * .8 : 1); big.scale.set(z, z, 1); }, () => {
-    screenFlash(teamSkill ? s.color : '#ffffff', teamSkill ? .45 : .8);
-    flash(s.color, 14, to, .8); flash('#ffffff', 7, to, .5); shockwave(new THREE.Vector3(to.x, 0, to.z), s.color, 14);
-    shake(teamSkill ? .12 : .45, .5);
-    for (let i = 0; i < 26; i++) { const d = new THREE.Sprite(additive(i % 3 ? s.color : '#ffffff')); const a = Math.random() * Math.PI * 2, v = new THREE.Vector3(Math.cos(a), Math.sin(a) * .8 + .3, rnd(-.3, .3)).multiplyScalar(rnd(3, 7)); d.position.copy(to); d.scale.setScalar(rnd(.25, .6)); scene.add(d); tween(.7, k => { d.position.addScaledVector(v, .016); v.y -= .12; d.material.opacity = 1 - k; }, () => scene.remove(d)); }
+  if (!teamSkill && mobsAlive().length) to.copy(foeMid().add(V3(0, 1.2, .6)));
+  const [style, shape] = FIN_OF[id] || [teamSkill ? 'rise' : 'slam', 'dot'];
+  const fn = (teamSkill ? FIN_TEAM : FIN_HIT)[style] || (teamSkill ? FIN_TEAM.rise : FIN_HIT.slam);
+  big.scale.set(3.4, 3.4, 1);
+  const [dur, step, cleanup] = fn(s, to, big);
+  tween(dur, k => step(k), () => {
+    cleanup && cleanup();
+    screenFlash(teamSkill ? s.color : style === 'implode' ? '#231c17' : '#ffffff', teamSkill ? .45 : .8);
+    flash(s.color, 14, to, .8); flash('#ffffff', 7, to, .5); shockwave(new THREE.Vector3(to.x, 0, to.z), s.color, style === 'squash' ? 18 : 14);
+    shake(teamSkill ? .12 : style === 'squash' || style === 'slam' ? .55 : .4, .5);
+    finParts(to, s.color, shape, teamSkill ? 18 : 26, style === 'implode' ? 1.5 : 1);
     tween(.5, k => { big.material.opacity = 1 - k; const z = 2.4 * 1.45 * (1.2 + k * .6); big.scale.set(z, z, 1); }, () => scene.remove(big));
   });
 }
@@ -888,8 +960,8 @@ function castSkill(u, big) {
     if (sp.confuse) { B.miss += sp.confuse; popText(bossCenter.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', '???'); }
   };
   const run = (sp, done) => VIS[sp.v](u, Object.assign({ sc: s.sc }, sp), i => { if (sp.dmg) damageBoss(sp.dmg * mul * SYNERGY * u.st.lvm * (['blaster', 'mage'].includes(u.st.role) ? CB.magic : 1) * (buffT > 0 ? 1.2 : 1) * (B.nerf > 0 ? .7 : 1), { big: sp.n === 1 || i === sp.n - 1, crit: sp.crit && Math.random() < .5 ? true : undefined, role: u.st.role, cast: castNo, tint: u.st.color, uq: uq && uq.k, hit: i }); }, () => { bossFx(sp); done && done(); });
-  run(s, () => { if (s.after) run(Object.assign({ color: s.color }, s.after), () => { if (big) finisher(s, false); }); else if (big) finisher(s, teamSkill); });
-  if (big && teamSkill) tween(.35, null, () => finisher(s, true));
+  run(s, () => { if (s.after) run(Object.assign({ color: s.color }, s.after), () => { if (big) finisher(s, false, u.id); }); else if (big) finisher(s, teamSkill, u.id); });
+  if (big && teamSkill) tween(.35, null, () => finisher(s, true, u.id));
   // 무한 루프: 한 바퀴 더 (피해 절반) · 레이드: 친구 그림자 3명
   if (uq && uq.k === 'loop' && s.dmg) { const myCast = castNo; tween(1.4, null, () => { if (over) return; uqPop(u, '무한 루프'); VIS[s.v](u, Object.assign({}, s, { sc: s.sc * .8 }), i => damageBoss(s.dmg * .5 * mul * SYNERGY * u.st.lvm * CB.magic, { role: u.st.role, cast: myCast + .5, tint: u.st.color, hit: i }), () => {}); }); }
   if (uq && uq.k === 'raid') [['striker', '#ff8a5c'], ['blaster', '#ffb84d'], ['mage', '#b48bff']].forEach(([r, c], j) => tween(1 + j * .3, null, () => { if (over) return; const at = (mobsAlive()[0] || { pos: bossCenter }).pos.clone().add(new THREE.Vector3(0, 1, 0)); bolt(u.pos.clone().add(new THREE.Vector3(0, 2, 0)), at, c, .4, () => damageBoss(420 * SYNERGY * u.st.lvm, { role: r, cast: castNo + .7 + j, tint: c }), .4); }));
