@@ -110,7 +110,7 @@ const msProg = m => Math.min(m.n, MISSIONS[m.k].cur() - m.base);
 function claimAtt() {
   const D = daily(); if (D.att) return;
   D.streak = D.last === D.day - 1 ? D.streak + 1 : 1; D.last = D.day; D.best = Math.max(D.best, D.streak); D.att = true;
-  G.ticket = (G.ticket || 0) + 1; give(attReward((D.streak - 1) % 7 + 1)); KS.fx('fanfare'); K.toast('출석 선물 · 뽑기권 1장도 받았어요');
+  G.ticket = (G.ticket || 0) + 1; give(attReward((D.streak - 1) % 7 + 1)); KS.fx('fanfare'); if (window.pushTouch) pushTouch(true); K.toast('출석 선물 · 뽑기권 1장도 받았어요');
 }
 
 /* ───────── 4. 업적 ───────── */
@@ -1042,12 +1042,14 @@ function openSet() {
     <div class="set-row"><b>음악</b><input type="range" min="0" max="100" value="${Math.round(st.music * 100)}" data-vol="music"><span>${Math.round(st.music * 100)}</span></div>
     <div class="set-row"><b>효과음</b><input type="range" min="0" max="100" value="${Math.round(st.sfx * 100)}" data-vol="sfx"><span>${Math.round(st.sfx * 100)}</span></div>
     <div class="set-row"><b>진동</b><button class="tog${st.buzz ? ' on' : ''}" data-buzz><i></i></button><small>${navigator.vibrate ? '레벨업 · 보스 격파 때 짧게' : '이 폰은 진동을 지원하지 않아요'}</small></div>
+    ${pushRow()}
     <div class="set-row"><b>도움말</b><button class="tog${tipsOff() ? '' : ' on'}" data-tips><i></i></button><button class="mini" data-tipsreset>처음부터 다시 보기</button></div>
     ${st.gfx !== K.GFX ? '<p class="sv warn">그래픽은 화면을 다시 열면 바뀌어요. <button class="mini" data-reload>지금 다시 열기</button></p>' : ''}</div>`;
   setEl.hidden = false;
 }
 setEl.addEventListener('click', e => {
   if (e.target === setEl || e.target.closest('[data-close]')) { setEl.hidden = true; return; }
+  const pb = e.target.closest('[data-push]'); if (pb) { pushClick(pb); return; }
   if (e.target.closest('[data-tips]')) { try { localStorage.setItem(TIPS_OFF, tipsOff() ? '0' : '1'); } catch (er) {} KS.fx('click'); openSet(); return; }
   if (e.target.closest('[data-tipsreset]')) { try { localStorage.removeItem(TIPS_KEY); localStorage.setItem(TIPS_OFF, '0'); } catch (er) {} KS.fx('click'); K.toast('도움말을 처음부터 다시 보여 줄게요'); openSet(); return; }
   const g = e.target.closest('[data-gfx]'); if (g) { KS.fx('click'); setSettings({ gfx: g.dataset.gfx }); openSet(); return; }
@@ -1262,3 +1264,37 @@ function openAppLogin() {
   });
 }
 setTimeout(() => { openA2HS(false); openAppLogin(); }, 1200);
+
+/* ── 알림 켜기: 설정 줄 · 한 번만 묻는 안내 ── */
+function pushRow() {
+  const p = pushPrefs(), s = pushSupport();
+  if (s === 'nokey') return '';
+  const sub = p.on ? `<div class="push-k">${PUSH_KINDS.map(([k, n, d]) => `<button class="mini${p[k] ? ' on' : ''}" data-push="${k}" title="${d}">${n}</button>`).join('')}</div>` : `<small>${s === 'ok' ? '출석 · 순위 · 복귀 알림' : PUSH_WHY[s]}</small>`;
+  return `<div class="set-row"><b>알림</b><button class="tog${p.on ? ' on' : ''}" data-push="on"><i></i></button>${sub}</div>`;
+}
+async function pushClick(b) {
+  KS.fx('click'); const k = b.dataset.push, p = pushPrefs();
+  if (k !== 'on') { p[k] = !p[k]; pushSave(p); pushSend(); openSet(); return; }
+  if (p.on) { await pushDisable(); K.toast('알림을 껐어요'); openSet(); return; }
+  if (pushSupport() === 'needapp') { setEl.hidden = true; K.toast(PUSH_WHY.needapp); openA2HS(true); return; }
+  b.disabled = true; const msg = await pushEnable(); K.toast(msg || '알림을 켰어요'); openSet();
+}
+function pushAsk() {
+  if (pushSupport() !== 'ok' || pushPrefs().on || G.tut < 99) return;
+  try { if (localStorage.getItem(PUSH_ASK)) return; } catch (e) { return; }
+  if (storyOpen() || document.querySelector('.modal:not([hidden])')) { setTimeout(pushAsk, 4000); return; }
+  try { localStorage.setItem(PUSH_ASK, '1'); } catch (e) {}
+  const m = document.createElement('div'); m.className = 'modal a2hs'; document.body.appendChild(m);
+  m.innerHTML = `<div class="sheet" role="dialog" aria-label="알림 받기"><div class="sh-top"><b>알림 받을래요?</b></div>
+    <ul class="a2-why">${PUSH_KINDS.map(([, n, d]) => `<li><b>${n}</b> · ${d}</li>`).join('')}</ul>
+    <p class="sv a2-note">밤 10시부터 아침 8시까지는 안 보내요. 설정에서 언제든 끌 수 있어요.</p>
+    <div class="sv-row"><button class="claim" data-pa="on">알림 켜기</button><button class="claim alt" data-pa="no">나중에</button></div></div>`;
+  m.hidden = false;
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-pa]'); if (!b) return; KS.fx('click');
+    if (b.dataset.pa === 'on') { b.disabled = true; const msg = await pushEnable(); K.toast(msg || '알림을 켰어요'); }
+    m.remove();
+  });
+}
+setTimeout(pushAsk, 9000);
+setTimeout(() => pushTouch(), 5000);

@@ -108,6 +108,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 알림: 내 폰 등록 정보(토큰)와 알림 설정. 나만 쓰고, 읽기는 서버(관리자 키)만 한다.
+    match /push/{uid} {
+      allow read: if false;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nick', 'on', 'tokens', 'attDay', 'seenDay', 'seen', 'rankSeen', 'rankDay', 'attSent', 'backSent'])
+        && request.resource.data.tokens is map && request.resource.data.tokens.size() <= 5
+        && request.resource.data.nick is string && request.resource.data.nick.size() <= 12;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
     // 플레이 통계: 날짜별 숫자만. 누구나 읽고, 로그인(익명)하면 한 번에 한 칸씩 1만 더할 수 있다. 지울 수 없다.
     function statKeys() { return ['visits', 'users', 'starts', 'r11', 'r12', 'r21', 'r22', 'r31', 'r32', 'grads']; }
     // 칸 하나가 그대로이거나 정확히 1만 늘었는지

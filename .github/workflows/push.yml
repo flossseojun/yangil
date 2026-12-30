@@ -1,0 +1,24 @@
+name: 양일 캠퍼스 알림
+on:
+  schedule:
+    - cron: '7 * * * *'   # 매시간 7분 (한국 시간 기준 시각은 스크립트가 계산)
+  workflow_dispatch:
+    inputs:
+      hour: { description: '테스트용 한국 시각(예: 19)', required: false }
+      dry: { description: '1이면 보내지 않고 목록만', required: false, default: '1' }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --omit=dev --no-audit --no-fund
+        working-directory: tools/push
+      - run: node send.js
+        working-directory: tools/push
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          FORCE_HOUR: ${{ github.event.inputs.hour }}
+          DRY: ${{ github.event.inputs.dry }}
