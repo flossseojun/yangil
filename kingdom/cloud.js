@@ -2,7 +2,7 @@
 // 익명 계정에 구글을 "연결"해서 uid가 그대로 → 레이드·스테이지 순위 기록도 그대로 이어진다.
 // 이미 다른 폰에서 연결한 구글이면 그 계정으로 로그인하고, 기록이 둘 다 있으면 고르게 한다.
 const CLOUD_SYNC = 'yangil.kingdom.sync', CLS = { last: 0, busy: false, hold: false, err: '' };
-const cloudSkip = k => k === CLOUD_SYNC || k === 'yangil.kingdom.settings' || k === 'yangil.kingdom.campsent' || k === 'yangil.kingdom.a2hs';
+const cloudSkip = k => k === CLOUD_SYNC || k === 'yangil.kingdom.settings' || k === 'yangil.kingdom.campsent' || k === 'yangil.kingdom.a2hs' || k === 'yangil.kingdom.appin';
 function cloudBundle() {
   const o = {}, ks = [];
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('yangil.kingdom') && !cloudSkip(k)) ks.push(k); }

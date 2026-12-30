@@ -1109,33 +1109,103 @@ if (G.decoRefund) { setTimeout(() => K.toast(`꾸미기가 없어져서 쓴 체�
 K.save();
 Object.assign(K, { openRD, openTown, openDist, openADV, openEV, evState, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });
 
-/* ───────── 홈 화면 앱 안내: 브라우저로 열면 주소창이 화면을 가려서, 처음 몇 번은 「홈 화면에 추가」를 알려 준다 ───────── */
-const A2HS_KEY = 'yangil.kingdom.a2hs', isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-let a2hsEvt = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); a2hsEvt = e; const b = document.querySelector('[data-a2=install]'); if (b) b.hidden = false; });
-const SHARE_IC = '<svg width="18" height="20" viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M9 14V2M4.5 6.5 9 2l4.5 4.5M5 9H3v11h12V9h-2"/></svg>';
+/* ───────── 홈 화면 앱 안내: 브라우저로 열면 주소창이 화면을 가려서, 처음 몇 번은 그림으로 한 단계씩 「홈 화면에 추가」를 알려 준다 ─────────
+   아이폰 홈 화면 앱은 사파리와 저장소가 따로라서, 앱으로 처음 열면 구글 로그인부터 권한다(구글 계정에 있던 기록을 불러온다). */
+const A2HS_KEY = 'yangil.kingdom.a2hs', APPIN_KEY = 'yangil.kingdom.appin';
+const isStandalone = () => (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true;
+const isIPad = () => /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const isIOS = () => /iPhone|iPod/.test(navigator.userAgent) || isIPad();
+let a2hsEvt = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); a2hsEvt = e; });
+// 그림: 폰 화면 일부를 간단히 그리고, 누를 곳을 노란 동그라미와 손가락으로 짚는다
+const A2_INK = '#231c17';
+const a2Tap = (x, y, r = 22) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffcc2e" stroke-width="5"><animate attributeName="r" values="${r};${r + 6};${r}" dur="1.2s" repeatCount="indefinite"/></circle><text x="${x + r + 4}" y="${y + r + 18}" font-size="26">👆</text>`;
+const a2Row = (x, y, w, h = 28) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#ffcc2e" opacity=".55"><animate attributeName="opacity" values=".55;.25;.55" dur="1.2s" repeatCount="indefinite"/></rect><text x="${x + w - 6}" y="${y + h + 8}" font-size="24">👆</text>`;
+const a2Svg = (body, h = 170) => `<svg class="a2-pic" viewBox="0 0 320 ${h}" xmlns="http://www.w3.org/2000/svg" font-family="Gowun Dodum, sans-serif"><rect x="1" y="1" width="318" height="${h - 2}" rx="18" fill="#f4f1ea" stroke="${A2_INK}" stroke-width="2"/>${body}</svg>`;
+const a2Game = (y, h) => `<rect x="14" y="${y}" width="292" height="${h}" rx="8" fill="#9ccb7a"/><text x="160" y="${y + h / 2 + 6}" text-anchor="middle" font-size="15" fill="#2b4a3c">양일 캠퍼스 게임 화면</text>`;
+const A2_PICS = {
+  // 아이폰 사파리: 아래 주소창 왼쪽 ☰(⋯) 버튼
+  ipMenu: a2Svg(`${a2Game(14, 92)}<rect x="14" y="116" width="44" height="40" rx="20" fill="#fff" stroke="#bbb"/><path d="M40 126l-9 10 9 10" stroke="#888" stroke-width="3" fill="none"/>
+    <rect x="66" y="116" width="188" height="40" rx="20" fill="#fff" stroke="#bbb"/><path d="M80 129h16M80 136h16M80 143h12" stroke="${A2_INK}" stroke-width="2.6" stroke-linecap="round"/><text x="170" y="141" text-anchor="middle" font-size="13" fill="#555">flossseojun.github.io</text>
+    <rect x="262" y="116" width="44" height="40" rx="20" fill="#fff" stroke="#bbb"/><rect x="275" y="127" width="16" height="16" rx="3" fill="none" stroke="#888" stroke-width="2"/>${a2Tap(88, 136)}`),
+  ipMenu2: a2Svg(`<rect x="40" y="16" width="240" height="138" rx="14" fill="#fff" stroke="#ccc"/>${a2Row(50, 58, 220)}${['북마크 추가', '공유', '페이지에서 찾기', '데스크톱 웹사이트 요청'].map((t, i) => `<text x="62" y="${46 + i * 32}" font-size="15" fill="${i === 1 ? A2_INK : '#777'}" font-weight="${i === 1 ? 700 : 400}">${t}</text>${i === 1 ? '<path d="M252 34v14M246 40l6-6 6 6M247 44h-4v10h18V44h-4" stroke="#231c17" stroke-width="2" fill="none" stroke-linejoin="round"/>' : ''}`).join('')}`),
+  // 아이패드 · 다른 아이폰 브라우저: 위쪽 공유 버튼
+  ipadShare: a2Svg(`<rect x="14" y="14" width="292" height="40" rx="20" fill="#fff" stroke="#bbb"/><text x="120" y="39" text-anchor="middle" font-size="13" fill="#555">flossseojun.github.io</text><path d="M236 24v14M230 30l6-6 6 6M231 34h-4v12h18V34h-4" stroke="${A2_INK}" stroke-width="2.4" fill="none" stroke-linejoin="round"/><text x="266" y="41" font-size="22" fill="#555">+</text>${a2Tap(236, 35)}${a2Game(64, 92)}`),
+  // 공유 창: 아래로 내려서 홈 화면에 추가
+  share: a2Svg(`<rect x="24" y="12" width="272" height="146" rx="14" fill="#fff" stroke="#ccc"/>${a2Row(34, 106, 252)}<text x="44" y="40" font-size="13" fill="#999">공유 창 (아래로 내리기 ↓)</text>${['복사', '읽기 목록에 추가', '홈 화면에 추가', '페이지 마크업'].map((t, i) => `<line x1="40" x2="280" y1="${54 + i * 26}" y2="${54 + i * 26}" stroke="#eee"/><text x="44" y="${72 + i * 26}" font-size="15" fill="${i === 2 ? A2_INK : '#888'}" font-weight="${i === 2 ? 700 : 400}">${t}</text>`).join('')}<rect x="252" y="110" width="20" height="20" rx="4" fill="none" stroke="${A2_INK}" stroke-width="2"/><path d="M262 114v12M256 120h12" stroke="${A2_INK}" stroke-width="2"/>`),
+  // 추가 화면: 웹 앱으로 열기 켜고 오른쪽 위 추가
+  add: a2Svg(`<rect x="24" y="12" width="272" height="146" rx="14" fill="#fff" stroke="#ccc"/><text x="44" y="38" font-size="14" fill="#2f7cf6">취소</text><text x="160" y="38" text-anchor="middle" font-size="15" font-weight="700" fill="${A2_INK}">홈 화면에 추가</text><text x="276" y="38" text-anchor="end" font-size="15" font-weight="700" fill="#2f7cf6">추가</text>
+    <rect x="44" y="54" width="44" height="44" rx="10" fill="#ffd23f" stroke="${A2_INK}" stroke-width="2"/><text x="66" y="83" text-anchor="middle" font-size="18">🏫</text><text x="100" y="82" font-size="15" fill="${A2_INK}">양일 캠퍼스</text>
+    <text x="44" y="132" font-size="14" fill="${A2_INK}">웹 앱으로 열기</text><rect x="232" y="116" width="46" height="26" rx="13" fill="#34c759"/><circle cx="265" cy="129" r="11" fill="#fff"/>${a2Tap(262, 34, 22)}`),
+  // 안드로이드 크롬
+  anMenu: a2Svg(`<rect x="14" y="14" width="292" height="40" rx="20" fill="#fff" stroke="#bbb"/><text x="140" y="39" text-anchor="middle" font-size="13" fill="#555">flossseojun.github.io</text><circle cx="286" cy="26" r="2.6" fill="${A2_INK}"/><circle cx="286" cy="34" r="2.6" fill="${A2_INK}"/><circle cx="286" cy="42" r="2.6" fill="${A2_INK}"/>${a2Tap(286, 34)}${a2Game(64, 92)}`),
+  anMenu2: a2Svg(`<rect x="60" y="12" width="246" height="146" rx="12" fill="#fff" stroke="#ccc"/>${a2Row(70, 86, 226, 58)}${['새 탭', '방문 기록', '홈 화면에 추가', '앱 설치'].map((t, i) => `<text x="80" y="${42 + i * 32}" font-size="15" fill="${i >= 2 ? A2_INK : '#888'}" font-weight="${i >= 2 ? 700 : 400}">${t}</text>`).join('')}`),
+  anAdd: a2Svg(`<rect x="34" y="22" width="252" height="126" rx="14" fill="#fff" stroke="#ccc"/><text x="56" y="54" font-size="16" font-weight="700" fill="${A2_INK}">앱 설치</text><text x="56" y="84" font-size="14" fill="#555">양일 캠퍼스</text><text x="190" y="128" font-size="14" fill="#2f7cf6">취소</text><text x="244" y="128" font-size="15" font-weight="700" fill="#2f7cf6">설치</text>${a2Tap(258, 123, 22)}`),
+  home: a2Svg(`<rect x="14" y="14" width="292" height="142" rx="12" fill="#5b8def"/>${[0, 1, 2, 3].map(i => `<rect x="${36 + i * 68}" y="34" width="46" height="46" rx="11" fill="${i === 2 ? '#ffd23f' : '#ffffff88'}" ${i === 2 ? 'stroke="#231c17" stroke-width="2"' : ''}/>${i === 2 ? `<text x="${59 + i * 68}" y="64" text-anchor="middle" font-size="20">🏫</text><text x="${59 + i * 68}" y="98" text-anchor="middle" font-size="11" fill="#fff">양일 캠퍼스</text>` : ''}`).join('')}${a2Tap(195, 57, 30)}`),
+};
+function a2Steps() {
+  const ios = isIOS(), ipad = isIPad(), safari = ios && !/CriOS|FxiOS|EdgiOS|Whale|NAVER/.test(navigator.userAgent);
+  if (ios) return [
+    ...(safari && !ipad ? [['ipMenu', '아래 주소창 왼쪽의 <b>☰ 버튼</b>을 눌러요', '주소창이 안 보이면 화면을 살짝 아래로 내리면 나와요. 예전 아이폰은 가운데 아래 <b>공유 버튼</b>을 바로 눌러요.'], ['ipMenu2', '메뉴에서 <b>공유</b>를 눌러요', '']]
+      : [['ipadShare', '주소창 옆 <b>공유 버튼</b>(네모에 위 화살표)을 눌러요', safari ? '아이패드는 오른쪽 위에 있어요.' : '크롬·웨일은 주소창 오른쪽에 있어요. 안 되면 사파리로 열어 주세요.']]),
+    ['share', '공유 창을 <b>아래로 내려서</b> <b>홈 화면에 추가</b>를 눌러요', '맨 위 친구·앱 목록 말고, 아래쪽 글자 목록에 있어요.'],
+    ['add', '<b>웹 앱으로 열기</b>가 켜져 있는지 보고, 오른쪽 위 <b>추가</b>를 눌러요', '이름은 「양일 캠퍼스」 그대로 두면 돼요.'],
+    ['home', '홈 화면에 생긴 <b>양일 캠퍼스</b> 아이콘으로 열어요', '이제 주소창 없이 꽉 찬 화면이에요. 다음부터는 꼭 이 아이콘으로 들어와요.'],
+  ];
+  return [
+    ['anMenu', '오른쪽 위 <b>⋮</b> 버튼을 눌러요', '삼성 인터넷은 아래 <b>≡</b> 버튼이에요.'],
+    ['anMenu2', '<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러요', ''],
+    ['anAdd', '<b>설치</b>(또는 추가)를 눌러요', ''],
+    ['home', '홈 화면의 <b>양일 캠퍼스</b> 아이콘으로 열어요', '다음부터는 꼭 이 아이콘으로 들어와요.'],
+  ];
+}
 function openA2HS(force) {
   if (isStandalone() || cloudInApp()) return;
-  const ios = isIOS(), and = /Android/.test(navigator.userAgent); if (!force && !ios && !and) return;
+  const mobile = isIOS() || /Android/.test(navigator.userAgent); if (!force && !mobile) return;
   let n = 0; try { n = localStorage.getItem(A2HS_KEY); } catch (e) {} if (!force && (n === 'no' || +n >= 3)) return;
   if (!force) try { localStorage.setItem(A2HS_KEY, String((+n || 0) + 1)); } catch (e) {}
-  const st = campStats(G), linked = cloudState().on;
-  const steps = ios ? [`${SHARE_IC} <b>공유</b> 버튼 누르기<small>아이폰은 주소창의 <b>⋯</b> 버튼 → 공유, 아이패드는 오른쪽 위에 있어요</small>`, '<b>홈 화면에 추가</b> 누르기<small>안 보이면 목록을 아래로 내려 보세요</small>', '오른쪽 위 <b>추가</b> 누르기', '홈 화면의 <b>양일 캠퍼스</b> 아이콘으로 열기']
-    : ['오른쪽 위 <b>⋮</b> 메뉴 누르기', '<b>홈 화면에 추가</b> 또는 <b>앱 설치</b> 누르기', '<b>설치</b>(추가) 누르기', '홈 화면의 <b>양일 캠퍼스</b> 아이콘으로 열기'];
-  const m = document.createElement('div'); m.className = 'modal a2hs'; document.body.appendChild(m);
-  m.innerHTML = `<div class="sheet" role="dialog" aria-label="홈 화면에 추가"><div class="sh-top"><b>📱 앱처럼 꽉 찬 화면으로 하기</b><button class="x" data-a2="close" aria-label="닫기">${drawIcon('close', 18)}</button></div>
-    <p class="sv">브라우저로 열면 위아래 주소창이 화면을 가려요. 홈 화면에 추가해서 열면 주소창 없이 <b>꽉 찬 화면</b>으로 할 수 있어요.</p>
-    <ol class="a2-steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol>
-    ${st.stages > 0 && !linked && ios ? '<p class="sv warn">홈 화면 앱은 기록을 따로 저장해요. 지금 기록을 이어 가려면 먼저 <b>수첩 → 저장 → 구글 연동</b>을 해 두고, 앱에서도 같은 구글로 로그인하세요.</p>' : ''}
-    <div class="sv-row"><button class="claim" data-a2="install" ${a2hsEvt ? '' : 'hidden'}>지금 설치하기</button>${st.stages > 0 && !linked && ios ? '<button class="claim" data-a2="link">구글 연동 먼저 하기</button>' : ''}<button class="claim alt" data-a2="close">알겠어요</button></div>
-    <button class="link a2-never" data-a2="never">다시 보지 않기</button></div>`;
-  m.hidden = false;
+  // 이 브라우저에 기록이 있고 아직 연동 전이면(아이폰은 앱 저장소가 따로) 0단계로 구글 연동부터
+  const needLink = isIOS() && campStats(G).stages > 0 && !cloudState().on;
+  const steps = a2Steps(); let at = needLink ? -1 : 0;
+  const m = document.createElement('div'); m.className = 'modal a2hs'; document.body.appendChild(m); cloudPrep();
+  const draw = () => {
+    const last = at === steps.length - 1, S = at >= 0 ? steps[at] : null;
+    m.innerHTML = `<div class="sheet" role="dialog" aria-label="홈 화면에 추가"><div class="sh-top"><b>📱 앱처럼 꽉 찬 화면으로 하기</b><button class="x" data-a2="close" aria-label="닫기">${drawIcon('close', 18)}</button></div>
+      ${at < 0 ? `<p class="sv">브라우저로 하면 주소창이 화면을 가려요. 홈 화면에 추가하면 <b>꽉 찬 화면</b>으로 할 수 있어요.</p>
+        <div class="a2-step"><span class="a2-no">0</span><div><b>먼저 구글 연동</b>을 해 두세요<small>홈 화면 앱은 기록을 사파리와 따로 저장해요. 지금 기록(스테이지 ${campStats(G).stages}개)을 앱에서 이어 가려면 구글 계정에 먼저 저장해야 해요.</small></div></div>
+        <div class="sv-row"><button class="claim cl-g" data-a2="login"><span class="g-ic">G</span> 구글로 로그인하고 연동</button></div>`
+      : `${at === 0 ? '<p class="sv">브라우저로 하면 주소창이 화면을 가려요. 아래 순서대로 하면 <b>꽉 찬 화면</b>으로 할 수 있어요.</p>' : ''}
+        <div class="a2-step"><span class="a2-no">${at + 1}</span><div>${S[1]}${S[2] ? `<small>${S[2]}</small>` : ''}</div></div>${A2_PICS[S[0]]}`}
+      <div class="a2-nav"><span class="a2-dots">${(needLink ? [-1] : []).concat(steps.map((_, i) => i)).map(i => `<i class="${i === at ? 'on' : ''}"></i>`).join('')}</span>
+        ${at > (needLink ? -1 : 0) ? '<button class="claim alt" data-a2="prev">이전</button>' : ''}
+        ${at < 0 ? '<button class="claim alt" data-a2="next">건너뛰기</button>' : !last ? '<button class="claim" data-a2="next">다음</button>' : a2hsEvt ? '<button class="claim" data-a2="install">지금 설치하기</button>' : '<button class="claim" data-a2="close">알겠어요</button>'}</div>
+      <button class="link a2-never" data-a2="never">다시 보지 않기</button></div>`;
+  };
+  draw(); m.hidden = false;
   m.addEventListener('click', e => {
-    const b = e.target.closest('[data-a2]'); if (e.target !== m && !b) return; const k = b ? b.dataset.a2 : 'close';
+    const b = e.target.closest('[data-a2]'); if (e.target !== m && !b) return; const k = b ? b.dataset.a2 : 'close'; KS.fx('click');
+    if (k === 'next') { at++; return draw(); }
+    if (k === 'prev') { at--; return draw(); }
+    if (k === 'login') { b.disabled = true; cloudLogin(msg => { if (msg) { K.toast(msg); b.disabled = false; return; } if (msg === null) { K.toast('연동했어요! 이제 홈 화면에 추가해요'); at = 0; draw(); } }); return; }
     if (k === 'install' && a2hsEvt) { a2hsEvt.prompt(); a2hsEvt = null; }
     if (k === 'never') try { localStorage.setItem(A2HS_KEY, 'no'); } catch (e) {}
-    if (k === 'link') { m.remove(); openNB('save'); return; }
     m.remove();
   });
 }
-setTimeout(() => openA2HS(false), 1200);
+// 홈 화면 앱으로 처음 열었을 때: 구글 로그인부터 (구글 계정에 있는 기록을 불러오고, 앞으로 자동 저장)
+function openAppLogin() {
+  if (!isStandalone() || cloudState().on || cloudInApp()) return;
+  try { if (localStorage.getItem(APPIN_KEY)) return; localStorage.setItem(APPIN_KEY, '1'); } catch (e) {}
+  const m = document.createElement('div'); m.className = 'modal a2hs'; document.body.appendChild(m); cloudPrep();
+  m.innerHTML = `<div class="sheet" role="dialog" aria-label="구글 로그인"><div class="sh-top"><b>🎉 앱으로 열었어요!</b></div>
+    <p class="sv">이제 주소창 없이 꽉 찬 화면이에요. <b>구글로 로그인</b>하면</p>
+    <ul class="a2-why"><li>브라우저에서 하던 기록을 그대로 불러와요</li><li>앞으로 자동 저장돼서 폰을 바꿔도 이어서 해요</li><li>레이드·스테이지 순위 기록도 계정을 따라가요</li></ul>
+    <div class="sv-row"><button class="claim cl-g" data-a2="login"><span class="g-ic">G</span> 구글로 로그인</button><button class="claim alt" data-a2="close">나중에</button></div>
+    <p class="sv a2-note">나중에 하려면 수첩 → 저장 탭에서 할 수 있어요.</p></div>`;
+  m.hidden = false;
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-a2]'); if (!b) return; KS.fx('click');
+    if (b.dataset.a2 === 'login') { b.disabled = true; cloudLogin(msg => { if (msg) { K.toast(msg); b.disabled = false; return; } if (msg === null) { K.toast('구글 계정과 연동했어요'); m.remove(); } }); return; }
+    m.remove();
+  });
+}
+setTimeout(() => { openA2HS(false); openAppLogin(); }, 1200);
