@@ -335,8 +335,13 @@ function distMarkDraw(d) {
     g.fillStyle = '#231c17'; g.textAlign = 'center'; g.fillText(label, w / 2 + (lv ? 0 : 0), 48);
     // 깬 스테이지 5칸
     const n = distShown(d), cw = 34, px = w / 2 - cw * 2.5;
-    if (open) for (let k = 0; k < 5; k++) { const on = k < n; g.fillStyle = on ? (n === 5 ? '#6fc95a' : '#ffd23f') : '#8d8573'; g.strokeStyle = '#231c17'; g.lineWidth = 4; g.beginPath(); g.roundRect(px + k * cw + 2, 88, cw - 4, 28, 7); g.fill(); g.stroke(); g.fillStyle = on ? '#231c17' : '#d9d0bd'; g.font = '20px Maple, sans-serif'; g.fillText(k + 1, px + k * cw + cw / 2, 109); }
-    const c = distChap(d), t = lv ? '★'.repeat(lv) + '☆'.repeat(DIST_MAX - lv) : open ? DEV_NAME[n] + ' · 눌러서 보기' : c && progOf(G, c.n) > 0 ? '전투로 탐험하기' : '아직 못 가요', ty = open ? 142 : 112;
+    if (open) for (let k = 0; k < 5; k++) {   // 깃발 5개: 깬 곳은 색 깃발, 다음 스테이지는 흰 깃발, 남은 곳은 빈 깃대
+      const on = k < n, nxt = k === n, x = px + k * cw + 8, y0 = 88;
+      g.strokeStyle = '#231c17'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y0 + 30); g.lineTo(x, y0); g.stroke();
+      if (on || nxt) { g.fillStyle = on ? (n === 5 ? '#6fc95a' : '#ffd23f') : '#fffaf0'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + 22, y0 + 7); g.lineTo(x, y0 + 15); g.closePath(); g.fill(); g.lineWidth = 3; g.stroke(); }
+      g.fillStyle = '#231c17'; g.beginPath(); g.ellipse(x, y0 + 31, 7, 3, 0, 0, 7); g.fill();
+    }
+    const c = distChap(d), t = lv ? '★'.repeat(lv) + '☆'.repeat(DIST_MAX - lv) : open ? DEV_NAME[n] : c && progOf(G, c.n) > 0 ? '전투로 탐험하기' : '아직 못 가요', ty = open ? 142 : 112;
     g.font = '21px Maple, sans-serif'; g.fillStyle = lv ? '#ffd23f' : '#fffaf0'; g.strokeStyle = '#231c17'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeText(t, w / 2, ty); g.fillText(t, w / 2, ty);
     if (stock) { g.fillStyle = '#e5484d'; g.beginPath(); g.arc(x0 + tw - 4, 12, 13, 0, 7); g.fill(); g.strokeStyle = '#231c17'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.font = '20px Maple, sans-serif'; g.fillText('!', x0 + tw - 4, 19); }
   };
@@ -544,7 +549,9 @@ function syncStreet() {
   bake(g); spinners.forEach(s => g.add(s)); streetG.add(g);
   // 다음에 들어설 건물 안내
   if (nextLab) { streetG.remove(nextLab); nextLab.material.map.dispose(); nextLab.material.dispose(); nextLab = null; }
-  if (nx && pendB < 0) { const [i, st] = nx, k = shopIdx(i, st), t = sharpTex(300, 96, (c, w) => { c.clearRect(0, 0, w, 96); c.fillStyle = '#fffaf0'; c.strokeStyle = '#231c17'; c.lineWidth = 5; c.setLineDash([12, 8]); c.beginPath(); c.roundRect(6, 6, w - 12, 66, 16); c.fill(); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(w / 2 - 10, 72); c.lineTo(w / 2, 90); c.lineTo(w / 2 + 10, 72); c.fillStyle = '#231c17'; c.fill(); c.textAlign = 'center'; c.font = '22px Maple, sans-serif'; c.fillStyle = '#c0392b'; c.fillText(distChap(DISTRICTS[i]).n + '-' + st + ' 깨면', w / 2, 32); c.font = '27px Maple, sans-serif'; c.fillStyle = '#231c17'; c.fillText(SHOPS[DISTRICTS[i].id][st - 1][0], w / 2, 61); });
+  if (nx && pendB < 0) { const [i, st] = nx, k = shopIdx(i, st), t = sharpTex(300, 96, (c, w) => { c.clearRect(0, 0, w, 96); const cx = w / 2; c.fillStyle = '#fffaf0'; c.strokeStyle = '#231c17'; c.lineWidth = 5; c.beginPath(); c.roundRect(cx - 46, 8, 92, 58, 16); c.fill(); c.stroke(); c.beginPath(); c.moveTo(cx - 9, 66); c.lineTo(cx, 82); c.lineTo(cx + 9, 66); c.fill(); c.stroke();
+      c.lineWidth = 4.5; c.beginPath(); c.arc(cx - 18, 30, 8, Math.PI, 0); c.stroke(); c.fillStyle = '#ffd23f'; c.beginPath(); c.roundRect(cx - 30, 30, 24, 20, 4); c.fill(); c.stroke();
+      c.fillStyle = '#231c17'; c.font = '24px Maple, sans-serif'; c.textAlign = 'left'; c.fillText(distChap(DISTRICTS[i]).n + '-' + st, cx - 2, 48); });
     nextLab = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); nextLab.center.set(.5, .06); nextLab.renderOrder = 12; nextLab.position.set(SLOTS[k].x, .1, SLOTS[k].z); streetG.add(nextLab); }
 }
 function stepStreet(dt) { spinners.forEach(s => { s.rotation.z += dt * s.userData.spin; }); if (nextLab) { const k = 1 / camera.zoom; nextLab.visible = camera.zoom > .45; nextLab.scale.set(6.6 * k, 2.11 * k, 1); } }
@@ -656,13 +663,27 @@ function lotsOf(i) {
 const spotOf = (i, st) => { const p = i && lotsOf(i).big[st - 1]; return p ? { x: p[0], z: p[1], s: p[2], town: true } : { ...SLOTS[shopIdx(i, st)], s: 1 }; };
 // 왼쪽 진행 판: 메인 화면에 늘 떠 있다
 const progEl = document.createElement('div'); progEl.id = 'prog'; document.body.appendChild(progEl);
+let progExp = false;
+const goalEl = document.createElement('button'); goalEl.type = 'button'; goalEl.id = 'goal'; goalEl.hidden = true; document.body.appendChild(goalEl);
+function drawGoal() {
+  const nx = nextShop(); if (!nx) { goalEl.hidden = true; return; }
+  const [i, st] = nx, d = DISTRICTS[i], ch = distChap(d), shop = (SHOPS[d.id] || [])[st - 1], mm = typeof MEIMUL !== 'undefined' && st >= 2 ? (MEIMUL[d.id] || [])[st - 2] : null;
+  const prize = mm ? mm[0] : shop ? shop[0] : '';
+  goalEl.innerHTML = `<span class="gl-ic">${drawIcon('fight', 22)}</span><span class="gl-t"><small>다음 목표</small><b>${ch.n}-${st} ${st === MAX_STAGE ? ch.boss : d.name}</b>${prize ? `<em>${drawIcon('gift', 13)} ${prize}</em>` : ''}</span>`;
+  goalEl.dataset.ch = ch.n; goalEl.dataset.st = st; goalEl.hidden = false;
+}
+goalEl.onclick = () => { KS.fx('click'); try { localStorage.setItem('yangil.kingdom.chap', goalEl.dataset.ch); localStorage.setItem('yangil.kingdom.stage', goalEl.dataset.st); localStorage.removeItem('yangil.kingdom.train'); } catch (e) {} save(); location.href = 'team.html'; };
 function drawProg(p0, p1) {
   const rows = DISTRICTS.map((d, i) => ({ n: distChap(d).n, i, name: d.name, c: distShown(d), open: progOf(G, distChap(d).n) > 0 })), fin = CHAPTERS.find(c => c.final);
   if (fin) rows.push({ n: fin.n, i: -1, name: '본관 옥상', c: clearedOf(G, fin.n), open: progOf(G, fin.n) > 0 });
   const tot = rows.reduce((a, r) => a + r.c, 0), live = rows.filter(r => r.open), done = live.filter(r => r.c >= 5), going = live.filter(r => r.c < 5);
   const show = [...going.slice(-3), ...done.slice(-3)].sort((a, b) => a.n - b.n).slice(-3);
   if (p1 > p0) { const t0 = performance.now(), up = () => { const k = Math.min(1, (performance.now() - t0) / 1100), b = progEl.querySelector('.pg-p b'); if (b) b.textContent = won(Math.round(p0 + (p1 - p0) * k)); if (k < 1) requestAnimationFrame(up); }; requestAnimationFrame(up); }
-  progEl.innerHTML = `<button type="button" class="pg-h" data-all="1"><b>뚫은 스테이지</b><em>${tot}<small>/${rows.length * 5}</small></em></button><div class="pg-p">주민 <b>${won(p1 ?? popOf(stageSum() - (pendB >= 0 ? 1 : 0)))}</b>명 <span>땅 <b>${landPct()}</b>%</span></div>${show.map(r => `<button type="button" class="pg-r${r.c >= 5 ? ' full' : ''}" data-i="${r.i}"><span><b>${r.n}. ${r.name}</b>${r.i >= 0 ? `<small>${DEV_NAME[r.c]}</small>` : ''}</span><i>${[1, 2, 3, 4, 5].map(k => `<u class="${k <= r.c ? 'on' : k === r.c + 1 ? 'nx' : ''}">${k}</u>`).join('')}</i></button>`).join('')}`;
+  const popN = won(p1 ?? popOf(stageSum() - (pendB >= 0 ? 1 : 0)));
+  progEl.classList.toggle('mini', !progExp);
+  if (!progExp) { progEl.innerHTML = `<button type="button" class="pg-h" data-exp="1"><span class="pg-ic">${drawIcon('flags', 18)}</span><em>${tot}<small>/${rows.length * 5}</small></em><span class="pg-p">주민 <b>${popN}</b></span><i class="pg-more">${drawIcon('next', 14)}</i></button>`; drawGoal(); return; }
+  progEl.innerHTML = `<button type="button" class="pg-h" data-exp="1"><span class="pg-ic">${drawIcon('flags', 18)}</span><em>${tot}<small>/${rows.length * 5}</small></em><span class="pg-p">주민 <b>${popN}</b></span><i class="pg-more open">${drawIcon('next', 14)}</i></button>${show.map(r => `<button type="button" class="pg-r${r.c >= 5 ? ' full' : ''}" data-i="${r.i}"><span><b>${r.n}. ${r.name}</b>${r.i >= 0 ? `<small>${DEV_NAME[r.c]}</small>` : ''}</span><i>${[1, 2, 3, 4, 5].map(k => `<u class="${k <= r.c ? 'on' : k === r.c + 1 ? 'nx' : ''}"></u>`).join('')}</i></button>`).join('')}<button type="button" class="pg-all" data-all="1">${drawIcon('compass', 14)} 양평 전체 보기 · 땅 ${landPct()}%</button>`;
+  drawGoal();
 }
 let progWide = false;
 function viewAll() {   // 뚫은 동네와 다음 동네가 다 보이게
@@ -674,7 +695,8 @@ function viewAll() {   // 뚫은 동네와 다음 동네가 다 보이게
   return [-cu * sa + cv * ca, cu * ca + cv * sa, Math.max(controls.minZoom, Math.min(.5, zm))];
 }
 progEl.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; KS.fx('click');
+  const b = e.target.closest('button'); if (!b || b.classList.contains('pg-rk')) return; KS.fx('click');
+  if (b.dataset.exp) { progExp = !progExp; drawProg(); return; }
   if (b.dataset.i != null) { const d = DISTRICTS[+b.dataset.i]; progWide = !!d; return d ? flyTo(d.at[0], d.at[1], .42, .9) : flyTo(...HOME, .9); }
   progWide = !progWide; if (!progWide) return flyTo(...HOME, 1);
   flyTo(...viewAll(), 1.1);
