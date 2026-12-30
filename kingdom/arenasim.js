@@ -194,7 +194,7 @@ export const ARENA_UQ = {
   miss: (sim, u) => { sim.U[sim.foe(u.side)].blindT = 5 * u.uqq; return 1; },
   pump: (sim, u) => { sim.U[u.side].pumpT = 6 * u.uqq; return 1; },
   barricade: (sim, u) => { sim.U[u.side].barT = 6 * u.uqq; return 1; },
-  rewind: (sim, u) => { sim.live(sim.foe(u.side)).forEach(x => { x.gauge = Math.max(0, x.gauge - .25 * u.uqq); if (x.castT >= 0) x.castT = -1; }); return 1; },
+  rewind: (sim, u) => { sim.live(sim.foe(u.side)).forEach(x => { x.gauge = Math.max(0, x.gauge - .15 * u.uqq); if (x.castT >= 0) x.castT = -1; }); return 1; },
   guts: (sim, u) => { sim.U[u.side].gutsT = 8 * u.uqq; return 1; },
   menace: (sim, u) => { sim.U[sim.foe(u.side)].weakAtkT = 6 * u.uqq; return 1; },
   thorns: (sim, u) => { sim.U[u.side].thornsT = 6 * u.uqq; return 1; },
