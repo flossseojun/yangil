@@ -29,17 +29,17 @@ if (RAID_ON) { const own = [...new Set((CAMP.friends || []).filter(id => ROSTER.
 const SEL = RAID_ON ? { ch: raidBossCh(), st: 3 } : TRAIN ? (() => { const ch = TK.ch; return { ch, st: Math.max(1, Math.round(trainStage(CAMP) - (ch - 1) * 2.5)) }; })() : loadSel(CAMP);
 const CH0 = SEL.ch, STAGE = SEL.st, CH = bossChOf(CH0, STAGE), CHD = CHAPTERS[CH - 1], IN_TOWER = !TRAIN && !RAID_ON && CH0 === TOWER;   // CH = 나오는 보스의 챕터
 const AK = akOf(CH);
-const PLAN = !TRAIN && !RAID_ON && !IN_TOWER ? enemyPlan(CH0, STAGE) : null, NOBOSS = !!(PLAN && !PLAN.boss);
-const LOG = { down: null, by: null, cuts: 0, combos: 0 }, CONDS = PLAN ? starConds(CH0, STAGE) : null;   // 무대 · 보스 모습 종류 (bosses.js)
+const MAIN = !TRAIN && !RAID_ON && !IN_TOWER, PLAN = planFor(TRAIN ? TK.ch : CH0, STAGE, RAID_ON ? 'raid' : IN_TOWER ? 'tower' : TRAIN ? 'train' : 'main'), NOBOSS = !!(PLAN && !PLAN.boss);
+const LOG = { down: null, by: null, cuts: 0, combos: 0 }, CONDS = MAIN ? starConds(CH0, STAGE) : null;   // 무대 · 보스 모습 종류 (bosses.js)
 const SM = TRAIN ? Object.assign({}, stageMulOf(CH0, STAGE), { hp: stageMulOf(CH0, STAGE).hp * .7 }) : stageMulOf(CH0, STAGE), SID = RAID_ON ? '레이드' : TRAIN ? '요일 훈련' : stageName(CH0, STAGE), PLACE = RAID_ON ? clsName(raidCls().cls) : TRAIN ? `요일 훈련 · ${TK.name}` : IN_TOWER ? `도전의 탑 ${STAGE}층` : CHD.place;
 document.getElementById('stg').textContent = SID; document.getElementById('st-sub').textContent = RAID_ON ? 'CLASS RAID' : TRAIN ? 'TRAINING' : 'STAGE ' + SID;
 document.getElementById('st-place').textContent = PLACE; document.getElementById('st-title').textContent = PLACE; document.getElementById('boss-name').textContent = CHD.boss;
 document.getElementById('st-desc').innerHTML = `보스 · ${CHD.boss}${IN_TOWER ? ` · ${CHD.place}에서` : STAGE > 1 ? ` (강화 ${STAGE - 1}단계)` : ''} · 추천 전투력 ${SM.rec.toLocaleString('ko-KR')}<br><small>잡몹을 물리치면 보스가 깨어나요 · ${CHD.desc}</small>`;
 const nameOf = id => (ROSTER.find(f => f.id === id) || { name: id }).name;
-if (!TRAIN && !RAID_ON && !IN_TOWER) {   // 본편: 적 편성 · 조심할 점을 미리 보여 준다
-  const P = enemyPlan(CH0, STAGE), FC = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' }, ic = r => `<span class="foe" style="--c:${({ rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' })[r]}">${FOE[r].icon}<small>${FOE[r].name}</small></span>`;
+if (PLAN) {   // 적 편성 · 조심할 점을 미리 보여 준다 (레이드 빼고 전부)
+  const P = PLAN, FC = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' }, ic = r => `<span class="foe" style="--c:${({ rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' })[r]}">${FOE[r].icon}<small>${FOE[r].name}</small></span>`;
   document.getElementById('st-desc').innerHTML = `${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브 ${i + 1}` : '적'}</b>${formGrid(w, FC)}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe boss">👑<small>${CHD.boss}</small></span></span>` : ''}
-    <br><small>⭐ 클리어 · ${starConds(CH0, STAGE).map(condText).join(' · ')}<br>추천 전투력 ${SM.rec.toLocaleString('ko-KR')}${planTips(P).map(t => `<br>⚠️ ${t}`).join('')}</small>`;
+    <br><small>${MAIN ? `⭐ 클리어 · ${starConds(CH0, STAGE).map(condText).join(' · ')}<br>` : TRAIN ? `요일 훈련 · ${TK.name} · 이기면 자원을 많이 받아요<br>` : `도전의 탑 ${STAGE}층${P.boss ? ' · 보스 층' : ''}<br>`}추천 전투력 ${SM.rec.toLocaleString('ko-KR')}${planTips(P).map(t => `<br>⚠️ ${t}`).join('')}</small>`;
 }
 const introOf = id => (ROSTER.find(f => f.id === id) || { role: '' }).role.split(' · ')[0];
 
@@ -173,7 +173,7 @@ function hurt(u, n, cls = 'taken') {
 function heal(u, n) { if (u.dead) return; if (u.sleep > 0) wakeUnit(u, '깼다!'); if (n > 0) { u.ch.face('happy', .8); KS.fx('heal'); } const v = Math.min(u.max - u.hp, Math.round(n)); u.hp += v; popText(u.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), 'heal', '+' + fmt(v)); flash('#7dff9e', 2.4, u.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), .6); }
 
 /* ───────── 잡몹: 웨이브 2번을 다 잡으면 보스가 깨어난다 ───────── */
-// 본편 스테이지는 적 팀(역할이 섞인 웨이브): 1~4는 적만 2웨이브, 5는 적 1웨이브 뒤 보스. 탑 · 훈련 · 레이드는 예전처럼 졸개 4마리 → 보스
+// 적 팀(역할이 섞인 웨이브 · 5칸 진형): 본편 1~4와 요일 훈련은 적만, 본편 5와 탑 5층마다는 적 뒤 보스. 레이드만 졸개 없이 보스
 const MOBS = [], WAVE_LIST = PLAN ? PLAN.waves : [[null, null, null, null]], WAVE_SIZE = WAVE_LIST.map(w => w.length), WAVES = WAVE_SIZE.length;
 let wave = 0, mobKills = 0, firstSpawn = false, combo = 0, comboT = 0, bestCombo = 0;
 // 이미 깬 스테이지는 웨이브를 건너뛰고 바로 보스전도 할 수 있다

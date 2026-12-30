@@ -471,3 +471,10 @@ function formGrid(roles, C) {
   const f = enemyForm(roles), cell = r => r ? `<span class="foe" style="--c:${C[r]}" title="${FOE[r].desc}">${FOE[r].icon}<small>${FOE[r].name}</small></span>` : '<span class="foe empty"></span>';
   return `<span class="fgrid"><span class="fcol">${cell(f[0])}${cell(f[1])}</span><span class="fcol mid">${cell(f[2])}</span><span class="fcol">${cell(f[3])}${cell(f[4])}</span></span>`;
 }
+// 모드별 적 편성: 본편은 그대로, 탑은 모든 역할 · 5층마다 보스, 요일 훈련은 보스 없이 짧게, 레이드는 보스만
+function planFor(ch, st, mode) {
+  if (mode === 'raid') return null;
+  if (mode === 'tower' || ch === TOWER) { const p = enemyPlan(99, (st - 1) % MAX_STAGE + 1); return Object.assign(p, { boss: st % MAX_STAGE === 0 }); }
+  if (mode === 'train') return { waves: enemyPlan(ch, 2).waves, boss: false };
+  return enemyPlan(ch, st);
+}
