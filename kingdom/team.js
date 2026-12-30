@@ -36,15 +36,15 @@ function drawStages(prog, n, start, th, W, H, pos, tower) {
   const nodes = pts.map(([x, y], i) => { const st = start + i, sn = starsOf(G, ch, st), done = st < prog || (!tower && st === MAX_STAGE && sn > 0), cur = st === prog && !done, lock = st > prog, sel = st === stage, key = !tower && st === CHAP_UNLOCK;
     return `<g class="nd${lock ? ' lock' : ''}${cur ? ' cur' : ''}" data-st="${st}">${sel ? `<circle cx="${x}" cy="${y}" r="38" fill="none" stroke="#231c17" stroke-width="4" stroke-dasharray="6 5"/>` : ''}
       <circle class="c" cx="${x}" cy="${y}" r="30" fill="${lock ? '#d9d0bd' : cur ? '#ffd23f' : '#fffaf0'}" stroke="#231c17" stroke-width="4"/>
-      <text x="${x}" y="${y + 9}" text-anchor="middle" font-family="Jua, sans-serif" font-size="26" fill="${lock ? '#8a7a64' : '#231c17'}">${st}</text>
+      <text x="${x}" y="${y + 9}" text-anchor="middle" font-family="Maple, sans-serif" font-size="26" fill="${lock ? '#8a7a64' : '#231c17'}">${st}</text>
       ${done ? `<g class="fl"><path d="M${x + 16} ${y - 26}v-30" stroke="#231c17" stroke-width="3"/><path d="M${x + 16} ${y - 56}l20 7-20 7z" fill="${th[2]}" stroke="#231c17" stroke-width="2"/></g>` : ''}
-      ${sn ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-size="16" fill="#c98a00">${'★'.repeat(sn)}${'☆'.repeat(3 - sn)}</text>` : key && !done ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="#2b4a3c">다음 동네</text>` : st === 1 && !done && CHAPTERS[ch - 1].dist ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="#2b4a3c">탐험!</text>` : ''}</g>`; }).join('');
+      ${sn ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-size="16" fill="#c98a00">${'★'.repeat(sn)}${'☆'.repeat(3 - sn)}</text>` : key && !done ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Maple, sans-serif" font-size="13" fill="#2b4a3c">다음 동네</text>` : st === 1 && !done && CHAPTERS[ch - 1].dist ? `<text x="${x}" y="${y + 52}" text-anchor="middle" font-family="Maple, sans-serif" font-size="13" fill="#2b4a3c">탐험!</text>` : ''}</g>`; }).join('');
   // 뚫은 구간은 동네 색으로 칠하고, 아직 못 간 구간은 벽돌이 막고 있다
   const segs = pts.slice(1).map((p, i) => { const a = pts[i], st = start + i; return st < prog ? `<path class="sg" data-sg="${st}" d="M${a.join(',')} L${p.join(',')}" fill="none" stroke="${th[2]}" stroke-width="17" stroke-linecap="round"/>` : brickWall((a[0] + p[0]) / 2, (a[1] + p[1]) / 2, .62); }).join('');
   $('smap').style.background = th[0];
   $('smap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CHAPTERS[ch - 1].place} 스테이지"><rect width="${W}" height="${H}" fill="${th[0]}"/>
     <path d="${road}" fill="none" stroke="#231c17" stroke-width="24" stroke-linecap="round"/><path d="${road}" fill="none" stroke="#c9bfab" stroke-width="17" stroke-linecap="round"/>${segs}
-    <text x="${W / 2}" y="36" text-anchor="middle" font-family="Jua, sans-serif" font-size="22" fill="#231c17">${CHAPTERS[ch - 1].place} · ${CHAPTERS[ch - 1].boss}</text>${nodes}</svg>`;
+    <text x="${W / 2}" y="36" text-anchor="middle" font-family="Maple, sans-serif" font-size="22" fill="#231c17">${CHAPTERS[ch - 1].place} · ${CHAPTERS[ch - 1].boss}</text>${nodes}</svg>`;
 }
 // 양평 지도: 학교에서 출발해 동네를 하나씩 탐험한다
 function renderYP() {
@@ -57,17 +57,17 @@ function renderYP() {
     const fill = !open ? '#d9d0bd' : done ? '#8fd06a' : '#ffd23f', label = c.final ? '본관 옥상' : c.place;
     return `<g class="yp${open ? '' : ' lock'}${open && !done ? ' cur' : ''}" data-ch="${c.n}">${sel ? `<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#231c17" stroke-width="3" stroke-dasharray="5 4"/>` : ''}
       <circle class="c" cx="${x}" cy="${y}" r="${c.final ? 15 : 13}" fill="${c.final ? (open ? '#e5484d' : '#d9d0bd') : fill}" stroke="#231c17" stroke-width="3"/>
-      <text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Jua, sans-serif" font-size="12" fill="${open ? '#231c17' : '#8a7a64'}">${c.final ? '★' : open ? (done ? '✓' : c.n) : '?'}</text>
-      <text x="${x}" y="${y + 29}" text-anchor="middle" font-family="Jua, sans-serif" font-size="11" fill="${open ? '#231c17' : '#8a7a64'}" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${label}</text></g>`; }).join('');
+      <text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Maple, sans-serif" font-size="12" fill="${open ? '#231c17' : '#8a7a64'}">${c.final ? '★' : open ? (done ? '✓' : c.n) : '?'}</text>
+      <text x="${x}" y="${y + 29}" text-anchor="middle" font-family="Maple, sans-serif" font-size="11" fill="${open ? '#231c17' : '#8a7a64'}" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${label}</text></g>`; }).join('');
   const tw = CHAPTERS[TOWER - 1], twOpen = progOf(G, TOWER) > 0, tx = CX + 34, ty = CY - 26;
-  const tower = `<g class="yp${twOpen ? '' : ' lock'}" data-ch="${TOWER}">${ch === TOWER ? `<circle cx="${tx}" cy="${ty}" r="19" fill="none" stroke="#231c17" stroke-width="3" stroke-dasharray="5 4"/>` : ''}<rect x="${tx - 11}" y="${ty - 13}" width="22" height="26" rx="4" fill="${twOpen ? '#c86bff' : '#d9d0bd'}" stroke="#231c17" stroke-width="3"/><text x="${tx}" y="${ty + 30}" text-anchor="middle" font-family="Jua, sans-serif" font-size="11" fill="#231c17" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${tw.place}</text></g>`;
+  const tower = `<g class="yp${twOpen ? '' : ' lock'}" data-ch="${TOWER}">${ch === TOWER ? `<circle cx="${tx}" cy="${ty}" r="19" fill="none" stroke="#231c17" stroke-width="3" stroke-dasharray="5 4"/>` : ''}<rect x="${tx - 11}" y="${ty - 13}" width="22" height="26" rx="4" fill="${twOpen ? '#c86bff' : '#d9d0bd'}" stroke="#231c17" stroke-width="3"/><text x="${tx}" y="${ty + 30}" text-anchor="middle" font-family="Maple, sans-serif" font-size="11" fill="#231c17" stroke="#fffaf0" stroke-width="3" paint-order="stroke">${tw.place}</text></g>`;
   const done = CHAPTERS.filter(c => c.dist && progOf(G, c.n) > CHAP_UNLOCK).length;
   $('chaps').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="양평 탐험 지도"><rect width="${W}" height="${H}" rx="10" fill="#cfe8b8"/>
-    <path d="M0 ${H - 40} C 90 ${H - 70}, 160 ${H - 20}, 260 ${H - 46} S 400 ${H - 10}, ${W} ${H - 34}" fill="none" stroke="#7fc4e8" stroke-width="22" opacity=".8"/><text x="18" y="${H - 52}" font-family="Jua, sans-serif" font-size="11" fill="#3f7fb8">남한강</text>
+    <path d="M0 ${H - 40} C 90 ${H - 70}, 160 ${H - 20}, 260 ${H - 46} S 400 ${H - 10}, ${W} ${H - 34}" fill="none" stroke="#7fc4e8" stroke-width="22" opacity=".8"/><text x="18" y="${H - 52}" font-family="Maple, sans-serif" font-size="11" fill="#3f7fb8">남한강</text>
     <path d="${route}" fill="none" stroke="#fffaf0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="${route}" fill="none" stroke="#c98a00" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="${school[0] - 14}" y="${school[1] - 12}" width="28" height="24" rx="4" fill="#2b4a3c" stroke="#231c17" stroke-width="3"/>
     ${tower}${pins}
-    <rect x="8" y="8" width="150" height="28" rx="8" fill="#2b4a3c" stroke="#231c17" stroke-width="2.5"/><text x="18" y="27" font-family="Jua, sans-serif" font-size="14" fill="#fffaf0">양평 탐험 ${done} / 11</text></svg>`;
+    <rect x="8" y="8" width="150" height="28" rx="8" fill="#2b4a3c" stroke="#231c17" stroke-width="2.5"/><text x="18" y="27" font-family="Maple, sans-serif" font-size="14" fill="#fffaf0">양평 탐험 ${done} / 11</text></svg>`;
 }
 function renderMap() {
   const prog = progOf(G, ch), tower = ch === TOWER, n = tower ? 10 : MAX_STAGE, start = tower ? Math.max(1, prog - 4) : 1, th = MAP_THEME[Math.min(13, CHAPTERS[ch - 1].ak || 1)] || MAP_THEME[1];
@@ -82,14 +82,14 @@ function renderMap() {
     return `<g class="nd${lock ? ' lock' : ''}${cur ? ' cur' : ''}" data-st="${st}">
       ${sel ? `<circle cx="${x}" cy="${y}" r="34" fill="none" stroke="#231c17" stroke-width="4" stroke-dasharray="6 5"/>` : ''}
       <circle class="c" cx="${x}" cy="${y}" r="26" fill="${lock ? '#d9d0bd' : cur ? '#ffd23f' : '#fffaf0'}" stroke="#231c17" stroke-width="4"/>
-      <text x="${x}" y="${y + 8}" text-anchor="middle" font-family="Jua, sans-serif" font-size="${tower ? 18 : 22}" fill="${lock ? '#8a7a64' : '#231c17'}">${tower ? st + '층' : st}</text>
+      <text x="${x}" y="${y + 8}" text-anchor="middle" font-family="Maple, sans-serif" font-size="${tower ? 18 : 22}" fill="${lock ? '#8a7a64' : '#231c17'}">${tower ? st + '층' : st}</text>
       ${done ? `<path d="M${x + 14} ${y - 22}v-30" stroke="#231c17" stroke-width="3"/><path d="M${x + 14} ${y - 52}l20 7-20 7z" fill="${th[2]}" stroke="#231c17" stroke-width="2"/>` : ''}
       ${sn ? `<text x="${x}" y="${y + 46}" text-anchor="middle" font-size="16" fill="#c98a00">${'★'.repeat(sn)}${'☆'.repeat(3 - sn)}</text>` : ''}
-      ${lock && st === prog + 1 ? `<text x="${x}" y="${y + 46}" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="#8a7a64">잠김</text>` : ''}</g>`; }).join('');
+      ${lock && st === prog + 1 ? `<text x="${x}" y="${y + 46}" text-anchor="middle" font-family="Maple, sans-serif" font-size="13" fill="#8a7a64">잠김</text>` : ''}</g>`; }).join('');
   $('smap').style.background = th[0];
   $('smap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CHAPTERS[ch - 1].place} 스테이지 지도"><rect width="${W}" height="${H}" fill="${th[0]}"/>${deco}
     <path d="${road}" fill="none" stroke="#fffaf0" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="${road}" fill="none" stroke="${th[2]}" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
-    <rect x="10" y="10" width="${CHAPTERS[ch - 1].place.length * 22 + 30}" height="34" rx="9" fill="#2b4a3c" stroke="#231c17" stroke-width="3"/><text x="25" y="35" font-family="Jua, sans-serif" font-size="20" fill="#fff">${CHAPTERS[ch - 1].place}</text>${nodes}</svg>`;
+    <rect x="10" y="10" width="${CHAPTERS[ch - 1].place.length * 22 + 30}" height="34" rx="9" fill="#2b4a3c" stroke="#231c17" stroke-width="3"/><text x="25" y="35" font-family="Maple, sans-serif" font-size="20" fill="#fff">${CHAPTERS[ch - 1].place}</text>${nodes}</svg>`;
 }
 function renderTop() {
   renderMap();
@@ -106,8 +106,9 @@ function renderFoes() {
   const P = planFor(ch, stage, ch === TOWER ? 'tower' : 'main'), C = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' };
   const ic = r => `<span class="foe" style="--c:${C[r]}" title="${FOE[r].desc}">${drawIcon(FOE[r].icon, 16)}<small>${FOE[r].name}</small></span>`;
   el.innerHTML = `<div class="fw-row">${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브${i + 1}` : '적'}</b>${formGrid(w, C)}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe" style="--c:#ffd23f">${drawIcon('crown', 16)}<small>${CHAPTERS[ch - 1].boss}</small></span></span>` : ''}</div>
-    <p>${ch === TOWER ? `${drawIcon('tower', 14)} 도전의 탑 ${stage}층${P.boss ? ' · 보스 층' : ''}` : `${drawIcon('star', 14)} 클리어 · ${starConds(ch, stage).map(condText).join(' · ')}`}</p>${planTips(P).map(t => `<p>${drawIcon('warn', 14)} ${t}</p>`).join('')}`;
+    <div class="st-meta">${ch === TOWER ? `<span class="cnd">${drawIcon('tower', 14)}${stage}층${P.boss ? ' 보스' : ''}</span>` : `<span class="cnd">${drawIcon('star', 14)}클리어</span>${starConds(ch, stage).map(condShort).join('')}`}</div>`;
 }
+const INFO = {};
 function renderField() {
   const L = form.map((id, i) => ({ id, i, p: SLOT_UI[i] }));
   $('field').innerHTML = '<span class="row-lab" style="left:8%">뒷줄</span><span class="row-lab" style="left:46%">중간</span><span class="row-lab" style="right:8px">앞줄 · 적 쪽 →</span>' +
@@ -117,12 +118,17 @@ function renderField() {
     '';
   const syn = teamSynergy(team);
   const act = form.map((id, i) => id && perkOf(id).row === SLOT_ROW[i] ? perkOf(id) : null).filter(Boolean);
-  $('perks').innerHTML = selSlot >= 0 ? `<b>${nameOf(form[selSlot])}</b> 옮길 칸을 누르세요 · 다시 누르면 프로필` : act.length ? `<b>${drawIcon('sparkle', 14)} 자리 특기 ${act.length}개</b> ` + act.map(p => `${p.name}(${perkText(p)})`).join(' · ') : '<b>자리 특기</b> 친구를 맞는 줄에 두면 켜져요 · 친구를 누르고 다른 칸을 눌러 옮겨요';
+  const actTxt = act.map(p => `${p.name} (${perkText(p)})`).join('\n');
   // 콤보 안내: 상태를 거는 친구와 받아치는 친구가 둘 다 있어야 켜진다
   const sk = id => { const x = skillOf(id); return Object.assign({}, x, x.after || {}); }, has = (k, ex) => team.some(id => (k === 'stun' ? sk(id).stun || sk(id).sleep : sk(id)[k]) && id !== ex);
   const cmb = [['기절 강타', '기절', 'striker', 'stun'], ['화상 폭발', '화상', 'blaster', 'burn'], ['약점 마법', '약화', 'mage', 'weak']].map(([n, st, role, k]) => { const hit = team.filter(id => kitOf(id).role === role); return { n, st, role, on: hit.some(h => has(k, hit.length > 1 ? null : h)) }; });
-  $('perks').innerHTML += `<br><b>${drawIcon('chain', 14)} 콤보</b> ${cmb.map(c => `<span class="cmb${c.on ? ' on' : ''}">${c.n}${c.on ? ' ✓' : ` (${c.st} + ${ROLES[c.role].name})`}</span>`).join(' ')}`;
-  $('syn').innerHTML = syn.filter(s => s.on || teamTagCount(s)).map(s => `<span class="${s.on ? 'on' : ''}"><b>${s.name}</b>${s.on ? s.desc : s.need}</span>`).join('') || '<span>같은 동아리 친구를 함께 넣으면 시너지가 켜져요</span>';
+  const synOn = syn.filter(x => x.on), cOn = cmb.filter(c => c.on);
+  $('perks').innerHTML = selSlot >= 0 ? `<span class="chip on">${nameOf(form[selSlot])} → 옮길 칸 누르기</span>`
+    : `<button class="chip${act.length ? ' on' : ''}" data-info="perk">${drawIcon('sparkle', 14)}특기 ${act.length}</button><button class="chip${cOn.length ? ' on' : ''}" data-info="combo">${drawIcon('chain', 14)}콤보 ${cOn.length}</button><button class="chip${synOn.length ? ' on' : ''}" data-info="syn">${drawIcon('friends', 14)}시너지 ${synOn.length}</button>`;
+  INFO.perk = act.length ? actTxt : '친구를 맞는 줄에 두면 자리 특기가 켜져요';
+  INFO.combo = cmb.map(c => `${c.n}: ${c.on ? '가능' : `${c.st} + ${ROLES[c.role].name} 필요`}`).join('\n');
+  INFO.syn = synOn.length ? synOn.map(x => `${x.name}: ${x.desc}`).join('\n') : '같은 동아리 친구를 함께 넣으면 시너지가 켜져요';
+  $('syn').innerHTML = '';
   const cb = campusBonus(G);
   $('camp').innerHTML = cb.list.length ? '<b>캠퍼스 보너스</b> · ' + cb.list.join(' · ') : '<b>캠퍼스 보너스</b> · 캠퍼스에서 과학실 · 다목적관 · 도서관 · 매점을 레벨업하면 전투가 강해져요';
   const pw = team.reduce((a, id) => a + powerOf(G, id), 0), rec = stageMulOf(ch, stage).rec;
@@ -137,7 +143,7 @@ function renderList() {
   const list = owned.filter(id => tab === 'all' || kitOf(id).role === tab).sort((a, b) => ROLE_ORDER.indexOf(kitOf(a).role) - ROLE_ORDER.indexOf(kitOf(b).role));
   $('list').innerHTML = list.map(id => { const k = kitOf(id), n = team.indexOf(id);
     return `<div class="card ${n >= 0 ? 'on' : team.length >= 5 ? 'full' : ''}" role="button" tabindex="0" data-id="${id}" data-n="${n + 1}" style="--bg:${BG[k.role]}"><span class="lv">Lv.${lvOf(G, id)}${awakeOf(G, id) ? ' <i class="aw">각성</i>' : ''}</span>${gearOf(G, id) ? `<span class="gear" title="${gearOf(G, id).name}">${drawIcon(G.gear[id], 16)}</span>` : ''}<img src="${headImg(id)}" data-h="${id}" alt=""><b>${nameOf(id)}</b><span class="rl">${roleIcon(k.role, 11)}${ROLES[k.role].name}</span><span class="sk">${k.skill}</span><button class="info" data-pf="${id}" aria-label="${nameOf(id)} 프로필">i</button></div>`; }).join('');
-  $('hint').textContent = G.friends.length < 5 ? `캠퍼스 친구가 ${G.friends.length}명이라 체험 친구로 채웠어요. 캠퍼스 동아리실에서 친구를 모집할 수 있어요.` : `카드를 눌러 넣고 빼요. ⓘ를 누르면 친구 프로필 · 레벨업 · 추억 이야기를 볼 수 있어요.`;
+  $('hint').textContent = G.friends.length < 5 ? '체험 친구로 채웠어요' : '';
 }
 const backEl = document.getElementById('back'); if (backEl) backEl.insertAdjacentHTML('afterbegin', drawIcon('back', 18));
 function render() { renderTop(); renderField(); renderTabs(); renderList(); pages(); }
@@ -181,7 +187,7 @@ function openProfile(id) {
       <div class="pg" data-pg="pf"><p class="desc">${pf.desc}</p>
       <div class="box"><h3>필살기</h3><div class="skn">${k.skill}</div><div class="skd">${skillDesc(id)}</div></div>
       <div class="box"><h3>레벨</h3><div class="lvrow"><b>Lv.${lv}</b><span class="lvbar"><i style="width:${lv / MAX_LV * 100}%"></i></span>
-        ${lv >= MAX_LV ? '<span style="font-family:Jua">최고 레벨</span>' : G.friends.includes(id) ? `<a class="up" href="./?friend=${id}" style="text-decoration:none">캠퍼스에서 키우기 ›</a><span style="font-size:12px;color:var(--muted);margin-left:6px">경험치 ${xpOf(G, id)}/${xpNeed(lv)} · 전투에 데려가면 쌓여요</span>` : '<span style="font-size:12px;color:var(--muted)">캠퍼스 친구가 되면 키울 수 있어요</span>'}</div>
+        ${lv >= MAX_LV ? '<span style="font-family:Maple">최고 레벨</span>' : G.friends.includes(id) ? `<a class="up" href="./?friend=${id}" style="text-decoration:none">캠퍼스에서 키우기 ›</a><span style="font-size:12px;color:var(--muted);margin-left:6px">경험치 ${xpOf(G, id)}/${xpNeed(lv)} · 전투에 데려가면 쌓여요</span>` : '<span style="font-size:12px;color:var(--muted)">캠퍼스 친구가 되면 키울 수 있어요</span>'}</div>
         <div class="skd" style="margin-top:4px">체력 · 공격 · 스킬 +${Math.round((lvMult(lv) - 1) * 100)}% · 전투력 ${fmt(powerOf(G, id))}</div><div class="skd" style="margin-top:4px">장비 · ${gearOf(G, id) ? `${drawIcon(G.gear[id], 14)} ${gearOf(G, id).name} (${gearOf(G, id).desc})` : '없음 (캠퍼스 친구들 → 문구점)'}${awakeOf(G, id) ? ' · <b>각성</b> 체력 · 공격 +10%, 스킬 +30%' : lv >= MAX_LV ? ' · 캠퍼스 친구들 창에서 각성할 수 있어요' : ''}</div></div>
       <div class="box"><h3>친밀도 <span class="hearts">${Array.from({ length: 5 }, (_, i) => drawIcon(i < bond ? 'heart' : 'heartOff', 16)).join('')}</span> · 함께 이길 때마다 +1</h3></div>
       ${st.map((x, i) => `<div class="box"><ul class="story">${i < open ? `<li style="border:0;padding:0"><b>추억 ${i + 1} · ${x.title}</b>${x.text}</li>` : `<li class="lock" style="border:0;padding:0">${drawIcon('lock', 15)}추억 ${i + 1} · 친밀도 ${i + 1}에 열려요</li>`}</ul></div>`).join('')}
@@ -199,6 +205,7 @@ $('pf').addEventListener('click', e => {
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { $('pf').hidden = true; window.closeViewer && window.closeViewer(); } });
 $('list').addEventListener('click', e => { const i = e.target.closest('[data-pf]'); if (i) { openProfile(i.dataset.pf); return; } const c = e.target.closest('.card'); if (c) toggle(c.dataset.id); });
+document.addEventListener('click', e => { const c = e.target.closest('[data-info]'); if (c) { flash(INFO[c.dataset.info] || ''); } });
 // 배치: 친구를 누르면 고르고, 다른 칸(빈칸 포함)을 누르면 옮기거나 자리를 바꾼다. 고른 친구를 다시 누르면 프로필
 $('field').addEventListener('click', e => {
   const sl = e.target.closest('.slot[data-slot]'); if (!sl) { if (selSlot >= 0) { selSlot = -1; renderField(); } return; }

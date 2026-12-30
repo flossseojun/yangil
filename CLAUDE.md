@@ -55,3 +55,7 @@
 - 적 진형: kits.js enemyForm(roles)→5칸(방패 앞, 돌격 앞→중간, 닌자 중간, 구급·전파·깃발 뒤), formGrid 미리보기. battle.js FOE_POS 칸에 서고, 앞줄 적이 살아 있으면 중간·뒤 근접 적은 조금만 나와 기다린다. __battle.MOBS는 시험용.
 - 탑·요일 훈련도 적 팀: kits.js planFor(ch, st, mode) — 탑은 모든 역할·5층마다 보스, 훈련은 보스 없이 2웨이브, 레이드는 null(보스만). 별 조건(CONDS)은 본편(MAIN)만.
 - AI 티 빼기(unslop): 이모지 아이콘 → ui.js ICON_PATHS 손그림 아이콘(f_rush·f_shield·f_heal·f_sneak·f_jam·f_buff·crown·tower·clock·hand·chain·warn·muscle·noheal·sparkle·check·cloud·phone·share). FOE.icon·STAR_COND.icon은 아이콘 이름, condText는 drawIcon 포함 HTML. .ico는 기본 display:block이라 글 속에 넣을 땐 그 자리에서 inline-block. 안내 토스트 느낌표 제거(레벨업·각성·전투 순간은 유지), 영어 라벨 한글화(스테이지 클리어·반 대항 레이드·요일 훈련·필살기·자동·브레이크·준비·레벨 업), 뽑기 배경 보라 우주 → 칠판 초록. 반 응원 이모지(CHEER_EMO)는 고르는 내용이라 유지.
+- 글씨체: 메이플스토리체(jsdelivr projectnoonnu noonfonts_20-04@2.1) — 제목·버튼 'Maple'(Bold), 본문 'MapleL'(Light). 예전 Jua/Gowun Dodum 이름은 전부 바뀜. 시험 도구는 /tmp/fonts에서 글꼴 파일을 대신 준다.
+- 글 줄이기: 전투 시작·스테이지 고르기는 진형 그림 + .st-meta(.cnd 짧은 별 조건 condShort + 추천 전투력)만, 조심 문장(planTips)은 화면에서 뺌(패배 팁은 유지). 팀 짜기는 칩 3개(특기·콤보·시너지, 누르면 flash로 자세히, INFO). 전투 중 목표·결과 별 조건도 짧은 이름(STAR_COND.short).
+- 양평 명물: kits.js MEIMUL(동네 11곳 × 4, [이름, 자원, 한 줄]) · MEI_RATE. notebook.js meiOpen(d)=그 챕터 깬 스테이지-1(최대 4) → 1스테이지는 원래 동네 생산, 2~5스테이지마다 명물 하나. distGoods(d)로 원래 생산+명물을 한 번에 받기(G.distAt 공유), 동네 창에 .mei 목록, 새로 연 명물은 G.meiSeen으로 토스트.
+- 캠퍼스 스테이지 순위: #prog 패널 아래 .pg-rk 버튼(MutationObserver로 다시 붙임), drawRank()가 campBoard로 내 순위·1위 표시, 누르면 레이드 창 스테이지 순위 탭.

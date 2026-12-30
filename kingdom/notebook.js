@@ -300,19 +300,34 @@ const distIdx = d => K.DISTRICTS.indexOf(d);
 const distCost = (d, lv) => { const k = Math.pow(lv + 1, 1.6) * (1 + distIdx(d) * .25); return lv === 0 ? { know: Math.round(80 * k) } : { know: Math.round(90 * k), coin: Math.round(25 * k) }; };
 const distRate = d => Math.round(K.distLv(d.id) * DIST_RATE[d.res] * (1 + distIdx(d) * .08));
 const distStock = d => { if (!K.distLv(d.id)) return 0; const h = Math.min(DIST_CAP_H, (Date.now() - (G.distAt[d.id] || Date.now())) / 3600e3); return Math.floor(h * distRate(d)); };
-K.distStock = d => distStock(d) >= Math.max(5, distRate(d) * .5);
+// 양평 명물: 그 동네 챕터에서 깬 스테이지 수만큼(최대 4) 열린다. 동네를 복구해야 만들기 시작한다
+const meiOpen = d => { const ch = K.distChap(d); return ch ? Math.min(4, Math.max(0, clearedOf(G, ch.n) - 1)) : 0; };   // 1스테이지는 원래 생산, 2~5스테이지마다 명물 하나
+const meiOf = d => (MEIMUL[d.id] || []).map((m, i) => ({ name: m[0], res: m[1], desc: m[2], i, open: i < meiOpen(d) }));
+const meiRate = (d, m) => Math.round(MEI_RATE[m.res] * (1 + distIdx(d) * .08) * (1 + (K.distLv(d.id) - 1) * .5));
+// 동네에서 받을 것 전부: 원래 생산 + 열린 명물
+function distGoods(d) {
+  const out = {}; if (!K.distLv(d.id)) return out;
+  const h = Math.min(DIST_CAP_H, (Date.now() - (G.distAt[d.id] || Date.now())) / 3600e3);
+  out[d.res] = Math.floor(h * distRate(d));
+  meiOf(d).filter(m => m.open).forEach(m => { out[m.res] = (out[m.res] || 0) + Math.floor(h * meiRate(d, m)); });
+  Object.keys(out).forEach(k => { if (!out[k]) delete out[k]; });
+  return out;
+}
+const goodsSum = o => Object.values(o).reduce((a, b) => a + b, 0);
+K.distStock = d => goodsSum(distGoods(d)) >= Math.max(5, distRate(d) * .5);
 const DIST_LINE = ['여기 오랜만에 와 본다!', '골목에 다시 불이 켜졌어.', '이 길 기억나? 같이 걸었던 데잖아.', '사람들이 돌아오니까 좋다.', '다음엔 어디를 고칠까?'];
 const dsheet = document.createElement('div'); dsheet.className = 'modal'; dsheet.id = 'dist'; dsheet.hidden = true; document.body.appendChild(dsheet);
 function openDist(id) {
   const d = K.DISTRICTS.find(x => x.id === id); if (!d) return;
-  const lv = K.distLv(id), open = K.distOpen(d), cost = lv < K.DIST_MAX ? distCost(d, lv) : null, st = distStock(d), I = RES_INFO[d.res];
+  const lv = K.distLv(id), open = K.distOpen(d), cost = lv < K.DIST_MAX ? distCost(d, lv) : null, goods = distGoods(d), st = goodsSum(goods), I = RES_INFO[d.res];
   const stars = Array.from({ length: K.DIST_MAX }, (_, i) => drawIcon(i < lv ? 'star' : 'starOff', 18)).join('');
   let body;
   const ch = K.distChap(d), chOpen = ch && progOf(G, ch.n) > 0, chProg = ch ? progOf(G, ch.n) : 0;
   const go = chOpen ? `<button class="claim wide ${open ? 'alt' : ''}" data-dgo>${drawIcon('fight', 16)} ${open ? `탐험 계속하기 (스테이지 ${Math.min(chProg, maxStageOf(ch.n))}/${maxStageOf(ch.n)})` : '탐험하러 가기 (전투)'}</button>` : '';
   if (!open) body = `<div class="req"><div class="rq"><b>아직 탐험 전이에요</b><p>${chOpen ? `<b>${ch.boss}</b>이(가) 이 동네를 차지하고 있어요. 전투로 1스테이지를 깨면 동네를 복구할 수 있어요.` : '앞 동네를 먼저 탐험해야 갈 수 있어요.'}</p></div></div>` + go;
   else {
-    const prod = lv ? `<div class="req${st ? ' done' : ''}"><div class="rq"><b>${drawIcon(d.res, 16)} ${I.name} 생산 · 1시간에 ${distRate(d)}</b><p>모인 것 ${st} (최대 ${DIST_CAP_H}시간치)</p></div><button class="claim" data-dget ${st ? '' : 'disabled'}>모으기</button></div>` : '';
+    const meis = meiOf(d), mHtml = `<div class="mei">${meis.map(m => `<div class="mei-r${m.open ? '' : ' lock'}">${drawIcon(m.open ? m.res : 'lock', 16)}<b>${m.name}</b><small>${m.open ? (lv ? `1시간에 ${meiRate(d, m)}` : '복구하면 생산') : `${m.i + 2}스테이지를 깨면`}</small></div>`).join('')}</div>`;
+    const prod = lv ? `<div class="req${st ? ' done' : ''}"><div class="rq"><b>모인 것</b><p>${st ? resText(goods, 16) : '아직 없어요'} · 최대 ${DIST_CAP_H}시간치</p></div><button class="claim" data-dget ${st ? '' : 'disabled'}>받기</button></div>` + mHtml : mHtml;
     const up = cost ? `<div class="req"><div class="rq"><b>${lv ? `Lv.${lv + 1}로 키우기` : '동네 복구하기'}</b><p>${lv ? `생산이 늘고 동네가 더 활기차져요` : `무너진 건물이 다시 서고, ${I.name}을(를) 만들어요`}</p><div class="rw">${resText(cost, 13)}</div></div><button class="claim${canPay(cost) ? '' : ' lack'}" data-dup>${lv ? '키우기' : '복구!'}</button></div>` : `<div class="req done"><div class="rq"><b>완전히 복구됐어요!</b><p>이 동네는 다시 예전 모습이 됐어요.</p></div></div>`;
     const lmBtn = d.lm && lv ? `<button class="claim alt wide" data-dlm>${d.name} 둘러보기 (선물 · 교환)</button>` : '';
     body = prod + up + lmBtn + go;
@@ -324,13 +339,13 @@ function openDist(id) {
 dsheet.addEventListener('click', e => {
   if (e.target === dsheet || e.target.closest('[data-close]')) { dsheet.hidden = true; return; }
   const d = K.DISTRICTS.find(x => x.id === dsheet.dataset.id), b = e.target.closest('button'); if (!d || !b || b.disabled) return;
-  if (b.dataset.dget != null) { const st = distStock(d); if (!st) return; give({ [d.res]: st }); G.distAt[d.id] = Date.now(); KS.fx('coin'); K.refreshTown(); openDist(d.id); return; }
+  if (b.dataset.dget != null) { const gd = distGoods(d); if (!goodsSum(gd)) return; give(gd); G.distAt[d.id] = Date.now(); KS.fx('coin'); K.refreshTown(); openDist(d.id); return; }
   if (b.dataset.dlm != null) { dsheet.hidden = true; openLM(d.lm, d.name); return; }
   if (b.dataset.dgo != null) { const ch = K.distChap(d); try { localStorage.setItem('yangil.kingdom.chap', ch.n); localStorage.setItem('yangil.kingdom.stage', Math.min(progOf(G, ch.n), maxStageOf(ch.n))); localStorage.removeItem('yangil.kingdom.train'); } catch (er) {} K.save(); location.href = 'team.html'; return; }
   if (b.dataset.dup != null) {
     const lv = K.distLv(d.id); if (lv >= K.DIST_MAX) return; const cost = distCost(d, lv);
     if (!canPay(cost)) { lackHint(cost); return; }
-    if (lv) { const st = distStock(d); if (st) give({ [d.res]: st }); }
+    if (lv) { const gd = distGoods(d); if (goodsSum(gd)) give(gd); }
     Object.entries(cost).forEach(([k, n]) => { G.res[k] -= n; }); G.dist[d.id] = lv + 1; G.distAt[d.id] = Date.now(); G.stat.dist = (G.stat.dist || 0) + 1;
     K.save(); K.refreshTown(); K.hud(); KS.fx(lv ? 'levelup' : 'build');
     dsheet.hidden = true; K.flyTo(d.at[0], d.at[1], .55, 1); setTimeout(() => { K.dust(d.at[0], d.at[1], d.r * .8, d.r * .8); K.sparkle(d.at[0], 6, d.at[1], 40); [0, 300, 600].forEach(t => setTimeout(() => KS.fx('build'), t)); }, 900);   // 카메라가 날아가서 동네가 솟아오르는 걸 보여 준다
@@ -981,6 +996,25 @@ let rdT = 0; K.HOOK.tick.push(dt => { if ((rdT += dt) < 2) return; rdT = 0; cons
 if (G.raid && G.raid.pend > 0) setTimeout(() => raidSend(G, () => K.save()), 3000);
 // 캠퍼스에 들어올 때마다 내 스테이지 진행을 올린다 (바뀐 게 있을 때만)
 setTimeout(() => campSend(G), 6000);
+// 캠퍼스 왼쪽 「뚫은 스테이지」 패널 아래에 스테이지 순위 한 줄 (누르면 순위 창)
+const rkEl = document.createElement('button'); rkEl.type = 'button'; rkEl.className = 'pg-rk';
+rkEl.innerHTML = `${drawIcon('trophy', 14)} 스테이지 순위<em>보기</em>`;
+rkEl.onclick = e => { e.stopPropagation(); KS.fx('click'); rdTab = 'stage'; openRD(); };
+{ const pe = document.getElementById('prog'); if (pe) { pe.appendChild(rkEl); new MutationObserver(() => { if (!pe.contains(rkEl)) pe.appendChild(rkEl); }).observe(pe, { childList: true }); } }
+async function drawRank() {
+  if (!raidNick()) return;
+  await campSend(G); const B = await campBoard(); if (!B || !B.rows.length) return;
+  const i = B.rows.findIndex(x => x.uid === RAID.uid), top = B.rows[0];
+  rkEl.innerHTML = `${drawIcon('trophy', 14)} 스테이지 순위 ${i >= 0 ? `<b>${i + 1}위</b>` : ''}<em>${top.uid === RAID.uid ? `${B.rows.length}명 중 1등` : `1위 ${top.nick} ${top.stages}`}</em>`;
+}
+setTimeout(drawRank, 7000); setInterval(() => { if (!document.hidden) { delete RAID.board.camp; drawRank(); } }, 90000);
+// 새로 문 연 양평 명물을 알려 준다
+setTimeout(() => {
+  G.meiSeen = G.meiSeen || {}; const fresh = [];
+  K.DISTRICTS.forEach(d => meiOf(d).filter(m => m.open).forEach(m => { const k = d.id + m.i; if (!G.meiSeen[k]) { G.meiSeen[k] = 1; fresh.push([d, m]); } }));
+  if (!fresh.length) return; K.save();
+  const [d, m] = fresh[fresh.length - 1]; K.toast(`양평 명물 「${m.name}」 문을 열었어요${fresh.length > 1 ? ` 외 ${fresh.length - 1}곳` : ''} · ${d.name}`);
+}, 3500);
 cloudStart();
 
 /* ───────── 8⅓. 설정: 그래픽 · 소리 크기 · 진동 ───────── */
@@ -1120,7 +1154,7 @@ let a2hsEvt = null; window.addEventListener('beforeinstallprompt', e => { e.prev
 const A2_INK = '#231c17';
 const a2Tap = (x, y, r = 22) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffcc2e" stroke-width="5"><animate attributeName="r" values="${r};${r + 6};${r}" dur="1.2s" repeatCount="indefinite"/></circle><g transform="translate(${x + r - 6} ${y + r - 8}) scale(1.3)" fill="none" stroke="#231c17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS.hand}</g>`;
 const a2Row = (x, y, w, h = 28) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#ffcc2e" opacity=".55"><animate attributeName="opacity" values=".55;.25;.55" dur="1.2s" repeatCount="indefinite"/></rect><g transform="translate(${x + w - 16} ${y + h - 12}) scale(1.2)" fill="none" stroke="#231c17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS.hand}</g>`;
-const a2Svg = (body, h = 170) => `<svg class="a2-pic" viewBox="0 0 320 ${h}" xmlns="http://www.w3.org/2000/svg" font-family="Gowun Dodum, sans-serif"><rect x="1" y="1" width="318" height="${h - 2}" rx="18" fill="#f4f1ea" stroke="${A2_INK}" stroke-width="2"/>${body}</svg>`;
+const a2Svg = (body, h = 170) => `<svg class="a2-pic" viewBox="0 0 320 ${h}" xmlns="http://www.w3.org/2000/svg" font-family="MapleL, sans-serif"><rect x="1" y="1" width="318" height="${h - 2}" rx="18" fill="#f4f1ea" stroke="${A2_INK}" stroke-width="2"/>${body}</svg>`;
 const a2Game = (y, h) => `<rect x="14" y="${y}" width="292" height="${h}" rx="8" fill="#9ccb7a"/><text x="160" y="${y + h / 2 + 6}" text-anchor="middle" font-size="15" fill="#2b4a3c">양일 캠퍼스 게임 화면</text>`;
 const A2_PICS = {
   // 아이폰 사파리: 아래 주소창 왼쪽 ☰(⋯) 버튼

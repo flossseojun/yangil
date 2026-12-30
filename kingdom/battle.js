@@ -39,7 +39,7 @@ const nameOf = id => (ROSTER.find(f => f.id === id) || { name: id }).name;
 if (PLAN) {   // 적 편성 · 조심할 점을 미리 보여 준다 (레이드 빼고 전부)
   const P = PLAN, FC = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' }, ic = r => `<span class="foe" style="--c:${({ rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' })[r]}">${drawIcon(FOE[r].icon, 16)}<small>${FOE[r].name}</small></span>`;
   document.getElementById('st-desc').innerHTML = `${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브 ${i + 1}` : '적'}</b>${formGrid(w, FC)}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe boss">${drawIcon('crown', 16)}<small>${CHD.boss}</small></span></span>` : ''}
-    <br><small>${MAIN ? `${drawIcon('star', 14)} 클리어 · ${starConds(CH0, STAGE).map(condText).join(' · ')}<br>` : TRAIN ? `요일 훈련 · ${TK.name} · 이기면 자원을 많이 받아요<br>` : `도전의 탑 ${STAGE}층${P.boss ? ' · 보스 층' : ''}<br>`}추천 전투력 ${SM.rec.toLocaleString('ko-KR')}${planTips(P).map(t => `<br>${drawIcon('warn', 14)} ${t}`).join('')}</small>`;
+    <div class="st-meta">${MAIN ? `<span class="cnd">${drawIcon('star', 14)}클리어</span>${starConds(CH0, STAGE).map(condShort).join('')}` : TRAIN ? `<span class="cnd">${drawIcon(TK.res || 'know', 14)}${TK.name} 훈련</span>` : `<span class="cnd">${drawIcon('tower', 14)}${STAGE}층${P.boss ? ' 보스' : ''}</span>`}<span class="cnd rec">추천 ${SM.rec.toLocaleString('ko-KR')}</span></div>`;
 }
 const introOf = id => (ROSTER.find(f => f.id === id) || { role: '' }).role.split(' · ')[0];
 
@@ -88,7 +88,7 @@ function buildStats(ids, auto) {
 }
 buildStats(PICK, RAID_ON);
 const SKILL_ORDER = ordered;
-document.getElementById('syn').innerHTML = teamSynergy(PICK).filter(x => x.on).map(x => `<b>${x.name}</b>${x.desc}`).join(' · ');
+document.getElementById('syn').innerHTML = teamSynergy(PICK).filter(x => x.on).map(x => `<b>${x.name}</b>`).join(' · ');
 let SYNERGY = FX.skill;
 const LAYERS = [13000, 13000, 13000].map(x => Math.round(x * SM.hp));     // 보스 체력 3겹
 const TIME_LIMIT = RAID_ON ? RAID_TIME : 100;   // 잡몹 웨이브 + 보스
@@ -358,7 +358,7 @@ function iconTex(kind) {
   const t = tex(128, 128, (g) => {
     g.translate(64, 64); g.lineCap = 'round'; g.lineJoin = 'round';
     const circle = (r, fill, stroke, w = 6) => { g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = fill; g.fill(); if (stroke) { g.lineWidth = w; g.strokeStyle = stroke; g.stroke(); } };
-    const text = (s, size, color, stroke) => { g.font = `bold ${size}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (stroke) { g.lineWidth = 10; g.strokeStyle = stroke; g.strokeText(s, 0, 4); } g.fillStyle = color; g.fillText(s, 0, 4); };
+    const text = (s, size, color, stroke) => { g.font = `bold ${size}px Maple, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (stroke) { g.lineWidth = 10; g.strokeStyle = stroke; g.strokeText(s, 0, 4); } g.fillStyle = color; g.fillText(s, 0, 4); };
     const D = {
       soccer: () => { circle(46, '#fff', '#222'); g.fillStyle = '#222'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; g.lineTo(Math.cos(a) * 18, Math.sin(a) * 18); } g.fill(); },
       baseball: () => { circle(44, '#fff', '#bbb'); g.strokeStyle = '#e5484d'; g.lineWidth = 5; g.beginPath(); g.arc(-58, 0, 44, -.7, .7); g.stroke(); g.beginPath(); g.arc(58, 0, 44, Math.PI - .7, Math.PI + .7); g.stroke(); },
@@ -832,7 +832,7 @@ function finish(win) {
     const pct = (lv, xp) => lv >= MAX_LV ? 100 : Math.round(xp / xpNeed(lv) * 100);
     const team = xpRows.map(r => `<div class="rt-f${r.up ? ' up' : ''}"><img src="${svgURL(kitHeadSVG(r.id))}" alt=""><b>${nameOf(r.id)}</b><span class="rt-lv">Lv.<i data-lv="${r.lv1}">${r.lv0}</i></span><i class="rt-xp"><u style="width:${pct(r.lv0, r.xp0)}%" data-to="${pct(r.lv1, r.xp1)}" data-up="${r.up ? 1 : 0}"></u></i><small>+${xpGain}</small>${r.up ? '<em>레벨 업!</em>' : ''}${win && bondUp.includes(r.id) ? `<span class="rt-h">${drawIcon('heart', 12)}+1</span>` : ''}</div>`).join('');
     $('r-time').innerHTML = `<div class="rt-stat">${win || TRAIN ? `<span><small>걸린 시간</small><b>${Math.round(TIME_LIMIT - clockT)}초</b></span>` : ''}<span><small>남은 친구</small><b>${left} / ${units.length}</b></span><span><small>잡몹 처치</small><b>${mobKills}</b></span>${bestCombo > 1 ? `<span><small>최고 콤보</small><b>${bestCombo}</b></span>` : ''}${TRAIN ? `<span><small>오늘 남은 훈련</small><b>${Math.max(0, TRAIN_MAX - ((loadCampus() || {}).train || { n: 0 }).n)}번</b></span>` : ''}</div>
-      ${CONDS ? `<div class="rt-conds"><span class="${win ? 'ok' : ''}">클리어</span>${CONDS.map((c, i) => `<span class="${met[i] ? 'ok' : ''}">${condText(c)}</span>`).join('')}</div>` : ''}
+      ${CONDS ? `<div class="rt-conds"><span class="${win ? 'ok' : ''}">클리어</span>${CONDS.map((c, i) => `<span class="${met[i] ? 'ok' : ''}">${drawIcon(STAR_COND[c.k].icon, 14)}${STAR_COND[c.k].short.replace('{t}', c.t)}</span>`).join('')}</div>` : ''}
       ${team ? `<div class="rt-team${xpRows.length > 5 ? ' many' : ''}">${team}</div>` : ''}
       ${chips.length ? `<div class="rt-chips">${chips.map(([ic, tx, c], i) => `<span style="--c:${c};animation-delay:${.6 + i * .15}s">${drawIcon(ic, 18)}${tx}</span>`).join('')}</div>` : ''}
       ${RAID_ON ? `<div class="raid-res"><small>${clsName(raidMsg.cls)}에 더한 피해</small><b data-n="${raidMsg.d}">0</b><span>친구 ${RAID_ALL.length}명 · ${SQUADS.length}조 출격 · 내 이번 주 합계 ${fmt(raidMsg.total)} · 광폭화 ${raidRage}단계 · 오늘 남은 도전 ${raidMsg.left}번</span></div>` : ''}
@@ -875,7 +875,7 @@ function condMet(c, win) {
   if (c.k === 'noheal') return !units.some(u => u.st.role === 'healer');
   return false;
 }
-function drawObjs() { const el = $('objs'); if (!el || !CONDS) return; const h = CONDS.map(c => `<span class="${condMet(c, true) && (c.k !== 'time' || !over) && !(c.k === 'nodown' && units.some(u => u.dead)) ? 'ok' : ''}">${condText(c)}${c.k === 'cut' ? ` ${Math.min(2, LOG.cuts)}/2` : c.k === 'combo' ? ` ${Math.min(2, LOG.combos)}/2` : ''}</span>`).join(''); if (el.innerHTML !== h) el.innerHTML = h; }
+function drawObjs() { const el = $('objs'); if (!el || !CONDS) return; const h = CONDS.map(c => `<span class="${condMet(c, true) && (c.k !== 'time' || !over) && !(c.k === 'nodown' && units.some(u => u.dead)) ? 'ok' : ''}">${drawIcon(STAR_COND[c.k].icon, 14)}${c.k === 'cut' ? `${Math.min(2, LOG.cuts)}/2` : c.k === 'combo' ? `${Math.min(2, LOG.combos)}/2` : STAR_COND[c.k].short.replace('{t}', c.t)}</span>`).join(''); if (el.innerHTML !== h) el.innerHTML = h; }
 // 진 이유를 한 줄로: 시간 · 먼저 쓰러진 친구 · 남은 적
 function loseTip() {
   const left = MOBS.filter(m => !m.dead).map(m => m.role), d = LOG.down, has = r => left.includes(r), team = units.map(u => u.st);

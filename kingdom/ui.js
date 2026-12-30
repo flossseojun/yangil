@@ -162,10 +162,10 @@ const paginateIn = (root, prefix = '') => { if (root) root.querySelectorAll('.pg
   const add = () => {
     if (document.getElementById('rotate')) return;
     const st = document.createElement('style');
-    st.textContent = `#rotate{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#2b4a3c;color:#fffaf0;font-family:Jua,sans-serif;text-align:center;padding:24px}
+    st.textContent = `#rotate{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#2b4a3c;color:#fffaf0;font-family:Maple,sans-serif;text-align:center;padding:24px}
 #rotate .ph{width:70px;height:116px;border:5px solid #fffaf0;border-radius:14px;position:relative;animation:rot 1.8s ease-in-out infinite}
 #rotate .ph::after{content:'';position:absolute;left:50%;bottom:8px;width:14px;height:4px;margin-left:-7px;border-radius:2px;background:#fffaf0}
-#rotate b{font-size:24px;font-weight:400}#rotate small{font-family:'Gowun Dodum',sans-serif;font-size:14px;opacity:.85}
+#rotate b{font-size:24px;font-weight:400}#rotate small{font-family:MapleL,sans-serif;font-size:14px;opacity:.85}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}`;
     document.head.appendChild(st);
@@ -216,7 +216,7 @@ function paintRoad(p, dur = 500) { const L = p.getTotalLength(); p.style.strokeD
 function stageBreak({ title, sub, st, max, start = 1, unit = '' }, done) {
   if (!document.getElementById('brk-css')) {
     const c = document.createElement('style'); c.id = 'brk-css';
-    c.textContent = `.brk{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(27,46,38,.86);overflow:hidden;cursor:pointer;font-family:Jua,sans-serif}
+    c.textContent = `.brk{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(27,46,38,.86);overflow:hidden;cursor:pointer;font-family:Maple,sans-serif}
 .brk h2{margin:0;font-weight:400;font-size:clamp(40px,13vh,84px);line-height:1.1;color:#ffd23f;-webkit-text-stroke:10px #231c17;paint-order:stroke fill}
 .brk p{margin:0;min-height:1.5em;font-size:clamp(16px,5vh,26px);color:#fffaf0}
 .brk svg{width:min(94vw,980px);max-height:56vh;overflow:visible}

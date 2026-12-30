@@ -449,17 +449,18 @@ function planTips(plan) { const s = new Set([].concat(...plan.waves)); return ['
 
 /* ───────── 별 조건: 클리어 ★1 + 스테이지마다 다른 조건 2개 (본편만) ───────── */
 const STAR_COND = {
-  nodown: { name: '아무도 안 쓰러지기', icon: 'muscle' },
-  time:   { name: '{t}초 안에 클리어', icon: 'clock' },
-  cut:    { name: '적 기술 2번 끊기', icon: 'hand' },
-  combo:  { name: '스킬 콤보 2번', icon: 'chain' },
-  noheal: { name: '회복 친구 없이 클리어', icon: 'noheal' },
+  nodown: { name: '아무도 안 쓰러지기', short: '전원 생존', icon: 'muscle' },
+  time:   { name: '{t}초 안에 클리어', short: '{t}초 안에', icon: 'clock' },
+  cut:    { name: '적 기술 2번 끊기', short: '끊기 2번', icon: 'hand' },
+  combo:  { name: '스킬 콤보 2번', short: '콤보 2번', icon: 'chain' },
+  noheal: { name: '회복 친구 없이 클리어', short: '회복 없이', icon: 'noheal' },
 };
 function starConds(ch, st) {
   const L = ['nodown', 'time', 'cut', 'combo', 'noheal'], a = (ch * 3 + st) % 5, b = (a + 1 + (ch + st * 2) % 4) % 5;
   return [L[a], L[b === a ? (a + 2) % 5 : b]].map(k => ({ k, t: st === MAX_STAGE ? 90 : 55 }));
 }
 const condText = c => drawIcon(STAR_COND[c.k].icon, 14) + ' ' + STAR_COND[c.k].name.replace('{t}', c.t);
+const condShort = c => `<span class="cnd" title="${STAR_COND[c.k].name.replace('{t}', c.t)}">${drawIcon(STAR_COND[c.k].icon, 14)}${STAR_COND[c.k].short.replace('{t}', c.t)}</span>`;
 // 적 진형: 적도 앞 2 · 중간 1 · 뒤 2칸에 선다 (방패는 앞, 돌격은 앞→중간, 닌자는 중간→앞, 구급·전파·깃발은 뒤→중간)
 function enemyForm(roles) {
   const f = [null, null, null, null, null], pref = { shield: [0, 1, 2], rush: [0, 1, 2, 3, 4], sneak: [2, 0, 1, 3, 4], heal: [3, 4, 2, 0, 1], jam: [3, 4, 2, 0, 1], buff: [3, 4, 2, 0, 1] };
@@ -478,3 +479,20 @@ function planFor(ch, st, mode) {
   if (mode === 'train') return { waves: enemyPlan(ch, 2).waves, boss: false };
   return enemyPlan(ch, st);
 }
+
+/* ───────── 양평 명물: 동네마다 4곳, 그 동네 스테이지를 1→2 · 2→3 · 3→4 · 4→5로 넘어갈 때마다 하나씩 문을 연다 ───────── */
+// [이름, 만드는 자원, 한 줄]
+const MEIMUL = {
+  gate:      [['양춘이빵 빵집', 'snack', '양평 캐릭터 양춘이 얼굴 빵'], ['황태 육수 떡볶이', 'snack', '학교 앞 오래된 분식집 맛'], ['블루베리 주스 가게', 'coin', '양평 블루베리로 갈아 주는 주스'], ['단골 문방구', 'know', '시험 기간마다 붐비는 곳']],
+  station:   [['연잎 핫도그 가판', 'snack', '기차 기다리며 하나씩'], ['양춘이 기념품 가게', 'coin', '관광객이 꼭 들르는 곳'], ['로컬푸드 직매장', 'coin', '양평 농산물이 다 모이는 곳'], ['역 앞 관광 안내소', 'know', '양평 구석구석 지도']],
+  yanggeun:  [['부추 텃밭', 'power', '가을 부추 축제의 주인공'], ['뚱딴지 차 공방', 'know', '돼지감자로 끓인 구수한 차'], ['아로니아 농장', 'power', '새콤한 보라 열매'], ['블루베리 농장', 'snack', '여름이면 동네가 보라색']],
+  market:    [['양평해장국집', 'power', '원조 양평해장국 한 그릇'], ['킹스베리 딸기 좌판', 'snack', '장날 첫 손님이 사 가는 딸기'], ['민물새우 좌판', 'coin', '남한강에서 온 귀한 새우'], ['수리취떡 방앗간', 'snack', '양평 쌀로 빚은 떡']],
+  hall:      [['산수유 축제 부스', 'know', '봄이면 노랗게 물드는 광장'], ['부추 축제 부스', 'snack', '부추전 냄새가 광장 가득'], ['수박 축제 부스', 'snack', '여름 축제의 꽃'], ['군청 앞 국밥집', 'power', '장날 아침 든든한 국밥']],
+  middle:    [['용문산 산나물 가게', 'power', '봄 산나물 축제 그 나물'], ['단월 고로쇠 수액', 'power', '이른 봄 나무에서 받는 물'], ['은행나무 쉼터', 'know', '용문사 은행나무 이야기'], ['중미산 천문대 망원경', 'know', '양평 밤하늘 별 보기']],
+  west:      [['옥천냉면집', 'snack', '원조 옥천냉면에 완자 한 접시'], ['소나기마을 책방', 'know', '소설 「소나기」의 동네'], ['양떼목장 양털 가게', 'coin', '양이 직접 길러 준 털'], ['딸기 체험 농장', 'snack', '겨울 양평의 빨간 즐거움']],
+  gongheung: [['양평 쌀 정미소', 'snack', '물 맑은 들판에서 거둔 쌀'], ['개군 한우 목장', 'power', '산수유 한우 축제의 그 한우'], ['단호박 밭', 'snack', '달콤한 단호박 빵 재료'], ['수박 하우스', 'coin', '축제 때 줄 서는 수박']],
+  high:      [['두물머리 느티나무 사진관', 'coin', '400년 넘은 나무 앞 한 장'], ['연꽃 차 찻집', 'know', '물 위 연꽃 향 그대로'], ['블루베리 잼 공방', 'coin', '양평 블루베리로 졸인 잼'], ['단호박 빵집', 'snack', '노란 단호박이 듬뿍']],
+  east:      [['친환경 채소 하우스', 'power', '학교 급식에 들어가는 채소'], ['양평 딸기 젤리 가게', 'snack', '딸기를 그대로 담은 젤리'], ['로컬푸드 반찬가게', 'coin', '양평 나물로 만든 반찬'], ['썰매장 매점', 'snack', '겨울 썰매 타고 먹는 어묵']],
+  river:     [['황포돛배 선착장', 'coin', '두물머리를 도는 돛단배'], ['민물 매운탕집', 'power', '강에서 잡은 생선 한 냄비'], ['자전거 대여소', 'power', '남한강 자전거길 출발점'], ['카누 체험장', 'coin', '강 위에서 노 젓기']],
+};
+const MEI_RATE = { know: 12, snack: 12, power: 9, coin: 7 };   // 명물 하나가 1시간에 (동네 레벨이 오르면 늘어난다)
