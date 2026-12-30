@@ -236,6 +236,74 @@ const ROLE_SPEC = { tank: S('aura', 'shield', '#7fb3ff', { shield: 900, taunt: 6
 
 // 스킬 설명 한 줄 (프로필 · 팀 편성 카드)
 const VIS_NAME = { lob: '포물선으로 던지기', shoot: '일직선으로 날리기', rain: '하늘에서 쏟아지기', dash: '돌진', beam: '빛줄기', slash: '한 줄 베기', rocket: '쏘아 올리기', wave: '퍼지는 응원', aura: '팀 강화', smoke: '연막' };
+/* ───────── 친구별 고유 효과: 같은 역할이라도 친구마다 하는 일이 다르다 (전투 battle.js의 UQ가 처리) ───────── */
+const UNIQUE = {
+  // 방어
+  jaewon: ['miss', '눈가림', '5초 동안 적 공격 30% 빗나감'],
+  isan: ['pump', '한 개 더!', '보호막이 남아 있는 동안 팀 공격력 +20%'],
+  siwoo: ['barricade', '바리케이드', '6초 동안 잡몹이 못 다가오고 보스 공격 피해 절반'],
+  hyeongseop: ['rewind', '수 읽기', '적 큰 기술 게이지를 처음으로 (보스는 폭탄 취소)'],
+  yuchan: ['guts', '의리', '8초 안에 쓰러질 친구 한 명을 체력 1로 버티게 함'],
+  hyunsu: ['menace', '위압', '6초 동안 적 공격력 -30%'],
+  beomsik: ['thorns', '되갚기', '6초 동안 받은 피해 40%를 적에게 되돌림'],
+  kimhyeonseo: ['blockboom', '블로킹 폭발', '보호막이 깨질 때 터져서 적 전체 피해 + 기절'],
+  junyoung: ['recharge', '재충전', '4초 뒤 보호막이 한 번 더 생김'],
+  // 돌격
+  eunseong: ['fullcharge', '풀충전', '스킬 쓰고도 게이지 40%가 남음'],
+  soyul: ['landing', '착지 충격', '기절 +1초 · 보스 브레이크 크게 참'],
+  hyunwoo: ['mark', '약점 계산', '제일 센 적에게 표식: 6초 동안 받는 피해 +40%'],
+  jio: ['assist', '어시스트', '다음에 스킬 쓰는 친구 피해 +50%'],
+  sion: ['groove', '흥 전파', '팀 스킬 게이지 +15%'],
+  munyunsu: ['tension', '텐션 업', '쓸 때마다 피해 +15%씩 쌓임 (최대 5번)'],
+  hyeonseo: ['dribble', '드리블 돌파', '방패 적 · 철벽 효과를 무시'],
+  minah: ['push', '밀어내기', '적을 뒤로 밀고 큰 기술을 늦춤'],
+  wooseok: ['ippon', '한판', '체력 30% 이하 적에게 피해 2배'],
+  jeonggyu: ['pierce', '관통 슛', '앞 적을 뚫고 뒤 적까지 같은 피해'],
+  seoeun: ['record', '기록 갱신', '뒷줄 적(회복 · 지원 · 마법)에게 피해 +30%'],
+  yul: ['clutch', '클러치', '크리티컬 확률 +40%'],
+  bojun: ['strikeout', '삼진', '기절 시간 2배'],
+  sihyeon: ['smoke', '연막', '3초 동안 적이 우리를 못 맞힘'],
+  intak: ['walkoff', '끝내기', '마지막 적이나 체력 30% 이하 보스에게 피해 3배'],
+  // 폭발
+  yunsu: ['chain', '연쇄 폭발', '6초 동안 쓰러진 적이 터져서 주변 적까지 피해'],
+  yejin: ['turbo', '터보', '팀 공격 속도 업 · 6초 동안 일반 공격에 화상'],
+  jaejun: ['overheat', '과열', '8초 동안 화상 피해 2배'],
+  taeyeol: ['analyze', '분석', '6초 동안 적 회복 막기'],
+  jiho: ['rocket2', '2단 로켓', '2초 뒤 한 번 더 터짐 (피해 50%)'],
+  yuna: ['mala', '얼얼함', '화상 입은 적은 공격력 -25%'],
+  yeonju: ['drill', '드릴', '맞힐수록 점점 세짐'],
+  // 마법
+  seojun: ['loop', '무한 루프', '빔이 한 바퀴 더 돎 (피해 50%)'],
+  yunbo: ['solve', '풀이 완료', '나눠 맞히지 않고 제일 센 적 하나에 피해 2.5배'],
+  younggeun: ['speech', '스피치', '약화 시간 2배 · 약화 동안 팀 크리티컬 +15%'],
+  sia: ['meteor', '유성우', '크리티컬이 나면 별이 하나 더 떨어짐'],
+  hayeon: ['redesign', '설계 수정', '6초 동안 방패 적 효과를 끔'],
+  taejeong: ['raid', '레이드', '친구 그림자 3명이 같이 공격'],
+  leeyunho: ['checkmate', '체크메이트', '기절한 적에게 피해 2배'],
+  suae: ['gacha', '가챠', '매번 무작위: 대박(피해 2배) · 보통 · 꽝(피해 절반, 게이지 50% 돌려받음)'],
+  // 회복
+  yejun: ['revive', '심폐소생', '쓰러진 친구 한 명 부활 (전투당 한 번)'],
+  jiyong: ['overflow', '넘치는 온기', '넘친 회복이 보호막이 됨'],
+  jejun: ['praise', '칭찬', '제일 다친 친구는 회복 2배 + 게이지 +30%'],
+  sihun: ['sprout', '새싹', '10초 동안 매초 회복'],
+  sunbi: ['glam', '화사함', '5초 동안 팀 크리티컬 +25%'],
+  seungmin: ['encore', '앙코르', '노래 동안 팀 스킬 게이지도 같이 참'],
+  // 지원
+  ryun: ['shortcut', '지름길', '게이지가 제일 많이 찬 친구를 바로 충전'],
+  mingyeol: ['gag', '빵 터짐', '3초 동안 잡몹끼리 서로 때림'],
+  geonwoo: ['invest', '투자 수익', '이 전투 보상 코인 +30%'],
+  yejunsim: ['president', '전교회장', '아무도 안 쓰러졌으면 7초 동안 팀 피해 +25%'],
+  seongjun: ['full', '배부름', '5초 동안 팀이 받는 피해 -20%'],
+  seoan: ['chiikawa', '치이카와', '체력이 제일 낮은 친구에게 큰 보호막'],
+  yunho: ['megaphone', '확성기', '응원 시간 2배'],
+  sangwoong: ['live', '생방송', '응원 동안 콤보 피해 +30%'],
+  taegeon: ['laugh', '웃음 폭탄', '잠든 적이 받는 피해 +50%'],
+  jaehee: ['delay', '미루기', '적의 큰 기술을 5초 미룸'],
+  baekho: ['wave2', '파도', '응원 동안 일반 공격 속도 2배'],
+  namjiho: ['prank', '장난', '적의 버프(총공격 · 지원 적 효과)를 지움'],
+  minjeong: ['approve', '결재', '팀 전원 다음 스킬 피해 +40% (한 번)'],
+};
+const uniqOf = id => { const x = UNIQUE[id]; return x ? { k: x[0], name: x[1], desc: x[2] } : null; };
 function skillOf(id) { return SKILL_SPEC[id] || ROLE_SPEC[kitOf(id).role]; }
 function skillDesc(id) {
   const s = skillOf(id), out = [];
@@ -243,12 +311,13 @@ function skillDesc(id) {
   const dmg = all.reduce((a, x) => a + (x.dmg || 0) * (x.n || 1), 0);
   if (dmg) out.push(`피해 ${dmg.toLocaleString('ko-KR')}` + (s.n > 1 ? ` (${s.n}연타)` : ''));
   if (s.stun) out.push(`${s.stun}초 기절`); if (s.sleep) out.push(`${s.sleep}초 재우기`);
-  if (s.burn) out.push(`화상 ${s.burn}초`); if (s.weak) out.push(`보스 약화 ${s.weak}초`); if (s.confuse) out.push(`공격 빗나가게 ${s.confuse}번`);
+  if (s.burn) out.push(`화상 ${s.burn}초`); if (s.weak) out.push(`적 약화 ${s.weak}초`); if (s.confuse) out.push(`공격 빗나가게 ${s.confuse}번`);
   if (s.shield) out.push(`전원 보호막 ${s.shield}`); if (s.taunt) out.push('공격 대신 받기');
   if (s.heal) out.push(`전원 회복 ${Math.round(s.heal * 100)}%`); if (s.hot) out.push(`5초 동안 회복 ${Math.round(s.hot * 100)}%`);
   if (s.buff) out.push(`팀 공격력 UP ${s.buff}초`); if (s.haste) out.push(`공격 속도 UP ${s.haste}초`);
   if (s.gauge) out.push(`팀 스킬 충전 +${Math.round(s.gauge * 100)}%`); if (s.veil) out.push(`${s.veil}초 회피`);
-  return out.join(' · ');
+  const u = uniqOf(id);
+  return out.join(' · ') + (u ? `<br><b class="uq">★ ${u.name}</b> ${u.desc}` : '');
 }
 
 /* ───────── 키우기: 친구 레벨 · 친밀도 · 건물 보너스 · 스테이지 ───────── */
