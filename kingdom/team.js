@@ -107,7 +107,7 @@ function renderFoes() {
   const P = enemyPlan(ch, stage), C = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' };
   const ic = r => `<span class="foe" style="--c:${C[r]}" title="${FOE[r].desc}">${FOE[r].icon}<small>${FOE[r].name}</small></span>`;
   el.innerHTML = `<div class="fw-row">${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브${i + 1}` : '적'}</b>${w.map(ic).join('')}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe" style="--c:#ffd23f">👑<small>${CHAPTERS[ch - 1].boss}</small></span></span>` : ''}</div>
-    ${planTips(P).map(t => `<p>⚠️ ${t}</p>`).join('')}`;
+    <p>⭐ 클리어 · ${starConds(ch, stage).map(condText).join(' · ')}</p>${planTips(P).map(t => `<p>⚠️ ${t}</p>`).join('')}`;
 }
 function renderField() {
   const L = form.map((id, i) => ({ id, i, p: SLOT_UI[i] }));
@@ -119,6 +119,10 @@ function renderField() {
   const syn = teamSynergy(team);
   const act = form.map((id, i) => id && perkOf(id).row === SLOT_ROW[i] ? perkOf(id) : null).filter(Boolean);
   $('perks').innerHTML = selSlot >= 0 ? `<b>${nameOf(form[selSlot])}</b> 옮길 칸을 누르세요 · 다시 누르면 프로필` : act.length ? `<b>✨ 자리 특기 ${act.length}개</b> ` + act.map(p => `${p.name}(${perkText(p)})`).join(' · ') : '<b>자리 특기</b> 친구를 맞는 줄에 두면 켜져요 · 친구를 누르고 다른 칸을 눌러 옮겨요';
+  // 콤보 안내: 상태를 거는 친구와 받아치는 친구가 둘 다 있어야 켜진다
+  const sk = id => { const x = skillOf(id); return Object.assign({}, x, x.after || {}); }, has = (k, ex) => team.some(id => (k === 'stun' ? sk(id).stun || sk(id).sleep : sk(id)[k]) && id !== ex);
+  const cmb = [['기절 강타', '기절', 'striker', 'stun'], ['화상 폭발', '화상', 'blaster', 'burn'], ['약점 마법', '약화', 'mage', 'weak']].map(([n, st, role, k]) => { const hit = team.filter(id => kitOf(id).role === role); return { n, st, role, on: hit.some(h => has(k, hit.length > 1 ? null : h)) }; });
+  $('perks').innerHTML += `<br><b>🔗 콤보</b> ${cmb.map(c => `<span class="cmb${c.on ? ' on' : ''}">${c.n}${c.on ? ' ✓' : ` (${c.st} + ${ROLES[c.role].name})`}</span>`).join(' ')}`;
   $('syn').innerHTML = syn.filter(s => s.on || teamTagCount(s)).map(s => `<span class="${s.on ? 'on' : ''}"><b>${s.name}</b>${s.on ? s.desc : s.need}</span>`).join('') || '<span>같은 동아리 친구를 함께 넣으면 시너지가 켜져요</span>';
   const cb = campusBonus(G);
   $('camp').innerHTML = cb.list.length ? '<b>캠퍼스 보너스</b> · ' + cb.list.join(' · ') : '<b>캠퍼스 보너스</b> · 캠퍼스에서 과학실 · 다목적관 · 도서관 · 매점을 레벨업하면 전투가 강해져요';

@@ -446,3 +446,17 @@ const FOE_TIP = {
   rush: '돌격 적이 앞줄을 세게 때려요 → 앞줄에 방어 친구',
 };
 function planTips(plan) { const s = new Set([].concat(...plan.waves)); return ['shield', 'heal', 'sneak', 'jam', 'buff', 'rush'].filter(k => s.has(k)).slice(0, 2).map(k => FOE_TIP[k]); }
+
+/* ───────── 별 조건: 클리어 ★1 + 스테이지마다 다른 조건 2개 (본편만) ───────── */
+const STAR_COND = {
+  nodown: { name: '아무도 안 쓰러지기', icon: '💪' },
+  time:   { name: '{t}초 안에 클리어', icon: '⏱️' },
+  cut:    { name: '적 기술 2번 끊기', icon: '✋' },
+  combo:  { name: '스킬 콤보 2번', icon: '🔗' },
+  noheal: { name: '회복 친구 없이 클리어', icon: '🚫' },
+};
+function starConds(ch, st) {
+  const L = ['nodown', 'time', 'cut', 'combo', 'noheal'], a = (ch * 3 + st) % 5, b = (a + 1 + (ch + st * 2) % 4) % 5;
+  return [L[a], L[b === a ? (a + 2) % 5 : b]].map(k => ({ k, t: st === MAX_STAGE ? 90 : 55 }));
+}
+const condText = c => STAR_COND[c.k].icon + ' ' + STAR_COND[c.k].name.replace('{t}', c.t);

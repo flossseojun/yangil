@@ -30,7 +30,7 @@ const SEL = RAID_ON ? { ch: raidBossCh(), st: 3 } : TRAIN ? (() => { const ch = 
 const CH0 = SEL.ch, STAGE = SEL.st, CH = bossChOf(CH0, STAGE), CHD = CHAPTERS[CH - 1], IN_TOWER = !TRAIN && !RAID_ON && CH0 === TOWER;   // CH = 나오는 보스의 챕터
 const AK = akOf(CH);
 const PLAN = !TRAIN && !RAID_ON && !IN_TOWER ? enemyPlan(CH0, STAGE) : null, NOBOSS = !!(PLAN && !PLAN.boss);
-const LOG = { down: null, by: null };   // 무대 · 보스 모습 종류 (bosses.js)
+const LOG = { down: null, by: null, cuts: 0, combos: 0 }, CONDS = PLAN ? starConds(CH0, STAGE) : null;   // 무대 · 보스 모습 종류 (bosses.js)
 const SM = TRAIN ? Object.assign({}, stageMulOf(CH0, STAGE), { hp: stageMulOf(CH0, STAGE).hp * .7 }) : stageMulOf(CH0, STAGE), SID = RAID_ON ? '레이드' : TRAIN ? '요일 훈련' : stageName(CH0, STAGE), PLACE = RAID_ON ? clsName(raidCls().cls) : TRAIN ? `요일 훈련 · ${TK.name}` : IN_TOWER ? `도전의 탑 ${STAGE}층` : CHD.place;
 document.getElementById('stg').textContent = SID; document.getElementById('st-sub').textContent = RAID_ON ? 'CLASS RAID' : TRAIN ? 'TRAINING' : 'STAGE ' + SID;
 document.getElementById('st-place').textContent = PLACE; document.getElementById('st-title').textContent = PLACE; document.getElementById('boss-name').textContent = CHD.boss;
@@ -39,7 +39,7 @@ const nameOf = id => (ROSTER.find(f => f.id === id) || { name: id }).name;
 if (!TRAIN && !RAID_ON && !IN_TOWER) {   // 본편: 적 편성 · 조심할 점을 미리 보여 준다
   const P = enemyPlan(CH0, STAGE), ic = r => `<span class="foe" style="--c:${({ rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' })[r]}">${FOE[r].icon}<small>${FOE[r].name}</small></span>`;
   document.getElementById('st-desc').innerHTML = `${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브 ${i + 1}` : '적'}</b>${w.map(ic).join('')}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe boss">👑<small>${CHD.boss}</small></span></span>` : ''}
-    <br><small>추천 전투력 ${SM.rec.toLocaleString('ko-KR')}${planTips(P).map(t => `<br>⚠️ ${t}`).join('')}</small>`;
+    <br><small>⭐ 클리어 · ${starConds(CH0, STAGE).map(condText).join(' · ')}<br>추천 전투력 ${SM.rec.toLocaleString('ko-KR')}${planTips(P).map(t => `<br>⚠️ ${t}`).join('')}</small>`;
 }
 const introOf = id => (ROSTER.find(f => f.id === id) || { role: '' }).role.split(' · ')[0];
 
@@ -137,7 +137,7 @@ const alive = () => units.filter(u => !u.dead);
 let buffT = 0;   // 지원 스킬: 팀 공격력 +40%
 
 /* ───────── 보스 상태 ───────── */
-const B = { layer: 0, hp: LAYERS[0], trail: LAYERS[0], slamT: 3, bombT: 6.5, stun: 0, burn: 0, burnT: 0, stagger: 0, taunt: 0, dead: false, flashT: 0, spT: AK > 1 ? 7.5 : 1e9, glareT: 0, blind: 0, vanish: 0, nerf: 0 };
+const B = { brk: 0, broken: 0, layer: 0, hp: LAYERS[0], trail: LAYERS[0], slamT: 3, bombT: 6.5, stun: 0, burn: 0, burnT: 0, stagger: 0, taunt: 0, dead: false, flashT: 0, spT: AK > 1 ? 7.5 : 1e9, glareT: 0, blind: 0, vanish: 0, nerf: 0 };
 const bossCenter = new THREE.Vector3(5.2, 2.6, .4);
 const stunStars = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(additive('#ffe58a')); s.scale.set(.5, .5, 1); stunStars.add(s); } stunStars.visible = false; stunStars.position.set(5.2, 6.4, -.4); scene.add(stunStars);
 function damageBoss(n, opts = {}) {
@@ -145,7 +145,9 @@ function damageBoss(n, opts = {}) {
   if (mobsAlive().length) { damageMob(n, opts); return; }   // 잡몹이 보스를 지킨다
   if (NOBOSS || !bossAwake()) return;
   if (opts.normal && B.blind > 0) { if (Math.random() < .35) popText(bossCenter.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(0, 1.2), 1)), 'block', 'MISS'); return; }
-  const crit = opts.crit ?? Math.random() < .15, dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * (B.vanish > 0 ? .5 : 1) * rnd(.92, 1.08));
+  const cb = comboOf(opts, wasStun(B), wasBurn(B)); if (cb) showCombo(cb, opts, bossCenter.clone().add(new THREE.Vector3(0, 3, 1)));
+  const crit = (cb && cb.crit) || (opts.crit ?? Math.random() < .15), dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * (B.vanish > 0 ? .5 : 1) * (B.broken > 0 ? 2 : 1) * (cb ? cb.k : 1) * rnd(.92, 1.08));
+  if (cb && cb.spread) B.burn = Math.max(B.burn, 3);
   B.hp -= dmg; B.flashT = .12; KS.fx(crit ? 'crit' : 'hit'); if (RAID_ON) { raidDmg += dmg; const el = $('raid-dmg'); if (el) el.querySelector('b').textContent = fmt(raidDmg); }
   const at = bossCenter.clone().add(new THREE.Vector3(rnd(-1.2, 1.2), rnd(-.6, 1.4), 1));
   popText(at, crit || opts.big ? 'big' : 'mid', fmt(dmg) + (crit ? '<small>크리티컬!</small>' : ''));
@@ -212,9 +214,11 @@ function makeMob(role) {
   }
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(.8, .1), new THREE.MeshBasicMaterial({ color: '#231c17', depthTest: false })), fill = new THREE.Mesh(new THREE.PlaneGeometry(.76, .06), new THREE.MeshBasicMaterial({ color: '#ff5a4a', depthTest: false }));
   bg.position.set(0, 1.45, 0); fill.position.set(0, 1.45, .01); bg.renderOrder = fill.renderOrder = 20; g.add(bg, fill); g.userData.fill = fill;
+  const cb = new THREE.Group(), cbg = new THREE.Mesh(new THREE.PlaneGeometry(.8, .13), new THREE.MeshBasicMaterial({ color: '#231c17', depthTest: false })), cf = new THREE.Mesh(new THREE.PlaneGeometry(.76, .09), new THREE.MeshBasicMaterial({ color: '#ff2a2a', depthTest: false }));
+  cf.position.z = .01; cbg.renderOrder = cf.renderOrder = 22; cb.add(cbg, cf); cb.userData.fill = cf; cb.position.set(0, 1.66, 0); cb.visible = false; g.add(cb); g.userData.cast = cb;
   return g;
 }
-const MOB_HP = NOBOSS ? 3300 : 900;
+const MOB_HP = NOBOSS ? 2600 : 900;
 function spawnMobs(n) { spawnWave(Array.from({ length: n }, () => PLAN ? 'rush' : null)); }
 function spawnWave(roles) {
   const zs = [-1.5, 1.3, -.2, .7, -1.0];
@@ -237,7 +241,9 @@ function damageMob(n, opts = {}) {
 }
 function damageMob1(m, n, opts) {
   const guarded = m.role !== 'shield' && foeAlive('shield');   // 방패가 살아 있으면 다른 적은 피해 절반
-  const crit = opts.crit ?? Math.random() < .15, dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * (guarded ? .5 : 1) * rnd(.92, 1.08));
+  if (m.wall > 0) n *= .5;
+  const cb = comboOf(opts, wasStun(m), wasBurn(m)); if (cb) { showCombo(cb, opts, m.pos.clone().add(new THREE.Vector3(0, 2.6, 0))); if (cb.spread) mobsAlive().forEach(x => { x.burn = Math.max(x.burn || 0, 3); }); }
+  const crit = (cb && cb.crit) || (opts.crit ?? Math.random() < .15), dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * (guarded ? .5 : 1) * (cb ? cb.k : 1) * rnd(.92, 1.08));
   if (guarded && Math.random() < .25) popText(m.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'block', '🛡️ 방패가 막는 중');
   m.hp -= dmg; m.flash = .12; m.punch = .18; KS.fx(crit ? 'crit' : 'hit');
   popText(m.pos.clone().add(new THREE.Vector3(rnd(-.3, .3), 1.7, .4)), crit ? 'big' : 'mid', fmt(dmg));
@@ -252,15 +258,17 @@ function damageMob1(m, n, opts) {
   }
 }
 function stepMobs(dt) {
-  comboT = Math.max(0, comboT - dt);
+  comboT = Math.max(0, comboT - dt); RAGE.t = Math.max(0, RAGE.t - dt); MOBS.forEach(m => { if (m.wall > 0) m.wall -= dt; });
   if (!firstSpawn) { firstSpawn = true; spawnWave(WAVE_LIST[0]); sayBoss(PLAN ? `${mobName()} 무리가 나타났다!${WAVES > 1 ? ` (웨이브 1/${WAVES})` : ''}` : `${mobName()} 떼가 나타났다!`, 3.4); }
   MOBS.forEach(m => {
     if (m.dead) return;
     if (m.y > 0) { m.y = Math.max(0, m.y - dt * 9); if (!m.y) KS.fx('hit'); }
     m.bob += dt * 6; m.flash = Math.max(0, (m.flash || 0) - dt);
     const live = alive(); if (!live.length) return;
-    const F = m.role ? FOE[m.role] : null, dmg = 110 * SM.dmg * (F ? F.dmg : 1) * (m.role !== 'buff' && foeAlive('buff') ? 1.3 : 1) * (NOBOSS ? 1.6 : 1);
-    if (!m.y && F) foeSkill(m, dt, live);
+    if (m.burn > 0) { m.burn -= dt; m.burnT = (m.burnT || 0) + dt; if (m.burnT >= 1) { m.burnT = 0; damageMob1(m, 150 * SM.hp * .5, { crit: false, normal: true }); if (m.dead) return; } }
+    if (m.stun > 0) { m.stun -= dt; m.g.userData.cast.visible = false; m.g.position.set(m.pos.x, m.y, m.pos.z); m.g.rotation.y = Math.sin(m.bob * 3) * .3; return; }
+    const F = m.role ? FOE[m.role] : null, dmg = 110 * SM.dmg * (F ? F.dmg : 1) * (m.role !== 'buff' && foeAlive('buff') ? 1.3 : 1) * (RAGE.t > 0 ? 1.5 : 1) * (NOBOSS ? 1.6 : 1);
+    if (!m.y && F) { foeSkill(m, dt, live); if (stepCast(m, dt, live, dmg)) return; }
     // 닌자: 내려앉고 조금 뒤 우리 뒷줄 뒤로 순간이동해서 맨 뒤 친구를 노린다
     const back = live.reduce((a, u) => u.pos.x < a.pos.x ? u : a, live[0]);
     const tgt = m.role === 'sneak' && m.warped ? (m.mark && !m.mark.dead ? m.mark : back) : live.reduce((a, u) => u.pos.distanceTo(m.pos) < a.pos.distanceTo(m.pos) ? u : a, live[0]);
@@ -281,6 +289,31 @@ function stepMobs(dt) {
     else { KS.fx('reveal'); sayBoss(`${ARENA.name()}이(가) 깨어났다!`, 3); shake(.25, .5); flash(ARENA.hitColor, 8, bossCenter, .8); B.slamT = 2; B.bombT = 5; }
   }
 }
+// 큰 기술: 빨간 게이지가 다 차면 터진다. 기절 스킬로 끊을 수 있다
+const CAST = {
+  rush: { name: '필살 박치기', t: 2.6, cd: [10, 13] },
+  shield: { name: '철벽 방어', t: 3, cd: [12, 15] },
+  heal: { name: '전체 치료', t: 2.8, cd: [11, 14] },
+  jam: { name: '전파 폭풍', t: 2.6, cd: [11, 14] },
+  buff: { name: '총공격 깃발', t: 2.8, cd: [12, 15] },
+};
+function stepCast(m, dt, live, dmg) {
+  const C = CAST[m.role]; if (!C) return false;
+  const bar = m.g.userData.cast;
+  if (!m.cast) { if (m.castCd == null) m.castCd = rnd(5, 8); if ((m.castCd -= dt) <= 0) { m.cast = C.t; popText(m.pos.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', `⚠️ ${C.name} 준비!`); KS.fx('warn'); } else { bar.visible = false; return false; } }
+  m.cast -= dt; bar.visible = true; bar.userData.fill.scale.x = Math.max(.01, 1 - m.cast / C.t); bar.userData.fill.position.x = -.38 * (m.cast / C.t);
+  if (m.cast > 0) { m.g.position.set(m.pos.x, m.y + Math.abs(Math.sin(m.bob * 4)) * .08, m.pos.z); return true; }   // 준비하는 동안은 멈춰서 부들부들
+  m.cast = 0; m.castCd = rnd(C.cd[0], C.cd[1]); bar.visible = false; flash(FOE_COLOR[m.role], 4, m.pos.clone().add(new THREE.Vector3(0, .8, 0)), .5); shake(.15, .3);
+  const front = live.reduce((a, u) => u.pos.x > a.pos.x ? u : a, live[0]);
+  if (m.role === 'rush') { LOG.by = 'rush'; hurt(front, dmg * 3); popText(front.pos.clone().add(new THREE.Vector3(0, 3, 0)), 'big', '💥 필살 박치기!'); }
+  if (m.role === 'shield') { MOBS.forEach(x => { if (!x.dead) x.wall = 4; }); popText(m.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'big', '🛡️ 철벽! 4초 동안 피해 -50%'); }
+  if (m.role === 'heal') { MOBS.forEach(x => { if (!x.dead) { const h = Math.round(x.max * .2); x.hp = Math.min(x.max, x.hp + h); popText(x.pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'heal', '+' + fmt(h)); } }); }
+  if (m.role === 'jam') { live.forEach(u => { u.gauge = Math.max(0, u.gauge - .35); }); popText(m.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'big', '📡 전파 폭풍! 게이지 -35%'); }
+  if (m.role === 'buff') { RAGE.t = 8; popText(m.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'big', '🚩 총공격! 적 공격 +50%'); }
+  return false;
+}
+const RAGE = { t: 0 };
+function cutCast(m) { m.cast = 0; m.castCd = rnd(8, 11); m.g.userData.cast.visible = false; LOG.cuts++; popText(m.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), 'big', '✋ 끊었다!'); KS.fx('break'); }
 // 역할별 특수 행동
 function foeSkill(m, dt, live) {
   if (m.role === 'sneak' && !m.warped && (m.skT -= dt) <= 0) {
@@ -417,8 +450,31 @@ function screenFlash(color, op) { const el = $('flash'); el.style.background = c
 function shockwave(at, color, size = 4) { const ring = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(at.x, .05, at.z); scene.add(ring); tween(.5, k => { ring.scale.setScalar(.3 + k * size); ring.material.opacity = 1 - k; }, () => scene.remove(ring)); }
 
 // 스킬 실행: 연출 → 맞을 때 피해 → 끝나면 보스 효과
+let castNo = 0, GT = 0; const comboSeen = new Set();
+// 콤보 판정은 넉넉하게: 기절은 풀린 뒤 2.5초, 화상은 꺼진 뒤 3초까지
+const wasStun = o => (o.stun || 0) > 0 || GT - (o.stunAt ?? -99) < 2.5, wasBurn = o => (o.burn || 0) > 0 || GT - (o.burnAt ?? -99) < 3;
+// 콤보: 기절한 적에게 돌격 스킬 +50% · 화상 입은 적에게 폭발 스킬 +30%(화상 번짐) · 약해진 적에게 마법 스킬은 무조건 크리티컬
+function comboOf(opts, stunned, burning) {
+  if (!opts.role) return null;
+  if (opts.role === 'striker' && stunned) return { k: 1.5, t: '기절 강타' };
+  if (opts.role === 'blaster' && burning) return { k: 1.3, t: '화상 폭발', spread: true };
+  if (opts.role === 'mage' && weakT > 0) return { k: 1, t: '약점 마법', crit: true };
+  return null;
+}
+function showCombo(c, opts, at) {
+  if (comboSeen.has(opts.cast)) return; comboSeen.add(opts.cast); LOG.combos++;
+  KS.fx('charge'); popText(at, 'big', `🔗 ${c.t} 콤보!`);
+  const el = $('combo'); if (el) { el.innerHTML = `<b>🔗</b> ${c.t} 콤보!<small>${c.crit ? '무조건 크리티컬' : `피해 +${Math.round((c.k - 1) * 100)}%`}${c.spread ? ' · 화상 번짐' : ''}</small>`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+}
+// 보스 브레이크: 기절·끊기를 모으면 5초 기절 + 받는 피해 2배
+function addBreak(n, cut) {
+  if (B.broken > 0 || RAID_ON && false) return;
+  if (cut) { LOG.cuts++; popText(bossCenter.clone().add(new THREE.Vector3(0, 3, 0)), 'info', '✋ 끊었다!'); }
+  B.brk = Math.min(100, (B.brk || 0) + n);
+  if (B.brk >= 100) { B.brk = 0; B.broken = 5; B.stun = Math.max(B.stun, 5); cancelBombs(); KS.fx('break'); shake(.3, .6); screenFlash('#ffd23f', .55); flash('#ffd23f', 9, bossCenter, .9); popText(bossCenter.clone().add(new THREE.Vector3(0, 3.4, 0)), 'big', 'BREAK! 받는 피해 2배'); }
+}
 function castSkill(u, big) {
-  KS.fx('cast');
+  KS.fx('cast'); castNo++;
   if (big) speak(u.id, (SKILL_SPEC[u.id] || {}).say || u.st.skill);
   const base = SKILL_SPEC[u.id] || ROLE_SPEC[u.st.role], s = Object.assign({}, base, { sc: big ? 2.4 : 1.6 });
   const teamSkill = !s.dmg && !s.after;
@@ -434,13 +490,23 @@ function castSkill(u, big) {
   if (s.gauge) alive().forEach(x => { if (x !== u) x.gauge = Math.min(1, x.gauge + s.gauge); });
   if (s.veil) veilT = Math.max(veilT, s.veil);
   const bossFx = sp => {
+    const live = mobsAlive();
+    if (live.length) {   // 적 팀: 기절은 기술 준비를 끊고, 화상은 모두에게
+      if (sp.stun || sp.sleep) { KS.fx('stun'); live.forEach(m => { m.stun = Math.max(m.stun || 0, sp.stun || sp.sleep); m.stunAt = GT + m.stun; if (m.cast) cutCast(m); }); }
+      if (sp.burn) live.forEach(m => { m.burn = Math.max(m.burn || 0, sp.burn); m.burnAt = GT + m.burn; });
+      if (sp.weak) { weakT = Math.max(weakT, sp.weak); popText(live[0].pos.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', '약해졌다!'); }
+      return;
+    }
+    if (sp.stun || sp.sleep) addBreak(bombs.length ? 50 : 34, bombs.length);
+    if (sp.stun || sp.sleep) B.stunAt = GT + (sp.stun || sp.sleep);
+    if (sp.burn) B.burnAt = GT + sp.burn;
     if (sp.stun) { KS.fx('stun'); B.stun = Math.max(B.stun, sp.stun); cancelBombs(); popText(bossCenter.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', '기절!'); }
     if (sp.sleep) { B.stun = Math.max(B.stun, sp.sleep); cancelBombs(); popText(bossCenter.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', '쿨쿨…'); const z = iconSprite('zzz', 1); z.position.copy(bossCenter).add(new THREE.Vector3(.6, 2, 1)); tween(sp.sleep, k => { z.position.y += .004; z.material.opacity = 1 - k * .6; }, () => scene.remove(z)); }
     if (sp.burn) { B.burn = Math.max(B.burn, sp.burn); }
     if (sp.weak) { weakT = Math.max(weakT, sp.weak); popText(bossCenter.clone().add(new THREE.Vector3(0, 1.8, 0)), 'info', '약해졌다!'); }
     if (sp.confuse) { B.miss += sp.confuse; popText(bossCenter.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', '???'); }
   };
-  const run = (sp, done) => VIS[sp.v](u, Object.assign({ sc: s.sc }, sp), i => { if (sp.dmg) damageBoss(sp.dmg * SYNERGY * u.st.lvm * (['blaster', 'mage'].includes(u.st.role) ? CB.magic : 1) * (buffT > 0 ? 1.2 : 1) * (B.nerf > 0 ? .7 : 1), { big: sp.n === 1 || i === sp.n - 1, crit: sp.crit && Math.random() < .5 ? true : undefined }); }, () => { bossFx(sp); done && done(); });
+  const run = (sp, done) => VIS[sp.v](u, Object.assign({ sc: s.sc }, sp), i => { if (sp.dmg) damageBoss(sp.dmg * SYNERGY * u.st.lvm * (['blaster', 'mage'].includes(u.st.role) ? CB.magic : 1) * (buffT > 0 ? 1.2 : 1) * (B.nerf > 0 ? .7 : 1), { big: sp.n === 1 || i === sp.n - 1, crit: sp.crit && Math.random() < .5 ? true : undefined, role: u.st.role, cast: castNo }); }, () => { bossFx(sp); done && done(); });
   run(s, () => { if (s.after) run(Object.assign({ color: s.color }, s.after), () => { if (big) finisher(s, false); }); else if (big) finisher(s, teamSkill); });
   if (big && teamSkill) tween(.35, null, () => finisher(s, true));
 }
@@ -698,7 +764,7 @@ function nextSquad() {
 let started = false, over = false, paused = false, speed = 1, clockT = TIME_LIMIT, introT = 1.6;
 function finish(win) {
   if (over) return; over = true; KS.jingle(win);
-  const left = alive().length, stars = win ? (left === 5 ? 3 : left >= 3 ? 2 : 1) : 0;
+  const left = alive().length, met = CONDS ? CONDS.map(c => condMet(c, win)) : null, stars = !win ? 0 : CONDS ? 1 + met.filter(Boolean).length : (left === 5 ? 3 : left >= 3 ? 2 : 1);
   const base = win ? { know: 20 + stars * 10, snack: 10 + stars * 8, power: 8 + stars * 6, coin: 12 + stars * 6 } : { know: 5, snack: 3, power: 0, coin: 3 };
   const rw = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.round(v * SM.reward)]));
   const g = loadCampus(); let unlocked = false, chapOpen = 0, bondUp = [], newStars = 0, tickets = 0, gearGot = null, lvUps = [], xpGain = 0, trainMsg = '', treasureGot = null, xpRows = [], trainGear = [], broke = false;
@@ -764,6 +830,7 @@ function finish(win) {
     const pct = (lv, xp) => lv >= MAX_LV ? 100 : Math.round(xp / xpNeed(lv) * 100);
     const team = xpRows.map(r => `<div class="rt-f${r.up ? ' up' : ''}"><img src="${svgURL(kitHeadSVG(r.id))}" alt=""><b>${nameOf(r.id)}</b><span class="rt-lv">Lv.<i data-lv="${r.lv1}">${r.lv0}</i></span><i class="rt-xp"><u style="width:${pct(r.lv0, r.xp0)}%" data-to="${pct(r.lv1, r.xp1)}" data-up="${r.up ? 1 : 0}"></u></i><small>+${xpGain}</small>${r.up ? '<em>LEVEL UP!</em>' : ''}${win && bondUp.includes(r.id) ? `<span class="rt-h">${drawIcon('heart', 12)}+1</span>` : ''}</div>`).join('');
     $('r-time').innerHTML = `<div class="rt-stat">${win || TRAIN ? `<span><small>걸린 시간</small><b>${Math.round(TIME_LIMIT - clockT)}초</b></span>` : ''}<span><small>남은 친구</small><b>${left} / ${units.length}</b></span><span><small>잡몹 처치</small><b>${mobKills}</b></span>${bestCombo > 1 ? `<span><small>최고 콤보</small><b>${bestCombo}</b></span>` : ''}${TRAIN ? `<span><small>오늘 남은 훈련</small><b>${Math.max(0, TRAIN_MAX - ((loadCampus() || {}).train || { n: 0 }).n)}번</b></span>` : ''}</div>
+      ${CONDS ? `<div class="rt-conds"><span class="${win ? 'ok' : ''}">⭐ 클리어</span>${CONDS.map((c, i) => `<span class="${met[i] ? 'ok' : ''}">${condText(c)}</span>`).join('')}</div>` : ''}
       ${team ? `<div class="rt-team${xpRows.length > 5 ? ' many' : ''}">${team}</div>` : ''}
       ${chips.length ? `<div class="rt-chips">${chips.map(([ic, tx, c], i) => `<span style="--c:${c};animation-delay:${.6 + i * .15}s">${drawIcon(ic, 18)}${tx}</span>`).join('')}</div>` : ''}
       ${RAID_ON ? `<div class="raid-res"><small>${clsName(raidMsg.cls)}에 더한 피해</small><b data-n="${raidMsg.d}">0</b><span>친구 ${RAID_ALL.length}명 · ${SQUADS.length}조 출격 · 내 이번 주 합계 ${fmt(raidMsg.total)} · 광폭화 ${raidRage}단계 · 오늘 남은 도전 ${raidMsg.left}번</span></div>` : ''}
@@ -796,6 +863,17 @@ if (RAID_ON) { document.getElementById('st-title').textContent = `반 대항 레
 $('go').onclick = () => { if (RAID_ON) skipWaves(); KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon', 'ginkgo', 'neon', 'storm', 'ghost'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
 $('r-retry').onclick = () => location.reload();
 // 이기면 바로 다음 스테이지로 (동네 마지막이면 새로 열린 동네 1스테이지)
+// 별 조건 확인
+function condMet(c, win) {
+  if (!win && c.k !== 'cut' && c.k !== 'combo') return false;
+  if (c.k === 'nodown') return units.every(u => !u.dead);
+  if (c.k === 'time') return TIME_LIMIT - clockT <= c.t;
+  if (c.k === 'cut') return LOG.cuts >= 2;
+  if (c.k === 'combo') return LOG.combos >= 2;
+  if (c.k === 'noheal') return !units.some(u => u.st.role === 'healer');
+  return false;
+}
+function drawObjs() { const el = $('objs'); if (!el || !CONDS) return; const h = CONDS.map(c => `<span class="${condMet(c, true) && (c.k !== 'time' || !over) && !(c.k === 'nodown' && units.some(u => u.dead)) ? 'ok' : ''}">${condText(c)}${c.k === 'cut' ? ` ${Math.min(2, LOG.cuts)}/2` : c.k === 'combo' ? ` ${Math.min(2, LOG.combos)}/2` : ''}</span>`).join(''); if (el.innerHTML !== h) el.innerHTML = h; }
 // 진 이유를 한 줄로: 시간 · 먼저 쓰러진 친구 · 남은 적
 function loseTip() {
   const left = MOBS.filter(m => !m.dead).map(m => m.role), d = LOG.down, has = r => left.includes(r), team = units.map(u => u.st);
@@ -826,11 +904,12 @@ function step(dt) {
   runTweens(dt);
   if (!started || over) return;
   if (introT > 0) { introT -= dt; }
-  clockT -= dt; if (clockT <= 0) { clockT = 0; finish(false); }
+  GT += dt; clockT -= dt; if (clockT <= 0) { clockT = 0; finish(false); }
   if (RAID_ON && !over && SQUADS.length > 1 && (squadT += dt) >= squadLen() && squadNo < SQUADS.length - 1) nextSquad();
   // 보스
   B.flashT = Math.max(0, B.flashT - dt); B.taunt = Math.max(0, B.taunt - dt); buffT = Math.max(0, buffT - dt); weakT = Math.max(0, weakT - dt); hasteT = Math.max(0, hasteT - dt); veilT = Math.max(0, veilT - dt); B.blind = Math.max(0, B.blind - dt); B.vanish = Math.max(0, B.vanish - dt); B.nerf = Math.max(0, B.nerf - dt);
   if (B.burn > 0) { B.burn -= dt; B.burnT += dt; if (B.burnT >= 1) { B.burnT = 0; damageBoss(150, { crit: false }); } }
+  B.broken = Math.max(0, B.broken - dt);
   if (B.stun > 0) B.stun -= dt;
   else if (B.stagger > 0) B.stagger -= dt;
   else if (introT <= 0 && bossAwake()) {
@@ -898,7 +977,8 @@ function frame() {
     u.bar.style.left = x + 'px'; u.bar.style.top = y + 'px'; u.bar.style.opacity = u.dead ? 0 : 1;
     u.bar.querySelector('i').style.width = (u.hp / u.max * 100) + '%';
   });
-  if (NOBOSS) { const el = $('boss-name'), t = `웨이브 ${Math.min(wave + 1, WAVES)}/${WAVES} · 남은 적 ${mobsAlive().length}`; if (el.textContent !== t) el.textContent = t; }
+  drawObjs();
+  { const bk = $('brk'); if (bk) { const w = B.broken > 0 ? 100 : B.brk || 0; bk.firstElementChild.style.width = w + '%'; bk.classList.toggle('on', B.broken > 0); } }
   // 보스 체력바 (3겹)
   B.trail += (Math.max(0, B.hp) - B.trail) * Math.min(1, real * 3);
   const L = LAYERS[B.layer];
