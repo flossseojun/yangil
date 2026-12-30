@@ -1108,3 +1108,34 @@ let evT = 0; K.HOOK.tick.push(dt => { if ((evT += dt) > 2) { evT = 0; syncEV(); 
 if (G.decoRefund) { setTimeout(() => K.toast(`꾸미기가 없어져서 쓴 체력 ${G.decoRefund}을 돌려받았어요`), 2500); delete G.decoRefund; }
 K.save();
 Object.assign(K, { openRD, openTown, openDist, openADV, openEV, evState, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });
+
+/* ───────── 홈 화면 앱 안내: 브라우저로 열면 주소창이 화면을 가려서, 처음 몇 번은 「홈 화면에 추가」를 알려 준다 ───────── */
+const A2HS_KEY = 'yangil.kingdom.a2hs', isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+let a2hsEvt = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); a2hsEvt = e; const b = document.querySelector('[data-a2=install]'); if (b) b.hidden = false; });
+const SHARE_IC = '<svg width="18" height="20" viewBox="0 0 18 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M9 14V2M4.5 6.5 9 2l4.5 4.5M5 9H3v11h12V9h-2"/></svg>';
+function openA2HS(force) {
+  if (isStandalone() || cloudInApp()) return;
+  const ios = isIOS(), and = /Android/.test(navigator.userAgent); if (!force && !ios && !and) return;
+  let n = 0; try { n = localStorage.getItem(A2HS_KEY); } catch (e) {} if (!force && (n === 'no' || +n >= 3)) return;
+  if (!force) try { localStorage.setItem(A2HS_KEY, String((+n || 0) + 1)); } catch (e) {}
+  const st = campStats(G), linked = cloudState().on;
+  const steps = ios ? [`${SHARE_IC} <b>공유</b> 버튼 누르기<small>아이폰은 주소창의 <b>⋯</b> 버튼 → 공유, 아이패드는 오른쪽 위에 있어요</small>`, '<b>홈 화면에 추가</b> 누르기<small>안 보이면 목록을 아래로 내려 보세요</small>', '오른쪽 위 <b>추가</b> 누르기', '홈 화면의 <b>양일 캠퍼스</b> 아이콘으로 열기']
+    : ['오른쪽 위 <b>⋮</b> 메뉴 누르기', '<b>홈 화면에 추가</b> 또는 <b>앱 설치</b> 누르기', '<b>설치</b>(추가) 누르기', '홈 화면의 <b>양일 캠퍼스</b> 아이콘으로 열기'];
+  const m = document.createElement('div'); m.className = 'modal a2hs'; document.body.appendChild(m);
+  m.innerHTML = `<div class="sheet" role="dialog" aria-label="홈 화면에 추가"><div class="sh-top"><b>📱 앱처럼 꽉 찬 화면으로 하기</b><button class="x" data-a2="close" aria-label="닫기">${drawIcon('close', 18)}</button></div>
+    <p class="sv">브라우저로 열면 위아래 주소창이 화면을 가려요. 홈 화면에 추가해서 열면 주소창 없이 <b>꽉 찬 화면</b>으로 할 수 있어요.</p>
+    <ol class="a2-steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol>
+    ${st.stages > 0 && !linked && ios ? '<p class="sv warn">홈 화면 앱은 기록을 따로 저장해요. 지금 기록을 이어 가려면 먼저 <b>수첩 → 저장 → 구글 연동</b>을 해 두고, 앱에서도 같은 구글로 로그인하세요.</p>' : ''}
+    <div class="sv-row"><button class="claim" data-a2="install" ${a2hsEvt ? '' : 'hidden'}>지금 설치하기</button>${st.stages > 0 && !linked && ios ? '<button class="claim" data-a2="link">구글 연동 먼저 하기</button>' : ''}<button class="claim alt" data-a2="close">알겠어요</button></div>
+    <button class="link a2-never" data-a2="never">다시 보지 않기</button></div>`;
+  m.hidden = false;
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-a2]'); if (e.target !== m && !b) return; const k = b ? b.dataset.a2 : 'close';
+    if (k === 'install' && a2hsEvt) { a2hsEvt.prompt(); a2hsEvt = null; }
+    if (k === 'never') try { localStorage.setItem(A2HS_KEY, 'no'); } catch (e) {}
+    if (k === 'link') { m.remove(); openNB('save'); return; }
+    m.remove();
+  });
+}
+setTimeout(() => openA2HS(false), 1200);
