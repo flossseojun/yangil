@@ -106,9 +106,10 @@ function renderFoes() {
   const P = planFor(ch, stage, ch === TOWER ? 'tower' : 'main'), C = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' };
   const ic = r => `<span class="foe" style="--c:${C[r]}" title="${FOE[r].desc}">${drawIcon(FOE[r].icon, 16)}<small>${FOE[r].name}</small></span>`;
   el.innerHTML = `<div class="fw-row">${P.waves.map((w, i) => `<span class="fw"><b>${P.waves.length > 1 ? `웨이브${i + 1}` : '적'}</b>${formGrid(w, C)}</span>`).join('')}${P.boss ? `<span class="fw"><b>보스</b><span class="foe" style="--c:#ffd23f">${drawIcon('crown', 16)}<small>${CHAPTERS[ch - 1].boss}</small></span></span>` : ''}</div>
+    ${(() => { const cls = [...new Set([].concat(...P.waves).map(r => FOE[r].cls))], good = [...new Set(cls.map(beaterOf))]; return good.length ? `<div class="st-meta aff">${drawIcon('check', 14)}유리한 역할 ${good.map(r => `<span class="cnd" style="--c:${ROLES[r].color}">${ROLES[r].name}</span>`).join('')}<button class="chip" data-info="aff">상성표</button></div>` : ''; })()}
     <div class="st-meta">${ch === TOWER ? `<span class="cnd">${drawIcon('tower', 14)}${stage}층${P.boss ? ' 보스' : ''}</span>` : `<span class="cnd">${drawIcon('star', 14)}클리어</span>${starConds(ch, stage).map(condShort).join('')}`}</div>`;
 }
-const INFO = {};
+const INFO = { aff: '상성 (화살표 쪽에 강함 · 피해 ×1.3)\n방어 → 돌격 → 마법 → 회복 → 폭발 → 지원 → 방어\n적도 똑같이 적용돼요' };
 function renderField() {
   const L = form.map((id, i) => ({ id, i, p: SLOT_UI[i] }));
   $('field').innerHTML = '<span class="row-lab" style="left:8%">뒷줄</span><span class="row-lab" style="left:46%">중간</span><span class="row-lab" style="right:8px">앞줄 · 적 쪽 →</span>' +
@@ -121,12 +122,14 @@ function renderField() {
   const actTxt = act.map(p => `${p.name} (${perkText(p)})`).join('\n');
   // 콤보 안내: 상태를 거는 친구와 받아치는 친구가 둘 다 있어야 켜진다
   const sk = id => { const x = skillOf(id); return Object.assign({}, x, x.after || {}); }, has = (k, ex) => team.some(id => (k === 'stun' ? sk(id).stun || sk(id).sleep : sk(id)[k]) && id !== ex);
-  const cmb = [['기절 강타', '기절', 'striker', 'stun'], ['화상 폭발', '화상', 'blaster', 'burn'], ['약점 마법', '약화', 'mage', 'weak']].map(([n, st, role, k]) => { const hit = team.filter(id => kitOf(id).role === role); return { n, st, role, on: hit.some(h => has(k, hit.length > 1 ? null : h)) }; });
+  // 상태를 건 친구와 받아치는 친구가 서로 다른 역할이어야 콤보 (같은 역할끼리는 안 됨)
+  const setBy = k => team.filter(id => { const x = sk(id); return k === 'stun' ? x.stun || x.sleep : x[k]; }).map(id => kitOf(id).role);
+  const cmb = [['기절 폭격', '기절', 'blaster', 'stun'], ['불꽃 마법', '화상', 'mage', 'burn'], ['약점 강타', '약화', 'striker', 'weak']].map(([n, st, role, k]) => ({ n, st, role, on: team.some(id => kitOf(id).role === role) && setBy(k).some(r => r !== role) }));
   const synOn = syn.filter(x => x.on), cOn = cmb.filter(c => c.on);
   $('perks').innerHTML = selSlot >= 0 ? `<span class="chip on">${nameOf(form[selSlot])} → 옮길 칸 누르기</span>`
     : `<button class="chip${act.length ? ' on' : ''}" data-info="perk">${drawIcon('sparkle', 14)}특기 ${act.length}</button><button class="chip${cOn.length ? ' on' : ''}" data-info="combo">${drawIcon('chain', 14)}콤보 ${cOn.length}</button><button class="chip${synOn.length ? ' on' : ''}" data-info="syn">${drawIcon('friends', 14)}시너지 ${synOn.length}</button>`;
   INFO.perk = act.length ? actTxt : '친구를 맞는 줄에 두면 자리 특기가 켜져요';
-  INFO.combo = cmb.map(c => `${c.n}: ${c.on ? '가능' : `${c.st} + ${ROLES[c.role].name} 필요`}`).join('\n');
+  INFO.combo = cmb.map(c => `${c.n}: ${c.on ? '가능' : `${c.st} 거는 다른 역할 + ${ROLES[c.role].name} 필요`}`).join('\n');
   INFO.syn = synOn.length ? synOn.map(x => `${x.name}: ${x.desc}`).join('\n') : '같은 동아리 친구를 함께 넣으면 시너지가 켜져요';
   $('syn').innerHTML = '';
   const cb = campusBonus(G);

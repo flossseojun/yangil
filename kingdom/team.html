@@ -241,6 +241,7 @@
   .foes .ico, .perks .ico, .cmb .ico, .slot .perk .ico { display: inline-block; } .foes .st-meta { justify-content: flex-start; } .perks { margin: 6px 0 0; }
   .chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; margin: 0 4px 4px 0; padding: 0 10px; border: 2px solid var(--ink, #231c17); border-radius: 8px; background: #efe9df; color: #7b7266; font: 13px Maple, sans-serif; cursor: pointer; } .chip.on { background: #ffd23f; color: var(--ink, #231c17); } .chip .ico { display: inline-block; }
   .st-meta { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; } .cnd { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 8px; background: #fff; border: 2px solid #231c17; font: 12px Maple, sans-serif; color: #231c17; } .cnd .ico { display: inline-block; } .cnd.rec { background: #efe9df; }
+  .st-meta.aff { align-items: center; font-size: 12px; } .st-meta.aff .cnd { background: var(--c); border-color: #231c17; } .st-meta.aff .chip { height: 24px; padding: 0 8px; }
   .flash { white-space: pre-line; }
 </style>
 </head>
@@ -269,17 +270,17 @@
 </div>
 <div class="foot bottom"><span class="pow" id="pow"></span><button class="btn sub" id="auto">자동 편성</button><button class="btn go" id="go">전투 시작</button></div>
 <div class="modal" id="pf" hidden></div>
-<script src="../avatar.js?v=1798720000"></script>
-<script src="../avatar2.js?v=1798720000"></script>
-<script src="../avatar3.js?v=1798720000"></script>
-<script src="../scene.js?v=1798720000"></script>
-<script src="../fullbody.js?v=1798720000"></script>
-<script src="roster.js?v=1798720000"></script>
-<script src="kits.js?v=1798720000"></script>
-<script src="ui.js?v=1798720000"></script>
-<script src="audio.js?v=1798720000"></script>
-<script src="profiles.js?v=1798720000"></script>
-<script src="team.js?v=1798720000"></script>
+<script src="../avatar.js?v=1798730000"></script>
+<script src="../avatar2.js?v=1798730000"></script>
+<script src="../avatar3.js?v=1798730000"></script>
+<script src="../scene.js?v=1798730000"></script>
+<script src="../fullbody.js?v=1798730000"></script>
+<script src="roster.js?v=1798730000"></script>
+<script src="kits.js?v=1798730000"></script>
+<script src="ui.js?v=1798730000"></script>
+<script src="audio.js?v=1798730000"></script>
+<script src="profiles.js?v=1798730000"></script>
+<script src="team.js?v=1798730000"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
 import { shootAll, openViewer, closeViewer } from './chibishot.js';

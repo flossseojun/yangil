@@ -3,12 +3,18 @@
 /* ───────── 역할 ───────── */
 const ROLES = {
   tank:    { name: '방어', color: '#7fb3ff', icon: 'shield', hp: 3400, atk: 120, rate: 1.1, melee: true, cd: 15, desc: '보호막 · 보스 공격을 대신 받음' },
-  striker: { name: '돌격', color: '#ff8a5c', icon: 'bolt', hp: 2500, atk: 170, rate: .9, melee: true, cd: 10, desc: '피해 + 보스 기절 · 폭탄 취소' },
+  striker: { name: '돌격', color: '#ff8a5c', icon: 'bolt', hp: 2500, atk: 170, rate: .9, melee: true, cd: 10, desc: '피해 + 기절 · 폭탄 취소' },
   blaster: { name: '폭발', color: '#ffb84d', icon: 'boom', hp: 1900, atk: 135, rate: 1.25, cd: 12, desc: '폭발 피해 + 화상' },
-  mage:    { name: '마법', color: '#b48bff', icon: 'star', hp: 1800, atk: 150, rate: 1.3, cd: 13, desc: '강한 한 방' },
+  mage:    { name: '마법', color: '#b48bff', icon: 'star', hp: 1800, atk: 150, rate: 1.3, cd: 13, desc: '강한 한 방 · 화상 입은 적에게 콤보' },
   healer:  { name: '회복', color: '#7dff9e', icon: 'heart', hp: 1800, atk: 90, rate: 1.4, cd: 11, desc: '모두 체력 회복' },
-  support: { name: '지원', color: '#ffd779', icon: 'note', hp: 2000, atk: 110, rate: 1.2, cd: 12, desc: '팀 공격력 증가 · 스킬 충전' },
+  support: { name: '지원', color: '#ffd779', icon: 'note', hp: 2000, atk: 110, rate: 1.2, cd: 12, desc: '팀 공격력 증가 · 스킬 충전 · 적 약화' },
 };
+// 상성: 한 바퀴로 돈다. 왼쪽이 오른쪽에 강하다 (우리 → 적, 적 → 우리 똑같이). 강하면 피해 ×1.3, 약하면 ×0.75
+// 방어 → 돌격 → 마법 → 회복 → 폭발 → 지원 → 방어
+const ROLE_BEATS = { tank: 'striker', striker: 'mage', mage: 'healer', healer: 'blaster', blaster: 'support', support: 'tank' };
+const ROLE_WHY = { tank: '돌격을 막아 내요', striker: '몸 약한 마법을 덮쳐요', mage: '한 방이 회복보다 세요', healer: '화상을 씻어 내요', blaster: '뒤에 모인 지원을 휩쓸어요', support: '약화로 방어를 무너뜨려요' };
+const affinity = (att, def) => !att || !def ? 1 : ROLE_BEATS[att] === def ? 1.3 : ROLE_BEATS[def] === att ? .75 : 1;
+const beaterOf = r => Object.keys(ROLE_BEATS).find(k => ROLE_BEATS[k] === r);
 const ROLE_ORDER = ['tank', 'striker', 'blaster', 'mage', 'healer', 'support'];
 
 /* ───────── 친구별 구성: [역할, 스킬 이름, 장비, 옷, 동아리 태그] ───────── */
@@ -132,8 +138,9 @@ const SYNERGIES = [
   { id: 'sport', tags: ['sport'], name: '체육부', need: '운동부 친구 3명', test: tags => tags.sport >= 3, desc: '근접 공격 +15%', fx: { melee: 1.15 } },
   { id: 'star', tags: ['choa'], name: '별빛 관측', need: '초아(울 사이언스) 2명', test: tags => tags.choa >= 2, desc: '스킬 피해 +10% · 충전 +10%', fx: { skill: 1.1, charge: 1.1 } },
   { id: 'council', tags: ['council'], name: '학생회 결재', need: '학생회 2명', test: tags => tags.council >= 2, desc: '모두 최대 체력 +10% · 받는 피해 -5%', fx: { hp: 1.1, guard: .95 } },
+  { id: 'balance', tags: [], name: '균형 잡힌 팀', need: '서로 다른 역할 4가지 이상', test: tags => Object.keys(tags).filter(k => k.startsWith('role:')).length >= 4, desc: '스킬 피해 +10% · 모두 최대 체력 +10%', fx: { skill: 1.1, hp: 1.1 } },
 ];
-function teamTags(ids) { const t = {}; ids.forEach(id => clubsOf(id).forEach(g => { t[g] = (t[g] || 0) + 1; })); return t; }
+function teamTags(ids) { const t = {}; ids.forEach(id => { clubsOf(id).forEach(g => { t[g] = (t[g] || 0) + 1; }); const r = 'role:' + kitOf(id).role; t[r] = (t[r] || 0) + 1; }); return t; }
 function teamSynergy(ids) { const tags = teamTags(ids); return SYNERGIES.map(s => Object.assign({ on: s.test(tags) }, s)); }
 function teamFx(ids) { const fx = { skill: 1, ranged: 1, hp: 1, charge: 1, heal: 1, guard: 1, melee: 1 }; teamSynergy(ids).filter(s => s.on).forEach(s => Object.entries(s.fx).forEach(([k, v]) => { fx[k] *= v; })); return fx; }
 function power(id) { const r = ROLES[kitOf(id).role]; return Math.round(r.hp / 4 + r.atk * 4); }
@@ -209,19 +216,19 @@ const SKILL_SPEC = {
   sunbi: S('aura', 'makeup', '#ff9ad5', { heal: .25, buff: 4, say: '메이크업 완성!' }),
   seungmin: S('wave', 'note', '#ffd779', { hot: .45, heal: .05, say: '♪ 치유의 노래' }),
   // 지원
-  ryun: S('aura', 'map', '#ffd779', { haste: 5, gauge: .15, say: '지름길 이쪽이야!' }),
-  mingyeol: S('wave', 'laugh', '#ffd779', { confuse: 2, gauge: .15, say: '개그 한 방!' }),
-  geonwoo: S('rain', 'coin', '#ffd23f', { n: 12, dmg: 0, gauge: .4, say: '1000억 투자!' }),
-  yejunsim: S('wave', 'mic', '#ffd779', { buff: 7, gauge: .2, say: '전교회장으로서 명한다!' }),
-  seongjun: S('rain', 'card', '#ffd23f', { n: 6, dmg: 0, heal: .12, gauge: .25, say: '오늘은 내가 쏜다!' }),
-  seoan: S('aura', 'heart', '#ffb3c8', { buff: 5, heal: .08, say: '치이카와 화이팅!' }),
-  yunho: S('wave', 'wave', '#ffd779', { buff: 6, gauge: .15, say: '다들 힘내!!!' }),
-  sangwoong: S('wave', 'mic', '#ffd779', { buff: 6, gauge: .25, say: '양일고 응원 방송!' }),
-  taegeon: S('wave', 'laugh', '#ffd779', { sleep: 1.5, gauge: .2, say: '웃음 폭탄!' }),
-  jaehee: S('aura', 'zzz', '#cfe0ff', { sleep: 3, say: '공부는… 내일부터…' }),
-  baekho: S('wave', 'lightstick', '#ff9ad5', { buff: 6, gauge: .2, say: '응원봉 파도!' }),
-  namjiho: S('wave', 'laugh', '#ffd779', { confuse: 2, buff: 4, say: '장난 작전 개시!' }),
-  minjeong: S('rain', 'book', '#b48bff', { n: 8, dmg: 0, gauge: .35, buff: 4, say: '결재 완료! 다들 출동!' }),
+  ryun: S('aura', 'map', '#ffd779', { weak: 4, haste: 5, gauge: .15, say: '지름길 이쪽이야!' }),
+  mingyeol: S('wave', 'laugh', '#ffd779', { weak: 4, confuse: 2, gauge: .15, say: '개그 한 방!' }),
+  geonwoo: S('rain', 'coin', '#ffd23f', { weak: 4, n: 12, dmg: 0, gauge: .4, say: '1000억 투자!' }),
+  yejunsim: S('wave', 'mic', '#ffd779', { weak: 4, buff: 7, gauge: .2, say: '전교회장으로서 명한다!' }),
+  seongjun: S('rain', 'card', '#ffd23f', { weak: 4, n: 6, dmg: 0, heal: .12, gauge: .25, say: '오늘은 내가 쏜다!' }),
+  seoan: S('aura', 'heart', '#ffb3c8', { weak: 4, buff: 5, heal: .08, say: '치이카와 화이팅!' }),
+  yunho: S('wave', 'wave', '#ffd779', { weak: 4, buff: 6, gauge: .15, say: '다들 힘내!!!' }),
+  sangwoong: S('wave', 'mic', '#ffd779', { weak: 4, buff: 6, gauge: .25, say: '양일고 응원 방송!' }),
+  taegeon: S('wave', 'laugh', '#ffd779', { weak: 4, sleep: 1.5, gauge: .2, say: '웃음 폭탄!' }),
+  jaehee: S('aura', 'zzz', '#cfe0ff', { weak: 4, sleep: 3, say: '공부는… 내일부터…' }),
+  baekho: S('wave', 'lightstick', '#ff9ad5', { weak: 4, buff: 6, gauge: .2, say: '응원봉 파도!' }),
+  namjiho: S('wave', 'laugh', '#ffd779', { weak: 4, confuse: 2, buff: 4, say: '장난 작전 개시!' }),
+  minjeong: S('rain', 'book', '#b48bff', { weak: 4, n: 8, dmg: 0, gauge: .35, buff: 4, say: '결재 완료! 다들 출동!' }),
   intak: S('shoot', 'baseball', '#ffd779', { n: 1, dmg: 1450, stun: 2.5, dur: .3, size: .8, say: '끝내기 홈런!' }),
 };
 const ROLE_SPEC = { tank: S('aura', 'shield', '#7fb3ff', { shield: 900, taunt: 6 }), striker: S('shoot', 'soccer', '#fff', { dmg: 1300, stun: 2.5, low: true }), blaster: S('lob', 'flask', '#ff8a3c', { dmg: 1500, burn: 5 }), mage: S('beam', 'star', '#b48bff', { n: 4, dmg: 650 }), healer: S('aura', 'cross', '#7dff9e', { heal: .35 }), support: S('wave', 'note', '#ffd779', { buff: 6, gauge: .2 }) };
@@ -414,12 +421,12 @@ const perkText = p => Object.entries(p.fx).map(([k, v]) => k === 'gauge' ? `${PE
 
 /* ───────── 적 팀: 스테이지 1~4는 역할이 섞인 적 2웨이브, 5는 적 1웨이브 + 보스 ───────── */
 const FOE = {
-  rush:   { name: '돌격', pre: '돌격', icon: 'f_rush', hp: 1.0, dmg: 1.35, spd: 1.9, desc: '앞줄로 빠르게 달려와 세게 때려요' },
-  shield: { name: '방패', pre: '방패', icon: 'f_shield', hp: 2.2, dmg: .6, spd: 1.0, desc: '살아 있는 동안 다른 적이 받는 피해 절반' },
-  heal:   { name: '회복', pre: '구급', icon: 'f_heal', hp: .8, dmg: .5, spd: 1.0, back: true, desc: '뒤에서 다친 적을 치료해요' },
-  sneak:  { name: '기습', pre: '닌자', icon: 'f_sneak', hp: .7, dmg: 1.2, spd: 1.3, desc: '우리 뒷줄로 순간이동해서 공격해요' },
-  jam:    { name: '방해', pre: '전파', icon: 'f_jam', hp: .8, dmg: .4, spd: 1.0, back: true, desc: '우리 친구의 스킬 게이지를 깎아요' },
-  buff:   { name: '응원', pre: '깃발', icon: 'f_buff', hp: .9, dmg: .5, spd: 1.0, back: true, desc: '살아 있는 동안 적 공격력 +30%' },
+  rush:   { name: '돌격', cls: 'striker', pre: '돌격', icon: 'f_rush', hp: 1.0, dmg: 1.35, spd: 1.9, desc: '앞줄로 빠르게 달려와 세게 때려요' },
+  shield: { name: '방어', cls: 'tank', pre: '방패', icon: 'f_shield', hp: 2.2, dmg: .6, spd: 1.0, desc: '살아 있는 동안 다른 적이 받는 피해 절반' },
+  heal:   { name: '회복', cls: 'healer', pre: '구급', icon: 'f_heal', hp: .8, dmg: .5, spd: 1.0, back: true, desc: '뒤에서 다친 적을 치료해요' },
+  sneak:  { name: '폭발', cls: 'blaster', pre: '닌자', icon: 'f_sneak', hp: .7, dmg: 1.2, spd: 1.3, desc: '우리 뒷줄로 순간이동해서 터뜨려요' },
+  jam:    { name: '마법', cls: 'mage', pre: '전파', icon: 'f_jam', hp: .8, dmg: .4, spd: 1.0, back: true, desc: '우리 친구의 스킬 게이지를 깎아요' },
+  buff:   { name: '지원', cls: 'support', pre: '깃발', icon: 'f_buff', hp: .9, dmg: .5, spd: 1.0, back: true, desc: '살아 있는 동안 적 공격력 +30%' },
 };
 // 동네가 바뀔수록 새 역할이 하나씩 나온다 (동네 순서 = 보스 모습 종류 ak와 상관없이 챕터 번호)
 const FOE_UNLOCK = [['rush', 'shield'], ['heal'], ['sneak'], ['jam'], ['buff']];
@@ -445,7 +452,7 @@ const FOE_TIP = {
   buff: '깃발 적이 있으면 적이 세져요 → 깃발부터',
   rush: '돌격 적이 앞줄을 세게 때려요 → 앞줄에 방어 친구',
 };
-function planTips(plan) { const s = new Set([].concat(...plan.waves)); return ['shield', 'heal', 'sneak', 'jam', 'buff', 'rush'].filter(k => s.has(k)).slice(0, 2).map(k => FOE_TIP[k]); }
+function planTips(plan) { const s = new Set([].concat(...plan.waves)); return ['shield', 'heal', 'sneak', 'jam', 'buff', 'rush'].filter(k => s.has(k)).slice(0, 2).map(k => `${FOE_TIP[k]} · ${ROLES[beaterOf(FOE[k].cls)].name} 친구가 상성 유리`); }
 
 /* ───────── 별 조건: 클리어 ★1 + 스테이지마다 다른 조건 2개 (본편만) ───────── */
 const STAR_COND = {
