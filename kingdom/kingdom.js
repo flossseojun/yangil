@@ -1147,6 +1147,7 @@ function stepPeople(dt) {
       if (len < .05) { p.target = null; p.wait = 2 + Math.random() * 5; }
       else { const v = d.multiplyScalar(Math.min(1, dt * .9 / len)); const nx = o.x + v.x, nz = o.z + v.z; if (s.has(Math.floor(nx) + ',' + Math.floor(nz)) || !allowedCell(Math.floor(nx), Math.floor(nz))) { p.target = null; p.wait = .3; } else { o.x = nx; o.z = nz; } }
     }
+    if (p.react > 0) { p.react -= dt; p.target = null; p.ch.set('hop'); p.ch.update(dt); p.shade.position.set(o.x, .01, o.z); if (p.gift) p.gift.position.set(o.x, 2.1, o.z); return; }
     const walking = !!p.target;
     let want = null;
     if (walking) { const d = p.target.clone().sub(o); if (d.lengthSq() > 1e-4) want = Math.atan2(d.x, d.z); }
@@ -1187,6 +1188,19 @@ function sayText(p, line) {
   el.innerHTML = `<b>${f.name}</b>${line}<small>${f.role}</small>`;
   p.target = null; p.wait = 3.2; p.ch.face('happy', 2); p.ch.habitNow();
   document.body.appendChild(el); talk = { el, p, until: performance.now() + 3200 };
+}
+// 친구를 톡: 깡충 뛰며 하트 · 하루에 한 번 친밀도 +1 · 가끔(15%) 작은 선물
+function poke(p) {
+  p.react = 1.3; p.target = null; p.wait = 2.5; p.ch.face('happy', 1.4); KS.fx('pop');
+  const at = p.spr.position.clone().add(new THREE.Vector3(0, 1.6, 0));
+  const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  G.pokeDay = G.pokeDay && G.pokeDay.day === day ? G.pokeDay : { day, ids: [] };
+  if (!G.pokeDay.ids.includes(p.id)) {
+    G.pokeDay.ids.push(p.id); G.bond = G.bond || {}; G.bond[p.id] = (G.bond[p.id] || 0) + 1;
+    floatText(`${drawIcon('heart', 20)} 친밀도 +1`, at);
+    if (Math.random() < .15) { const k = ['know', 'snack', 'coin'][Math.floor(Math.random() * 3)], n = k === 'coin' ? 3 : 5; G.res[k] += n; hud(); setTimeout(() => { floatText(`${drawIcon(k, 20)}+${n}`, at.clone().add(new THREE.Vector3(0, .5, 0))); KS.fx('coin'); }, 450); }
+    save();
+  } else floatText(drawIcon('heart', 20), at);
 }
 function say(p) { const own = typeof PROFILES !== 'undefined' && PROFILES[p.id] && PROFILES[p.id].lines.length ? PROFILES[p.id].lines : LINES; bump('talk'); sayText(p, own[Math.floor(Math.random() * own.length)]); refreshReqBadge(); }
 let toastT = 0;
@@ -1398,7 +1412,7 @@ canvas.addEventListener('pointerup', e => {
   const hl = ray.intersectObjects(locks, false)[0];
   if (hl) { KS.fx('click'); showZone(hl.object.userData.zone); return; }
   const hp = ray.intersectObjects(people.map(p => p.spr), true)[0];
-  if (hp) { const root = hp.object.userData.chibiRoot; if (root && root.userData.person) { const p = root.userData.person; if (p.gift) takeGift(p); else say(p); return; } }
+  if (hp) { const root = hp.object.userData.chibiRoot; if (root && root.userData.person) { const p = root.userData.person; if (p.gift) takeGift(p); else { poke(p); say(p); } return; } }
   const hb = ray.intersectObjects([...meshes.values()], true)[0];
   if (hb) { let o = hb.object; while (o && !o.userData.fac && !o.userData.b) o = o.parent; if (o) { KS.fx('click'); if (o.userData.fac) { const t = o.userData.fac; if (bubbles.has(t)) collect(t); else showFac(t); } else showDeco(o.userData.b); return; } }
   const hz = ray.intersectObjects(ZONE_ORDER.filter(k => !zoneOpen(k) && zoneG[k]).map(k => zoneG[k]), true)[0];
