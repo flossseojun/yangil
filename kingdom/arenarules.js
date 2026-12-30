@@ -90,7 +90,15 @@ const AR = (() => {
     const out = {}; rows.sort((a, b) => b.t - a.t || (a.uid < b.uid ? -1 : 1)).slice(0, 3).forEach((r, i) => { if (r.t > 0) out[r.uid] = i; });
     return out;
   }
-  return { TIERS, tierOf, winGain, loseLoss, defenseDelta, TICKET_MAX, ticketsNow, SEASON_EPOCH, seasonOf, seasonEnd, seasonReset, medalsForWin, dailyReward, seasonReward, COUNT_REWARDS, SHOP, pendingMerge, canRevenge, packTeam, crownsOf, pickOpponents };
+  // 서버 내 문서와 합치기: 못 올린 결과가 있으면(unsynced) 내 트로피를 지키고, 방어 반영 시각 · 시즌은 늦은 쪽
+  function adoptServer(local, me) {
+    const L = Object.assign({}, local); if (!me) return L;
+    if (!L.unsynced) L.trophies = Math.max(0, me.trophies | 0);
+    L.defSync = Math.max(L.defSync || 0, me.defSync || 0);
+    L.season = Math.max(L.season == null ? -1 : L.season, me.season | 0);
+    return L;
+  }
+  return { TIERS, tierOf, winGain, loseLoss, defenseDelta, TICKET_MAX, ticketsNow, SEASON_EPOCH, seasonOf, seasonEnd, seasonReset, medalsForWin, dailyReward, seasonReward, COUNT_REWARDS, SHOP, pendingMerge, canRevenge, packTeam, crownsOf, adoptServer, pickOpponents };
 })();
 if (typeof window !== 'undefined') window.AR = AR;
 if (typeof module !== 'undefined') module.exports = AR;

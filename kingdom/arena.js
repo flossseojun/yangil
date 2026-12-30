@@ -106,7 +106,7 @@
     A.recent[F.oppUid] = Date.now(); A.opp = A.opp.filter(u => u !== F.oppUid);
     Object.keys(A.recent).forEach(k => { if (Date.now() - A.recent[k] > DAY) delete A.recent[k]; });
     const log = { def: F.oppUid, defNick: F.oppNick, win: r.result === 'win', dt: r.result === 'win' ? dt : dt, rev: F.rev || null, at: r.at || Date.now(), ts: r.at || Date.now() };
-    A.fight = null; localStorage.removeItem('yangil.kingdom.arenaResult'); save();
+    A.fight = null; A.unsynced = true; localStorage.removeItem('yangil.kingdom.arenaResult'); save();
     if (r.result !== 'draw') { if (!(await arenaPost(log))) A.pending = AR.pendingMerge(A.pending, log); }
     save();
     const tAfter = AR.tierOf(A.trophies);
@@ -212,7 +212,7 @@
     drawTop(); $('v-fight').innerHTML = '<div class="empty stk"><p>상대를 찾는 중</p></div>';
     await arenaFlushPending(G).catch(() => 0); save();
     const me = await arenaMe().catch(() => null), now = Date.now();
-    if (me) { A.trophies = Math.max(0, me.trophies | 0); A.season = Math.max(A.season == null ? -1 : A.season, me.season | 0); }
+    if (me) { const m = AR.adoptServer(A, me); A.trophies = m.trophies; A.defSync = m.defSync; A.season = m.season; }
     SEASON = Math.max(AR.seasonOf(now), A.season == null ? 0 : A.season);
     // 시즌이 바뀌었으면 보상 · 초기화 (시즌마다 한 번)
     if (A.season == null) A.season = SEASON;
@@ -220,16 +220,17 @@
       const rw = AR.seasonReward(A.trophies);
       A.last = { season: A.season, trophies: A.trophies };
       G.ticket = (G.ticket || 0) + rw.ticket; A.medals += rw.medal; G.res.coin = (G.res.coin || 0) + rw.coin;
-      A.trophies = AR.seasonReset(A.trophies); A.battles = 0; A.countGot = []; A.streak = 0; A.season = SEASON; A.seasonClaimed = SEASON;
+      A.trophies = AR.seasonReset(A.trophies); A.battles = 0; A.countGot = []; A.streak = 0; A.season = SEASON; A.seasonClaimed = SEASON; A.unsynced = true;
       setTimeout(() => toast(`시즌 보상 · 메달 ${rw.medal} · 뽑기권 ${rw.ticket}`), 600);
     } else A.season = SEASON;
     await applyResult();
     // 방어 기록 반영 (마지막으로 반영한 시각 이후만)
     const logs = await arenaDefLogs(A.defSync || 0).catch(() => []), D = AR.defenseDelta(logs, A.defSync || 0);
-    if (D.dt) A.trophies = Math.max(0, A.trophies + D.dt); A.defSync = D.sync;
+    if (D.dt) { A.trophies = Math.max(0, A.trophies + D.dt); A.unsynced = true; } A.defSync = D.sync;
     const def = packOf('def'); if (!A.def) A.def = { ids: def.ids, form: def.form };
     save();
     ONLINE = await arenaSaveMe({ nick: (raidNick() || '익명').slice(0, 12), cls: (raidCls() && raidCls().cls) || '', trophies: A.trophies, season: SEASON, best: Math.max(A.best || 0, A.trophies), def, power: powerOfTeam(def.ids), w: A.w, l: A.l, defSync: A.defSync, last: A.last || null });
+    if (ONLINE) A.unsynced = false;
     LIST = await arenaList(now).catch(() => []);
     PREV = SEASON > 0 ? await arenaList(AR.seasonEnd(SEASON - 1) - DAY).catch(() => []) : [];
     if (!oppDocs().length) pickNew();

@@ -101,3 +101,13 @@ test('crownsOf: 지난 시즌 1~3등 (옮겨 온 문서의 last + 아직 지난 
   assert.deepEqual(AR.crownsOf(cur, prev, 3), { e: 0, a: 1, d: 2 });
   assert.deepEqual(AR.crownsOf([], [], 0), {});
 });
+
+test('adoptServer: 못 올린 내 결과는 지키고, 방어 반영 시각은 늦은 쪽으로', () => {
+  const me = { trophies: 100, season: 2, defSync: 500 };
+  const a = AR.adoptServer({ trophies: 130, season: 2, defSync: 300, unsynced: true }, me);
+  assert.equal(a.trophies, 130); assert.equal(a.defSync, 500);
+  const b = AR.adoptServer({ trophies: 130, season: 1, defSync: 900, unsynced: false }, me);
+  assert.equal(b.trophies, 100); assert.equal(b.defSync, 900); assert.equal(b.season, 2);
+  const c = AR.adoptServer({ trophies: 5, season: null, defSync: 0 }, null);
+  assert.equal(c.trophies, 5); assert.equal(c.season, null);
+});
