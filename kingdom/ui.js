@@ -315,3 +315,6 @@ function coachNext() {
   const onAny = e => { if (e.target.closest && e.target.closest('.co-off')) { try { localStorage.setItem(TIPS_OFF, '1'); } catch (er) {} COACH.q.length = 0; } close(); };
   setTimeout(() => addEventListener('pointerdown', onAny, true), 250); setTimeout(close, 4200);
 }
+
+// 게임 파일 저장(서비스 워커): 두 번째부터 빨리 켜지고, 인터넷이 약해도 돌아간다 (https에서만)
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); });
