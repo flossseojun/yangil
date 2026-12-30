@@ -336,12 +336,7 @@ function distMarkDraw(d) {
     g.fillStyle = '#231c17'; g.textAlign = 'center'; g.fillText(label, w / 2 + (lv ? 0 : 0), 48);
     // 깬 스테이지 5칸
     const n = distShown(d), cw = 34, px = w / 2 - cw * 2.5;
-    if (open) for (let k = 0; k < 5; k++) {   // 깃발 5개: 깬 곳은 색 깃발, 다음 스테이지는 흰 깃발, 남은 곳은 빈 깃대
-      const on = k < n, nxt = k === n, x = px + k * cw + 11, y0 = 90;
-      g.strokeStyle = '#231c17'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(x, y0 + 22); g.lineTo(x, y0); g.stroke();
-      if (on || nxt) { g.fillStyle = on ? (n === 5 ? '#6fc95a' : '#ffd23f') : '#fffaf0'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + 16, y0 + 5); g.lineTo(x, y0 + 11); g.closePath(); g.fill(); g.lineWidth = 2.5; g.stroke(); }
-      g.fillStyle = '#231c17'; g.beginPath(); g.ellipse(x, y0 + 23, 5, 2, 0, 0, 7); g.fill();
-    }
+    if (open) for (let k = 0; k < 5; k++) { const on = k < n; g.fillStyle = on ? (n === 5 ? '#6fc95a' : '#ffd23f') : '#8d8573'; g.strokeStyle = '#231c17'; g.lineWidth = 4; g.beginPath(); g.roundRect(px + k * cw + 2, 88, cw - 4, 28, 7); g.fill(); g.stroke(); g.fillStyle = on ? '#231c17' : '#d9d0bd'; g.font = '20px Maple, sans-serif'; g.fillText(k + 1, px + k * cw + cw / 2, 109); }
     const c = distChap(d), t = lv ? '★'.repeat(lv) + '☆'.repeat(DIST_MAX - lv) : open ? DEV_NAME[n] : c && progOf(G, c.n) > 0 ? '전투로 탐험하기' : '아직 못 가요', ty = open ? 142 : 112;
     g.font = '21px Maple, sans-serif'; g.fillStyle = lv ? '#ffd23f' : '#fffaf0'; g.strokeStyle = '#231c17'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeText(t, w / 2, ty); g.fillText(t, w / 2, ty);
     if (stock) { g.fillStyle = '#e5484d'; g.beginPath(); g.arc(x0 + tw - 4, 12, 13, 0, 7); g.fill(); g.strokeStyle = '#231c17'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; g.font = '20px Maple, sans-serif'; g.fillText('!', x0 + tw - 4, 19); }
