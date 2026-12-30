@@ -288,3 +288,30 @@ function stageBreak({ title, sub, st, max, start = 1, unit = '' }, done) {
   at(3000, end);
   return el;
 }
+
+/* ───────── 빠른 튜토리얼: 기능이 처음 나오는 순간 한 줄 말풍선 (한 번만 · 탭하면 사라짐 · 다시 안 보기) ───────── */
+const TIPS_KEY = 'yangil.kingdom.tips', TIPS_OFF = 'yangil.kingdom.tipsoff';
+const tipsSeen = () => { try { return JSON.parse(localStorage.getItem(TIPS_KEY)) || {}; } catch (e) { return {}; } };
+const tipsOff = () => { try { return localStorage.getItem(TIPS_OFF) === '1'; } catch (e) { return false; } };
+const COACH = { q: [], on: null };
+// target: 요소 또는 {x, y}(화면 좌표). 띄우면 true
+function coach(key, html, target) {
+  if (tipsOff()) return false; const seen = tipsSeen(); if (seen[key] || COACH.q.some(c => c.key === key) || (COACH.on && COACH.on.key === key)) return false;
+  if (target && target.getBoundingClientRect) { const r = target.getBoundingClientRect(); if (!r.width && !r.height) return false; }
+  seen[key] = 1; try { localStorage.setItem(TIPS_KEY, JSON.stringify(seen)); } catch (e) {}
+  COACH.q.push({ key, html, target }); if (!COACH.on) coachNext(); return true;
+}
+function coachNext() {
+  const c = COACH.q.shift(); COACH.on = c || null; if (!c) return;
+  if (!document.getElementById('coach-css')) { const st = document.createElement('style'); st.id = 'coach-css'; st.textContent = `.coach{position:fixed;z-index:95;max-width:260px;padding:8px 12px 6px;background:#fffaf0;border:2.5px solid #231c17;border-radius:12px;box-shadow:0 3px 0 #231c17;font:13px/1.45 MapleL,sans-serif;color:#231c17;animation:coIn2 .22s cubic-bezier(.22,1,.36,1);pointer-events:auto}.coach b{font-family:Maple,sans-serif;font-weight:normal}.coach::after{content:'';position:absolute;left:var(--ax,50%);width:12px;height:12px;background:#fffaf0;border:2.5px solid #231c17;transform:translateX(-50%) rotate(45deg)}.coach.up::after{bottom:-8px;border-top:0;border-left:0}.coach.down::after{top:-8px;border-bottom:0;border-right:0}.coach .co-off{display:block;margin-top:4px;font-size:11px;color:#7b7266;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font-family:MapleL,sans-serif}.coach-ring{position:fixed;z-index:94;border:3px solid #ffd23f;border-radius:12px;pointer-events:none;animation:coRing 1s ease-in-out infinite alternate}@keyframes coIn2{from{opacity:0;transform:translateY(6px)}}@keyframes coRing{to{box-shadow:0 0 0 6px rgba(255,210,63,.35)}}`; document.head.appendChild(st); }
+  let r; if (c.target && c.target.getBoundingClientRect) r = c.target.getBoundingClientRect(); else if (c.target) r = { left: c.target.x - 2, right: c.target.x + 2, top: c.target.y - 2, bottom: c.target.y + 2, width: 4, height: 4 }; else r = { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2, width: 0, height: 0 };
+  const el = document.createElement('div'); el.className = 'coach'; el.innerHTML = `${c.html}<button class="co-off">도움말 다시 안 보기</button>`; document.body.appendChild(el);
+  let ring = null; if (c.target && c.target.getBoundingClientRect && r.width < innerWidth * .9) { ring = document.createElement('div'); ring.className = 'coach-ring'; Object.assign(ring.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' }); document.body.appendChild(ring); }
+  const w = el.offsetWidth, h = el.offsetHeight, cx = (r.left + r.right) / 2, up = r.top - h - 14 > 8;
+  const left = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2)); el.style.left = left + 'px'; el.style.top = (up ? r.top - h - 14 : Math.min(innerHeight - h - 8, r.bottom + 14)) + 'px';
+  el.classList.add(up ? 'up' : 'down'); el.style.setProperty('--ax', Math.max(14, Math.min(w - 14, cx - left)) + 'px');
+  if (typeof KS !== 'undefined') KS.fx('tip');
+  let done = false; const close = () => { if (done) return; done = true; el.remove(); ring && ring.remove(); removeEventListener('pointerdown', onAny, true); setTimeout(coachNext, 150); };
+  const onAny = e => { if (e.target.closest && e.target.closest('.co-off')) { try { localStorage.setItem(TIPS_OFF, '1'); } catch (er) {} COACH.q.length = 0; } close(); };
+  setTimeout(() => addEventListener('pointerdown', onAny, true), 250); setTimeout(close, 4200);
+}

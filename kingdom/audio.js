@@ -119,6 +119,22 @@ const KS = (() => {
     coin: t => { tone(hz(88), t, .07, 'square', .05); tone(hz(93), t + .07, .18, 'square', .05); },
     build: t => { tone(150, t, .15, 'square', .1, sfxBus, { to: 80 }); noise(t, .12, 'lowpass', 900, .15); [72, 76, 79, 84].forEach((m, i) => tone(hz(m), t + .15 + i * .06, .2, 'triangle', .05)); },
     levelup: t => [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => tone(hz(m + 12), t + i * .045, .22, 'square', .04)),
+    // 스킬 종류별 소리
+    kick: t => { tone(160, t, .1, 'sine', .22, sfxBus, { to: 60 }); noise(t, .18, 'bandpass', 1200, .1, sfxBus, { to: 4000, q: 1.5 }); },
+    lob: t => { tone(420, t, .1, 'sine', .1, sfxBus, { to: 700 }); tone(1400, t + .1, .35, 'sine', .04, sfxBus, { to: 500, slide: .35 }); },
+    pitter: t => { for (let i = 0; i < 7; i++) { noise(t + i * .05, .04, 'highpass', 3000 + Math.random() * 3000, .06); } },
+    dash: t => { noise(t, .3, 'bandpass', 500, .16, sfxBus, { to: 3500, q: 1 }); tone(90, t + .2, .15, 'square', .1, sfxBus, { to: 50 }); },
+    slash: t => { noise(t, .16, 'highpass', 2500, .18, sfxBus, { to: 9000 }); tone(1600, t + .03, .12, 'sawtooth', .04, sfxBus, { to: 900 }); },
+    rocket: t => { noise(t, .6, 'bandpass', 400, .14, sfxBus, { to: 2200, q: .7 }); tone(110, t + .5, .3, 'sine', .2, sfxBus, { to: 40 }); },
+    wave: t => { tone(70, t, .6, 'sine', .22, sfxBus, { to: 140, slide: .5, attack: .08 }); noise(t, .6, 'lowpass', 400, .1, sfxBus, { to: 1800 }); },
+    poof: t => { noise(t, .35, 'lowpass', 900, .18, sfxBus, { to: 200 }); },
+    dome: t => { tone(80, t, .3, 'sine', .25, sfxBus, { to: 50 }); [67, 71, 74, 79].forEach((m, i) => tone(hz(m), t + .05 + i * .03, .7, 'triangle', .035, sfxBus, { vib: 6 })); },
+    sparkle: t => [88, 91, 95, 100, 96].forEach((m, i) => tone(hz(m), t + i * .06, .25, 'sine', .045)),
+    cheer: t => { noise(t, .4, 'bandpass', 900, .08, sfxBus, { to: 2400, q: .6 }); [72, 76, 79].forEach((m, i) => tone(hz(m), t + .08 + i * .08, .25, 'square', .035)); },
+    combo: t => { [72, 76, 79, 84, 88].forEach((m, i) => tone(hz(m), t + i * .04, .18, 'square', .05)); noise(t + .22, .08, 'bandpass', 2500, .2, sfxBus, { q: 1 }); noise(t + .3, .08, 'bandpass', 2500, .18, sfxBus, { q: 1 }); },
+    cut: t => { tone(1900, t, .25, 'triangle', .09, sfxBus, { vib: 30 }); tone(950, t, .2, 'square', .05, sfxBus, { to: 300 }); noise(t, .1, 'highpass', 4000, .15); },
+    sneak: t => { noise(t, .25, 'bandpass', 3000, .1, sfxBus, { to: 600, q: 3 }); tone(600, t + .1, .15, 'sine', .05, sfxBus, { to: 1800 }); },
+    tip: t => { tone(hz(84), t, .08, 'sine', .06); tone(hz(91), t + .07, .14, 'sine', .06); },
     fanfare: t => { [[72, 0], [72, .12], [72, .24], [79, .36]].forEach(([m, d]) => tone(hz(m), t + d, .14, 'square', .05)); [72, 76, 79, 84].forEach(m => tone(hz(m), t + .5, .7, 'triangle', .045)); },
   };
   const GAP = { hit: .06, swing: .07, throw: .08, ouch: .1, crit: .08, coin: .05, click: .03 };

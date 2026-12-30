@@ -153,7 +153,7 @@ function pages() {
   if (view === 'stage') { if (0) paginate($('chaps'), 'chaps'); const on = $('chaps').querySelector('.ch.on'), nav = $('chaps').nextElementSibling; for (let k = 0; k < 8 && on && on.style.display === 'none' && nav; k++) { const nx = nav.querySelector('[data-pg="1"]'); if (!nx || nx.disabled) break; nx.click(); } }
   else paginate($('list'), 'list-' + tab);
 }
-function setView(v) { view = v; document.querySelectorAll('#ttabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('v-stage').classList.toggle('on', v === 'stage'); $('v-team').classList.toggle('on', v === 'team'); if (v === 'stage') renderMap(); pages(); }
+function setView(v) { view = v; document.querySelectorAll('#ttabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $('v-stage').classList.toggle('on', v === 'stage'); $('v-team').classList.toggle('on', v === 'team'); if (v === 'stage') renderMap(); pages();  if (v === 'team') setTimeout(() => { coach('form', '친구를 누르고 다른 칸을 누르면<br>자리를 바꿔요', $('field')); coach('chips', '맞는 줄에 두면 자리 특기가 켜져요<br>칩을 누르면 자세히', $('perks')); }, 300); }
 $('ttabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); });
 $('camp-btn').onclick = () => { const c = $('camp'); c.hidden = !c.hidden; $('camp-btn').textContent = c.hidden ? '캠퍼스 보너스 보기' : '캠퍼스 보너스 접기'; pages(); };
 addEventListener('resize', () => { if (view === 'stage') renderMap(); pages(); });
@@ -243,3 +243,4 @@ function playBreak() {
   if (b.st === CHAP_UNLOCK) CHAPTERS.filter(c => prevOf(c.n) === ch && c.n !== ch).forEach(c => { const y = $('chaps').querySelector(`[data-ch="${c.n}"]`); if (y) box(y).animate([{ transform: 'scale(0)' }, { transform: 'scale(1.7)', offset: .5 }, { transform: 'none' }], { duration: 700, delay: 2300, fill: 'backwards' }); });
 }
 playBreak();
+setTimeout(() => coach('foes', '고른 스테이지의 적 진형과 별 조건이에요', $('foes')), 900);

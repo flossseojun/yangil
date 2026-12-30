@@ -232,6 +232,7 @@ function spawnWave(roles) {
   });
   KS.fx('warn');
   const sp = [...new Set(roles.filter(r => r && r !== 'rush'))];
+  setTimeout(() => { const sh = MOBS.find(x => !x.dead && x.role === 'shield'); if (sh && !over) coach('shield', '방패 적이 살아 있으면<br>다른 적은 피해를 절반만 받아요', at3(sh.pos, 2)); }, 1400);
   if (sp.length) setTimeout(() => { if (!over) sayBoss(sp.map(r => `${drawIcon(FOE[r].icon, 18)} ${FOE[r].pre} ${mobName()}`).join(' · '), 2.8); }, 700);
 }
 const foeAlive = role => MOBS.some(m => !m.dead && m.role === role);
@@ -288,7 +289,7 @@ function stepMobs(dt) {
     wave++;
     if (wave < WAVES) { spawnWave(WAVE_LIST[wave]); sayBoss(`웨이브 ${wave + 1}/${WAVES}!`, 3.4); }
     else if (NOBOSS) finish(true);
-    else { KS.fx('reveal'); sayBoss(`${ARENA.name()}이(가) 깨어났다!`, 3); shake(.25, .5); flash(ARENA.hitColor, 8, bossCenter, .8); B.slamT = 2; B.bombT = 5; }
+    else { KS.fx('reveal'); setTimeout(() => coach('break', '기절을 맞히면 브레이크 막대가 차요<br>꽉 차면 5초 기절 · 피해 2배', $('brk')), 1500); sayBoss(`${ARENA.name()}이(가) 깨어났다!`, 3); shake(.25, .5); flash(ARENA.hitColor, 8, bossCenter, .8); B.slamT = 2; B.bombT = 5; }
   }
 }
 // 큰 기술: 빨간 게이지가 다 차면 터진다. 기절 스킬로 끊을 수 있다
@@ -302,7 +303,7 @@ const CAST = {
 function stepCast(m, dt, live, dmg) {
   const C = CAST[m.role]; if (!C) return false;
   const bar = m.g.userData.cast;
-  if (!m.cast) { if (m.castCd == null) m.castCd = rnd(5, 8); if ((m.castCd -= dt) <= 0) { m.cast = C.t; popText(m.pos.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', `${drawIcon('warn', 18)} ${C.name} 준비!`); KS.fx('warn'); } else { bar.visible = false; return false; } }
+  if (!m.cast) { if (m.castCd == null) m.castCd = rnd(5, 8); if ((m.castCd -= dt) <= 0) { m.cast = C.t; if (coach('cut', '빨간 게이지 = 큰 기술 준비<br>기절 스킬(돌격 친구)로 끊어요', at3(m.pos, 2.2))) slowT = Math.max(slowT, 1.2); popText(m.pos.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', `${drawIcon('warn', 18)} ${C.name} 준비!`); KS.fx('warn'); } else { bar.visible = false; return false; } }
   m.cast -= dt; bar.visible = true; bar.userData.fill.scale.x = Math.max(.01, 1 - m.cast / C.t); bar.userData.fill.position.x = -.38 * (m.cast / C.t);
   if (m.cast > 0) { m.g.position.set(m.pos.x, m.y + Math.abs(Math.sin(m.bob * 4)) * .08, m.pos.z); return true; }   // 준비하는 동안은 멈춰서 부들부들
   m.cast = 0; m.castCd = rnd(C.cd[0], C.cd[1]); bar.visible = false; flash(FOE_COLOR[m.role], 4, m.pos.clone().add(new THREE.Vector3(0, .8, 0)), .5); shake(.15, .3);
@@ -315,13 +316,13 @@ function stepCast(m, dt, live, dmg) {
   return false;
 }
 const RAGE = { t: 0 };
-function cutCast(m) { m.cast = 0; m.castCd = rnd(8, 11); m.g.userData.cast.visible = false; LOG.cuts++; popText(m.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), 'big', `${drawIcon('hand', 22)} 끊었다!`); KS.fx('break'); }
+function cutCast(m) { KS.fx('cut'); m.cast = 0; m.castCd = rnd(8, 11); m.g.userData.cast.visible = false; LOG.cuts++; popText(m.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), 'big', `${drawIcon('hand', 22)} 끊었다!`); }
 // 역할별 특수 행동
 function foeSkill(m, dt, live) {
   if (m.role === 'sneak' && !m.warped && (m.skT -= dt) <= 0) {
     m.warped = true; const back = live.reduce((a, u) => u.pos.x < a.pos.x ? u : a, live[0]); m.mark = back;
     flash('#9b7bff', 2.5, m.pos.clone().add(new THREE.Vector3(0, .6, 0)), .35); m.pos.set(back.pos.x - 1.4, 0, back.pos.z + rnd(-.3, .3)); flash('#9b7bff', 2.5, m.pos.clone().add(new THREE.Vector3(0, .6, 0)), .35);
-    KS.fx('swing'); popText(m.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'info', `${drawIcon('f_sneak', 18)} 뒷줄 ${nameOf(back.id)}을(를) 노린다!`);
+    KS.fx('sneak'); coach('sneak', '닌자는 뒷줄로 넘어와요 → 뒷줄에 단단한 친구', at3(m.pos, 2)); popText(m.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'info', `${drawIcon('f_sneak', 18)} 뒷줄 ${nameOf(back.id)}을(를) 노린다!`);
   }
   if (m.role === 'heal' && (m.skT -= dt) <= 0) {
     m.skT = 4; const hurtM = MOBS.filter(x => !x.dead && x.hp < x.max * .92).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
@@ -489,18 +490,19 @@ function comboOf(opts, stunned, burning) {
 }
 function showCombo(c, opts, at) {
   if (comboSeen.has(opts.cast)) return; comboSeen.add(opts.cast); LOG.combos++;
-  KS.fx('charge'); popText(at, 'big', `${drawIcon('chain', 22)} ${c.t} 콤보!`);
+  KS.fx('combo'); coach('combo', '콤보! 기절 → 돌격 · 화상 → 폭발 · 약화 → 마법', $('combo')); popText(at, 'big', `${drawIcon('chain', 22)} ${c.t} 콤보!`);
   const el = $('combo'); if (el) { el.innerHTML = `<b>${drawIcon('chain', 26)}</b> ${c.t} 콤보!<small>${c.crit ? '무조건 크리티컬' : `피해 +${Math.round((c.k - 1) * 100)}%`}${c.spread ? ' · 화상 번짐' : ''}</small>`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
 }
 // 보스 브레이크: 기절·끊기를 모으면 5초 기절 + 받는 피해 2배
 function addBreak(n, cut) {
   if (B.broken > 0 || RAID_ON && false) return;
-  if (cut) { LOG.cuts++; popText(bossCenter.clone().add(new THREE.Vector3(0, 3, 0)), 'info', `${drawIcon('hand', 18)} 끊었다!`); }
+  if (cut) { KS.fx('cut'); LOG.cuts++; popText(bossCenter.clone().add(new THREE.Vector3(0, 3, 0)), 'info', `${drawIcon('hand', 18)} 끊었다!`); }
   B.brk = Math.min(100, (B.brk || 0) + n);
   if (B.brk >= 100) { B.brk = 0; B.broken = 5; B.stun = Math.max(B.stun, 5); cancelBombs(); KS.fx('break'); shake(.3, .6); screenFlash('#ffd23f', .55); flash('#ffd23f', 9, bossCenter, .9); popText(bossCenter.clone().add(new THREE.Vector3(0, 3.4, 0)), 'big', '브레이크! 받는 피해 2배'); }
 }
 // 스킬을 쓰면: 왼쪽 띠(얼굴 · 스킬 이름 · 친구 색) · 잠깐 느려짐 · 머리 위 이름표 · 발밑 빛 기둥
 let slowT = 0;
+const at3 = (v, y = 2) => { const [x, yy] = toScreen(v.clone().add(new THREE.Vector3(0, y, 0))); return { x, y: yy }; };
 function callout(u) {
   const box = $('callouts'); if (!box) return;
   const el = document.createElement('div'); el.className = 'co'; el.style.setProperty('--c', u.st.color);
@@ -516,6 +518,7 @@ function castSkill(u, big) {
   KS.fx('cast'); castNo++; callout(u);
   if (big) speak(u.id, (SKILL_SPEC[u.id] || {}).say || u.st.skill);
   const base = SKILL_SPEC[u.id] || ROLE_SPEC[u.st.role], s = Object.assign({}, base, { sc: big ? 2.4 : 1.6 });
+  KS.fx({ shoot: 'kick', lob: 'lob', rain: 'pitter', dash: 'dash', beam: 'laser', slash: 'slash', rocket: 'rocket', wave: 'wave', smoke: 'poof', aura: s.sleep ? 'sleep' : s.shield || s.taunt ? 'dome' : s.heal || s.hot ? 'sparkle' : 'cheer' }[s.v] || 'cast');
   const teamSkill = !s.dmg && !s.after;
   if (big) startUlt(teamSkill);
   if (s.say) popText(u.pos.clone().add(new THREE.Vector3(0, 3.2, 0)), 'say', s.say);
@@ -906,7 +909,7 @@ function finish(win) {
 $('go-boss').hidden = !CLEARED;
 $('go-boss').onclick = () => { skipWaves(); $('go').click(); };
 if (RAID_ON) { document.getElementById('st-title').textContent = `반 대항 레이드 · ${clsName(raidCls().cls)}`; document.getElementById('st-desc').innerHTML = `이번 주 보스 · ${CHD.boss} · 60초 동안 준 피해가 우리 반 점수가 돼요<br><b class="sq-list">${SQUADS.length > 1 ? `친구 ${RAID_ALL.length}명 · ${SQUADS.length}조가 ${Math.round(squadLen())}초씩 교대 출격` : '한 조로 출격'}</b><small>쓰러뜨려도 광폭화해서 계속돼요 · 오늘 남은 도전 ${raidLeftTries(CAMP)}번</small>`; $('go-boss').hidden = true; document.body.insertAdjacentHTML('beforeend', `<div id="raid-dmg"><small>${clsName(raidCls().cls)} · 준 피해 · <em id="raid-sq">1 / ${SQUADS.length}조</em></small><b>0</b></div>`); }
-$('go').onclick = () => { if (RAID_ON) skipWaves(); KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon', 'ginkgo', 'neon', 'storm', 'ghost'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300)); };
+$('go').onclick = () => { if (RAID_ON) skipWaves(); KS.play(['', 'ginkgo', 'neon', 'ghost', 'storm', 'storm', 'neon', 'ginkgo', 'ginkgo', 'neon', 'ginkgo', 'neon', 'storm', 'ghost'][AK]); KS.fx('click'); $('start').hidden = true; started = true; units.forEach((u, i) => setTimeout(() => sayLine(u, 'start'), 900 + i * 300));  setTimeout(() => { coach('skill', '게이지가 차면 눌러서 스킬<br>길게 누르면 설명', $('skills')); if (CONDS) coach('stars', '별 조건 진행 상황', $('objs')); }, 900); };
 $('r-retry').onclick = () => location.reload();
 // 이기면 바로 다음 스테이지로 (동네 마지막이면 새로 열린 동네 1스테이지)
 // 별 조건 확인

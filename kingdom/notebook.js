@@ -1019,6 +1019,7 @@ async function drawRank() {
   if (!raidNick()) return;
   await campSend(G); const B = await campBoard(); if (!B || !B.rows.length) return;
   const i = B.rows.findIndex(x => x.uid === RAID.uid), top = B.rows[0];
+  setTimeout(() => coach('rank', '스테이지 순위 · 누르면 전체 순위', rkEl), 600);
   rkEl.innerHTML = `${drawIcon('trophy', 14)} 스테이지 순위 ${i >= 0 ? `<b>${i + 1}위</b>` : ''}<em>${top.uid === RAID.uid ? `${B.rows.length}명 중 1등` : `1위 ${top.nick} ${top.stages}`}</em>`;
 }
 setTimeout(drawRank, 7000); setInterval(() => { if (!document.hidden) { delete RAID.board.camp; drawRank(); } }, 90000);
@@ -1027,6 +1028,7 @@ setTimeout(() => {
   G.meiSeen = G.meiSeen || {}; const fresh = [];
   K.DISTRICTS.forEach(d => meiOf(d).filter(m => m.open).forEach(m => { const k = d.id + m.i; if (!G.meiSeen[k]) { G.meiSeen[k] = 1; fresh.push([d, m]); } }));
   if (!fresh.length) return; K.save();
+  setTimeout(() => coach('mei', '양평 동네를 누르면<br>명물이 만든 자원을 받을 수 있어요', null), 2600);
   const [d, m] = fresh[fresh.length - 1]; K.toast(`양평 명물 「${m.name}」 문을 열었어요${fresh.length > 1 ? ` 외 ${fresh.length - 1}곳` : ''} · ${d.name}`);
 }, 3500);
 cloudStart();
@@ -1040,11 +1042,14 @@ function openSet() {
     <div class="set-row"><b>음악</b><input type="range" min="0" max="100" value="${Math.round(st.music * 100)}" data-vol="music"><span>${Math.round(st.music * 100)}</span></div>
     <div class="set-row"><b>효과음</b><input type="range" min="0" max="100" value="${Math.round(st.sfx * 100)}" data-vol="sfx"><span>${Math.round(st.sfx * 100)}</span></div>
     <div class="set-row"><b>진동</b><button class="tog${st.buzz ? ' on' : ''}" data-buzz><i></i></button><small>${navigator.vibrate ? '레벨업 · 보스 격파 때 짧게' : '이 폰은 진동을 지원하지 않아요'}</small></div>
+    <div class="set-row"><b>도움말</b><button class="tog${tipsOff() ? '' : ' on'}" data-tips><i></i></button><button class="mini" data-tipsreset>처음부터 다시 보기</button></div>
     ${st.gfx !== K.GFX ? '<p class="sv warn">그래픽은 화면을 다시 열면 바뀌어요. <button class="mini" data-reload>지금 다시 열기</button></p>' : ''}</div>`;
   setEl.hidden = false;
 }
 setEl.addEventListener('click', e => {
   if (e.target === setEl || e.target.closest('[data-close]')) { setEl.hidden = true; return; }
+  if (e.target.closest('[data-tips]')) { try { localStorage.setItem(TIPS_OFF, tipsOff() ? '0' : '1'); } catch (er) {} KS.fx('click'); openSet(); return; }
+  if (e.target.closest('[data-tipsreset]')) { try { localStorage.removeItem(TIPS_KEY); localStorage.setItem(TIPS_OFF, '0'); } catch (er) {} KS.fx('click'); K.toast('도움말을 처음부터 다시 보여 줄게요'); openSet(); return; }
   const g = e.target.closest('[data-gfx]'); if (g) { KS.fx('click'); setSettings({ gfx: g.dataset.gfx }); openSet(); return; }
   if (e.target.closest('[data-buzz]')) { const st = setSettings({ buzz: !getSettings().buzz }); if (st.buzz) buzz(30); openSet(); return; }
   if (e.target.closest('[data-reload]')) { K.save(); location.reload(); }
