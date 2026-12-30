@@ -303,6 +303,9 @@ const UNIQUE = {
   namjiho: ['prank', '장난', '적의 버프(총공격 · 지원 적 효과)를 지움'],
   minjeong: ['approve', '결재', '팀 전원 다음 스킬 피해 +40% (한 번)'],
 };
+// ★ 강화: 레벨 5부터 ★★(효과 시간 · 세기 +25%), 레벨 10에 ★★★(+50%)
+const uqTier = lv => lv >= 10 ? 3 : lv >= 5 ? 2 : 1;
+const uqTierText = lv => { const t = uqTier(lv); return `<span class="uqt">${'★'.repeat(t)}${'☆'.repeat(3 - t)}</span> ${t === 3 ? '최고 단계 · 효과 +50%' : t === 2 ? '효과 +25% · Lv10에 +50%' : 'Lv5에 효과 +25%'}`; };
 const uniqOf = id => { const x = UNIQUE[id]; return x ? { k: x[0], name: x[1], desc: x[2] } : null; };
 function skillOf(id) { return SKILL_SPEC[id] || ROLE_SPEC[kitOf(id).role]; }
 function skillDesc(id) {

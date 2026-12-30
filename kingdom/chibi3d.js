@@ -221,8 +221,8 @@ export function makeChibi(id, opts = {}) {
   const ease = (a, b, k) => a + (b - a) * k;
   const api = root.userData.chibi = {
     id, head, arms, legs, body, habit: myHabit,
-    set(mode) { if (['idle', 'walk', 'down', 'sleep', 'cheer'].includes(mode)) { st.base = mode; if (mode !== 'idle') st.habit = null; } else api.play(mode); },
-    play(name, dur) { st.act = name; st.actT = 0; st.actDur = dur || { attack: .38, throw: .4, cast: 1.1, hit: .4 }[name] || .5; st.habit = null; if (name === 'cast') api.face('fight', 1.2); if (name === 'hit') api.face('hurt', .5); },
+    set(mode) { if (['idle', 'walk', 'down', 'sleep', 'cheer', 'dance', 'flex', 'wave', 'hop'].includes(mode)) { st.base = mode; if (mode !== 'idle') st.habit = null; } else api.play(mode); },
+    play(name, dur) { st.act = name; st.actT = 0; st.actDur = dur || { attack: .38, throw: .4, cast: 1.1, hit: .4, stagger: .65 }[name] || (name.startsWith('cast') ? 1.1 : .5); st.habit = null; if (name.startsWith('cast')) api.face('fight', 1.2); if (name === 'stagger') api.face('hurt', .8); if (name === 'hit') api.face('hurt', .5); },
     face(e, dur = 0) { st.expr = e; st.exprT = dur; },
     habitNow(h) { st.act = null; st.base = 'idle'; st.habit = h || myHabit; st.habitT = 0; },
     get mode() { return st.act || st.base; },
@@ -230,12 +230,17 @@ export function makeChibi(id, opts = {}) {
       st.t += dt; const t = st.t, P = { lean: 0, y: 0, rx: [0, 0], rz: [-.18, .18], ry: [0, 0], leg: [0, 0], hx: 0, hy: 0, hz: Math.sin(t * 1.2 + v.side) * .05, lie: 0, crouch: 0, gearY: 0 };
       // 표정
       if (st.exprT > 0) { st.exprT -= dt; if (st.exprT <= 0) st.expr = 'normal'; }
-      setFace(st.base === 'down' ? 'down' : st.base === 'sleep' ? 'sleep' : st.base === 'cheer' ? 'happy' : st.expr);
+      setFace(st.base === 'down' ? 'down' : st.base === 'sleep' ? 'sleep' : ['cheer', 'dance', 'flex', 'wave', 'hop'].includes(st.base) ? 'happy' : st.expr); P.spin = 0;
       // 기본 자세
       if (st.base === 'walk') { const w = Math.sin(t * 10); P.leg = [w * .6, -w * .6]; P.rx = [-w * .5, w * .5]; P.y = Math.abs(Math.sin(t * 10)) * .06; P.hz = 0; }
       else if (st.base === 'down') { P.lie = 1; P.rz = [-1.2, 1.2]; P.hz = 0; }
       else if (st.base === 'sleep') { P.y = -.02; P.hz = .35; P.lean = .12; P.rx = [-.2, -.2]; }
       else if (st.base === 'cheer') { const j = Math.abs(Math.sin(t * 6)); P.y = j * .35; P.rz = [-2.5 - Math.sin(t * 12) * .2, 2.5 + Math.sin(t * 12) * .2]; P.leg = [-j * .4, -j * .4]; }
+      // 승리 동작 (역할마다 다르게)
+      else if (st.base === 'dance') { P.spin = t * 6; P.y = Math.abs(Math.sin(t * 6)) * .2; P.rz = [-1.6 + Math.sin(t * 12) * .4, 1.6 - Math.sin(t * 12) * .4]; P.leg = [Math.sin(t * 12) * .5, -Math.sin(t * 12) * .5]; }
+      else if (st.base === 'flex') { const f = Math.sin(t * 5) * .5 + .5; P.rz = [-1.5, 1.5]; P.rx = [-1.4 - f * .5, -1.4 - f * .5]; P.crouch = .05 + f * .05; P.lean = -.08; }
+      else if (st.base === 'wave') { P.rz[1] = 2.6 + Math.sin(t * 10) * .45; P.rx[1] = -.3; P.hz = Math.sin(t * 5) * .12; P.y = Math.abs(Math.sin(t * 2.5)) * .05; }
+      else if (st.base === 'hop') { const j = Math.abs(Math.sin(t * 8)); P.y = j * .45; P.rz = [-.6 - j * 1.4, .6 + j * 1.4]; P.leg = [-j * .6, -j * .6]; P.spin = Math.sin(t * 4) * .3; }
       else { P.y = Math.sin(t * 2.4) * .025; P.rx = [Math.sin(t * 2) * .05, -.35 - Math.sin(t * 2) * .05];
         // 버릇
         if (!st.act) {
@@ -265,6 +270,14 @@ export function makeChibi(id, opts = {}) {
         if (st.act === 'attack') { P.lean = b * .45; P.rx[1] = -2.6 + k * 3.1; P.rx[0] = b * .6; P.leg = [-b * .5, b * .4]; }
         else if (st.act === 'throw') { P.rx[1] = k < .4 ? ease(0, 1.0, k / .4) : ease(1.0, -2.3, (k - .4) / .6); P.lean = b * .2; P.hx = -b * .1; }
         else if (st.act === 'cast') { P.rz = [-1.9, 2.3]; P.rx = [-.9, -.5]; P.y = .1 + b * .25 + Math.sin(t * 14) * .02; P.hx = -.2; }
+        // 역할별 스킬 자세
+        else if (st.act === 'cast_tank') { P.crouch = .1 * b; P.lean = -.15 * b; P.rx = [-1.5, -1.5]; P.rz = [-.9 * b, .9 * b]; P.leg = [b * .3, -b * .3]; P.y = k > .7 ? Math.sin((k - .7) / .3 * Math.PI) * .25 : 0; }
+        else if (st.act === 'cast_striker') { P.lean = k < .35 ? -.25 : .55 * b; P.leg = k < .35 ? [.4, 0] : [-1.6 * b, .3]; P.rx = [b * 1.2, -1.8 * b]; P.y = b * .35; P.spin = k > .35 ? (k - .35) / .65 * Math.PI * 2 : 0; }
+        else if (st.act === 'cast_blaster') { P.rx = k < .4 ? [-2.9, -2.9] : [ease(-2.9, .8, (k - .4) / .6), ease(-2.9, .8, (k - .4) / .6)]; P.lean = k < .4 ? -.25 : .35 * b; P.y = b * .3; }
+        else if (st.act === 'cast_mage') { P.rz[1] = 2.7 + Math.sin(t * 16) * .3; P.rx[1] = -.4; P.rz[0] = -.9; P.y = .15 + b * .45; P.hx = -.25; P.spin = Math.sin(k * Math.PI * 2) * .4; }
+        else if (st.act === 'cast_healer') { const o = Math.max(0, (k - .45) / .55); P.rx = [-1.3 + o * .6, -1.3 + o * .6]; P.rz = [-.1 - o * 1.8, .1 + o * 1.8]; P.y = b * .3; P.hx = -.3 * o; }
+        else if (st.act === 'cast_support') { const j = Math.abs(Math.sin(k * Math.PI * 3)); P.y = j * .4; P.rz = [-.5 - j * 2, .5 + (1 - j) * 2]; P.leg = [-j * .5, -j * .5]; }
+        else if (st.act === 'stagger') { P.lean = -b * .7; P.hz = Math.sin(k * 25) * .3 * (1 - k); P.y = -b * .05; P.rz = [-.18 - b * 1, .18 + b * 1]; P.leg = [b * .6, -b * .2]; }
         else if (st.act === 'hit') { P.lean = -b * .4; P.hz = b * .25; P.y = 0; P.rz = [-.18 - b * .6, .18 + b * .6]; }
         if (k >= 1) st.act = null;
       }
@@ -272,7 +285,7 @@ export function makeChibi(id, opts = {}) {
       const q = Math.min(1, dt * 14);
       for (const key of ['lean', 'y', 'hx', 'hy', 'hz', 'lie', 'crouch', 'gearY']) pose[key] = ease(pose[key], P[key], key === 'lie' ? Math.min(1, dt * 6) : q);
       for (const key of ['rx', 'rz', 'leg']) for (let i = 0; i < 2; i++) pose[key][i] = ease(pose[key][i], P[key][i], q);
-      body.rotation.x = pose.lean - pose.lie * Math.PI / 2; body.position.y = pose.y - pose.crouch + pose.lie * .3; body.position.z = -pose.lie * .2;
+      pose.spin = P.spin || 0; body.rotation.y = pose.spin; body.rotation.x = pose.lean - pose.lie * Math.PI / 2; body.position.y = pose.y - pose.crouch + pose.lie * .3; body.position.z = -pose.lie * .2;
       arms.forEach((a, i) => { a.rotation.x = pose.rx[i]; a.rotation.z = pose.rz[i]; });
       legs.forEach((l, i) => { l.rotation.x = pose.leg[i] + pose.crouch * 2.2; });
       head.rotation.set(pose.hx - lookUp, pose.hy, pose.hz);

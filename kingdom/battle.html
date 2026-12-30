@@ -95,6 +95,7 @@
   .dmg.taken { font-size: 18px; color: #ffb4a8; text-shadow: 0 2px 0 #5a0f0a, 0 0 6px rgba(0,0,0,.6); }
   .dmg.block { font-size: 15px; color: #a8d4ff; text-shadow: 0 2px 0 #12325a; }
   .dmg.info { font-size: 22px; color: #ffe2a0; text-shadow: 0 2px 0 #6a3a10, 0 0 10px rgba(0,0,0,.6); }
+  .dmg.bump { animation: dmgUp .9s ease-out forwards, dmgBump .22s ease-out; } @keyframes dmgBump { from { scale: 1.45; } to { scale: 1; } }
   .bcount { transition: transform .2s; } .bcount.pop { transform: scale(1.5); }
   .overlay { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(8,6,14,.66); }
   .overlay[hidden] { display: none; }
@@ -289,6 +290,7 @@
   .rt-conds { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 4px 0; } .rt-conds span { font: 12px Maple, sans-serif; padding: 2px 8px; border-radius: 8px; background: rgba(0,0,0,.35); color: #ccc; } .rt-conds span.ok { background: #2f8f4e; color: #fff; } .rt-conds span.ok::before { content: '★ '; color: #ffe58a; } .rt-conds span:not(.ok)::before { content: '☆ '; }
   .fgrid { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; border-radius: 8px; background: rgba(0,0,0,.08); } .fcol { display: inline-flex; flex-direction: column; gap: 2px; } .foe.empty { border: 1.5px dashed rgba(35,28,23,.25); background: transparent; min-height: 26px; }
   #st-desc .ico, .dmg .ico, .objs .ico, .rt-conds .ico, #combo .ico { display: inline-block; } .sk .ult { white-space: nowrap; }
+  #bult { position: fixed; left: 50%; top: 58px; transform: translate(-50%, -8px); width: min(360px, 70vw); padding: 6px 12px 8px; background: #231c17; border: 3px solid var(--c, #ff5a4a); border-radius: 12px; color: #fff; font-family: Maple, sans-serif; text-align: center; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 12; } #bult.on { opacity: 1; transform: translate(-50%, 0); animation: bultPulse .5s ease-in-out infinite alternate; } #bult b { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 400; font-size: 15px; color: var(--c, #ff5a4a); } #bult .ico { display: inline-block; stroke: var(--c, #ff5a4a); } #bult i { display: block; height: 7px; margin-top: 5px; border-radius: 4px; background: var(--c, #ff5a4a); box-shadow: 0 0 8px var(--c, #ff5a4a); } #bult small { display: block; margin-top: 3px; font-family: MapleL, sans-serif; font-size: 11px; color: #ffe2a0; } @keyframes bultPulse { to { box-shadow: 0 0 16px var(--c, #ff5a4a); } }
   .chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; margin: 0 4px 4px 0; padding: 0 10px; border: 2px solid var(--ink, #231c17); border-radius: 8px; background: #efe9df; color: #7b7266; font: 13px Maple, sans-serif; cursor: pointer; } .chip.on { background: #ffd23f; color: var(--ink, #231c17); } .chip .ico { display: inline-block; }
   .st-meta { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; } .cnd { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 8px; background: #fff; border: 2px solid #231c17; font: 12px Maple, sans-serif; color: #231c17; } .cnd .ico { display: inline-block; } .cnd.rec { background: #efe9df; }
   .flash { white-space: pre-line; }
@@ -304,6 +306,7 @@
   .co-t b { display: block; font: 16px/1.1 Maple, sans-serif; color: #231c17; white-space: nowrap; } .co-t small { font: 11px MapleL, sans-serif; color: #5e554a; }
   .dmg.sktag { position: absolute; transform: translate(-50%, -100%); padding: 2px 10px; border-radius: 8px; background: #fffaf0; border: 2px solid #231c17; border-bottom: 4px solid var(--c); -webkit-text-stroke: 0 !important; text-shadow: none !important; font: 13px Maple, sans-serif; color: #231c17; white-space: nowrap; animation: none; pointer-events: none; z-index: 7; }
   .dmg.tint { -webkit-text-stroke: 3px #231c17; paint-order: stroke; }
+  #sktip .uqt { color: #e0a000; letter-spacing: 1px; }
   #sktip { position: fixed; z-index: 30; width: 220px; padding: 8px 12px; background: #fffaf0; border: 2.5px solid #231c17; border-radius: 12px; box-shadow: 0 3px 0 #231c17; color: #231c17; pointer-events: none; } #sktip b { font: 15px Maple, sans-serif; } #sktip small { display: block; font-size: 11px; color: #5e554a; } #sktip p { margin: 4px 0 0; font: 12px/1.4 MapleL, sans-serif; }
   #sktip .uq { display: inline-block; margin-top: 4px; color: #b5641a; font-weight: 400; font-family: Maple, sans-serif; }
   .sk { -webkit-touch-callout: none; user-select: none; }
@@ -327,18 +330,18 @@
 <div class="overlay" id="result" hidden><div class="panel glass"><small id="r-sub">스테이지 클리어</small><h2 id="r-title">승리!</h2><div class="stars" id="r-stars"></div><figure class="photo" id="r-photo" hidden><img alt="승리 기념 사진"><figcaption></figcaption></figure><p id="r-time"></p><div class="rw" id="r-rw"></div><div class="btns"><a class="btn sub" href="team.html" style="text-decoration:none">팀 편성</a><button class="btn sub" id="r-retry">다시 하기</button><button class="btn go" id="r-camp">캠퍼스로</button><button class="btn go" id="r-next" hidden>다음 스테이지 ▶</button></div></div></div>
 <div class="cutin" id="cutin"><div class="dim"></div><div class="band"><div class="lines"></div><div class="grad"></div><div class="who"><img id="cut-img" alt=""></div><div class="txt"><small>필살기</small><b id="cut-name"></b><span id="cut-who"></span></div></div></div>
 
-<script src="../avatar.js?v=1798770000"></script>
-<script src="../avatar2.js?v=1798770000"></script>
-<script src="../avatar3.js?v=1798770000"></script>
-<script src="../scene.js?v=1798770000"></script>
-<script src="../fullbody.js?v=1798770000"></script>
-<script src="roster.js?v=1798770000"></script>
-<script src="kits.js?v=1798770000"></script>
-<script src="ui.js?v=1798770000"></script>
-<script src="raid.js?v=1798770000"></script>
-<script src="audio.js?v=1798770000"></script>
-<script src="profiles.js?v=1798770000"></script>
+<script src="../avatar.js?v=1798780000"></script>
+<script src="../avatar2.js?v=1798780000"></script>
+<script src="../avatar3.js?v=1798780000"></script>
+<script src="../scene.js?v=1798780000"></script>
+<script src="../fullbody.js?v=1798780000"></script>
+<script src="roster.js?v=1798780000"></script>
+<script src="kits.js?v=1798780000"></script>
+<script src="ui.js?v=1798780000"></script>
+<script src="raid.js?v=1798780000"></script>
+<script src="audio.js?v=1798780000"></script>
+<script src="profiles.js?v=1798780000"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="battle.js?v=1798770000"></script>
+<script type="module" src="battle.js?v=1798780000"></script>
 </body>
 </html>
