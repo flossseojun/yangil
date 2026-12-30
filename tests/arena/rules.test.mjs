@@ -67,3 +67,20 @@ test('상대 고르기: 트로피 가까운 순 3명, 최근 상대는 뒤로, �
   assert.deepEqual(AR.pickOpponents([], 'me', 500, {}, now), []);
   assert.deepEqual(AR.pickOpponents([{ uid: 'me', trophies: 0 }], 'me', 0, {}, now), []);
 });
+
+test('pendingMerge: 같은 (def, ts) 기록은 두 번 넣지 않음', () => {
+  const a = { def: 'u2', ts: 100, win: true, dt: 20 };
+  let p = AR.pendingMerge([], a);
+  p = AR.pendingMerge(p, Object.assign({}, a));
+  p = AR.pendingMerge(p, { def: 'u2', ts: 200, win: false, dt: 0 });
+  assert.equal(p.length, 2);
+  assert.equal(AR.pendingMerge(null, a).length, 1);
+});
+
+test('canRevenge: 나를 이긴 기록마다 24시간 안에 한 번', () => {
+  const now = Date.UTC(2027, 0, 10), log = { id: 'L1', win: true, ts: now - 3600e3 };
+  assert.equal(AR.canRevenge(log, [], now), true);
+  assert.equal(AR.canRevenge(log, [{ rev: 'L1' }], now), false);
+  assert.equal(AR.canRevenge(Object.assign({}, log, { ts: now - 25 * 3600e3 }), [], now), false);
+  assert.equal(AR.canRevenge(Object.assign({}, log, { win: false }), [], now), false);
+});

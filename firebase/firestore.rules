@@ -117,6 +117,27 @@ service cloud.firestore {
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 12;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+    // 양일 아레나: 방어 팀·트로피 (누구나 읽기 · 본인만 쓰기)
+    match /arena/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nick', 'cls', 'trophies', 'season', 'best', 'def', 'power', 'w', 'l', 'defSync', 'last', 'ts'])
+        && request.resource.data.nick is string && request.resource.data.nick.size() <= 12
+        && request.resource.data.trophies is int && request.resource.data.trophies >= 0 && request.resource.data.trophies <= 20000
+        && request.resource.data.def is map && request.resource.data.def.ids is list && request.resource.data.def.ids.size() <= 5;
+      allow delete: if false;
+    }
+    // 아레나 대결 기록 (공격한 사람만 만들기 · 고치기·지우기 불가)
+    match /arenaLog/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['att', 'attNick', 'def', 'defNick', 'win', 'dt', 'season', 'rev', 'ts'])
+        && request.resource.data.att == request.auth.uid
+        && request.resource.data.def is string && request.resource.data.def != request.auth.uid
+        && request.resource.data.win is bool
+        && request.resource.data.dt is int && request.resource.data.dt >= -20 && request.resource.data.dt <= 60;
+      allow update, delete: if false;
+    }
 
     // 플레이 통계: 날짜별 숫자만. 누구나 읽고, 로그인(익명)하면 한 번에 한 칸씩 1만 더할 수 있다. 지울 수 없다.
     function statKeys() { return ['visits', 'users', 'starts', 'r11', 'r12', 'r21', 'r22', 'r31', 'r32', 'grads']; }

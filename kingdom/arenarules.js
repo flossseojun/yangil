@@ -59,7 +59,19 @@ const AR = (() => {
       .sort((a, b) => a.rec - b.rec || a.diff - b.diff || (a.d.uid < b.d.uid ? -1 : 1))
       .slice(0, 3).map(x => x.d);
   }
-  return { TIERS, tierOf, winGain, loseLoss, defenseDelta, TICKET_MAX, ticketsNow, SEASON_EPOCH, seasonOf, seasonEnd, seasonReset, medalsForWin, dailyReward, seasonReward, COUNT_REWARDS, SHOP, pickOpponents };
+  // 못 올린 기록 쌓기: 같은 상대·같은 시각 기록은 한 번만
+  function pendingMerge(pending, log) {
+    const p = Array.isArray(pending) ? pending.slice() : [];
+    if (log && !p.some(x => x.def === log.def && x.ts === log.ts)) p.push(log);
+    return p.slice(-30);
+  }
+  // 복수전: 나를 이긴 방어 기록마다 24시간 안에 한 번
+  function canRevenge(log, myAttacks, now) {
+    if (!log || !log.win || !log.id) return false;
+    if (now - (log.ts || 0) > 24 * 3600e3) return false;
+    return !(myAttacks || []).some(a => a && a.rev === log.id);
+  }
+  return { TIERS, tierOf, winGain, loseLoss, defenseDelta, TICKET_MAX, ticketsNow, SEASON_EPOCH, seasonOf, seasonEnd, seasonReset, medalsForWin, dailyReward, seasonReward, COUNT_REWARDS, SHOP, pendingMerge, canRevenge, pickOpponents };
 })();
 if (typeof window !== 'undefined') window.AR = AR;
 if (typeof module !== 'undefined') module.exports = AR;
