@@ -48,3 +48,4 @@
 - 구글 계정 연동(수첩 → 저장 탭): kingdom/cloud.js. 익명 계정에 linkWithPopup으로 구글을 붙여 uid 유지(이미 쓰인 구글이면 signInWithCredential로 그 계정). Firestore `saves/{uid}`에 yangil.kingdom.* + yangil.nick 묶음(cloudBundle, 키 정렬) 저장. `yangil.kingdom.sync`={uid,h,t}로 마지막 동기화 기억 → 서버만 바뀌면 자동 받기, 이 폰만 바뀌면 올리기, 둘 다 바뀌면 고르기 창(cloudAsk). 캠퍼스에서 30초마다·앱 닫을 때 올림. 카톡 인앱은 kakaotalk://web/openExternal로 바깥 브라우저 열기. 파이어베이스 콘솔에서 구글 로그인 켜기 + 승인된 도메인 flossseojun.github.io 필요.
 - raidInit은 onAuthStateChanged로 저장된 로그인이 돌아온 뒤에만 익명 로그인한다(구글 로그인이 덮이지 않게). scene.js에 전역 CLOUD가 있어서 cloud.js 상태 객체 이름은 CLS.
 - 홈 화면 앱 안내(notebook.js openA2HS): 아이폰·안드로이드 브라우저(앱 아님, 카톡 인앱 아님)에서 처음 3번 띄움, 「다시 보지 않기」는 yangil.kingdom.a2hs='no'. 안드로이드는 beforeinstallprompt로 「지금 설치하기」. 아이폰 홈 화면 앱은 저장소가 사파리와 따로라 기록이 있으면 구글 연동 먼저 권함.
+- 화질: 캠퍼스·전투 픽셀 비율 낮음 1.25 / 보통 2 / 높음 폰 그대로(최대 3). 느린 폰 자동 낮춤은 처음 3초 빼고 4초 재서 24fps 미만이면 1.5까지만(높음은 안 낮춤). chibishot은 devicePixelRatio(최대 2)배로 크게 찍는다.

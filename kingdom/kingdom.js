@@ -135,7 +135,8 @@ const HOOK = { tick: [], tap: [] };   // notebook.js 같은 덧붙이는 모듈�
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 const GFX = (typeof getSettings === 'function' ? getSettings() : { gfx: 'mid' }).gfx;   // 설정 창: 그래픽 낮음 · 보통 · 높음
-renderer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'high' ? 2 : GFX === 'low' ? 1 : 1.5));
+const PR_MAX = Math.min(devicePixelRatio, GFX === 'high' ? 3 : GFX === 'low' ? 1.25 : 2);   // 폰 화면(3배)에서도 또렷하게: 보통 2배 · 높음은 폰 그대로
+renderer.setPixelRatio(PR_MAX);
 renderer.shadowMap.enabled = GFX !== 'low'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
@@ -1397,11 +1398,12 @@ document.querySelectorAll('.rbtn, .pbtn').forEach(b => b.addEventListener('click
 
 /* ───────── 반복 ───────── */
 const clock = new THREE.Clock();
-const PERF = { t0: performance.now(), n: 0, done: false };
+// 느린 폰이면 화질을 한 단계만 낮춘다. 처음 3초(불러오기 · 셰이더 준비)는 원래 느려서 빼고 잰다.
+const PERF = { t0: performance.now() + 3000, n: 0, done: false };
 function perfCheck() {
-  if (PERF.done) return; PERF.n++; const el = performance.now() - PERF.t0;
+  if (PERF.done) return; const now = performance.now(); if (now < PERF.t0) return; PERF.n++; const el = now - PERF.t0;
   if (el < 4000) return; PERF.done = true; const fps = PERF.n / (el / 1000);
-  if (fps < 28) { renderer.setPixelRatio(1); while (people.length > 10) removePerson(people.find(q => q.id !== 'seojun')); }
+  if (fps < 24) { if (GFX !== 'high') renderer.setPixelRatio(Math.max(1, Math.min(PR_MAX, 1.5))); while (people.length > 10) removePerson(people.find(q => q.id !== 'seojun')); }
 }
 function loop() {
   const dt = Math.min(clock.getDelta(), .05), now = Date.now(), t = performance.now() / 1000;

@@ -37,7 +37,7 @@ export function shot(id, { kind = 'bust', w = 256, h = 256, pose = 'idle', face 
     const span = Math.max(size.y, size.x / cam.aspect) * 1.06, cy = (box.min.y + box.max.y) / 2;
     cam.position.set(0, cy + .25, span / 2 / Math.tan(fovV / 2)); cam.lookAt(0, cy, 0);
   }
-  cam.updateProjectionMatrix(); R.setSize(w, h, false); R.render(S, cam);
+  cam.updateProjectionMatrix(); const sc = Math.min(devicePixelRatio || 1, 2); R.setSize(Math.round(w * sc), Math.round(h * sc), false); R.render(S, cam);   // 폰(2~3배 화면)에서도 또렷하게 크게 찍고 CSS로 줄여 보여 준다
   const url = R.domElement.toDataURL('image/png');
   S.remove(k); dispose(k);
   return url;

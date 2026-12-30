@@ -40,7 +40,7 @@ const introOf = id => (ROSTER.find(f => f.id === id) || { role: '' }).role.split
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 const GFX = (typeof getSettings === 'function' ? getSettings() : { gfx: 'mid' }).gfx;   // 설정 창의 그래픽
-renderer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'high' ? 2 : GFX === 'low' ? 1 : 1.5)); renderer.shadowMap.enabled = GFX !== 'low'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'high' ? 3 : GFX === 'low' ? 1.25 : 2)); renderer.shadowMap.enabled = GFX !== 'low'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -54,7 +54,7 @@ composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .75, .5, 1.0);
 composer.addPass(bloom); composer.addPass(new OutputPass());
 addEventListener('resize', () => { composer.setSize(innerWidth, innerHeight); }); 
-addEventListener('resize', resize); resize(); composer.setSize(innerWidth, innerHeight); composer.setPixelRatio(Math.min(devicePixelRatio, 2));
+addEventListener('resize', resize); resize(); composer.setSize(innerWidth, innerHeight); composer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'high' ? 3 : GFX === 'low' ? 1.25 : 2));
 
 const hemi = new THREE.HemisphereLight('#fffbe8', '#7a7a4a', 1.05); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff2d0', 1.9); sun.position.set(-7, 11, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
