@@ -104,7 +104,7 @@ const toScreen = v => { const p = v.clone().project(camera); return [(p.x + 1) /
 const tweens = [];
 function tween(dur, step, done) { tweens.push({ t: 0, dur, step, done }); }
 function runTweens(dt) { for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.step && w.step(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } } }
-function popText(v, cls, html) { const [x, y] = toScreen(v), el = document.createElement('div'); el.className = 'dmg ' + cls; el.innerHTML = html; el.style.left = x + 'px'; el.style.top = y + 'px'; $('hud').appendChild(el); setTimeout(() => el.remove(), 950); }
+function popText(v, cls, html, tint) { const [x, y] = toScreen(v), el = document.createElement('div'); if (tint) { el.style.color = tint; el.classList.add('tint'); } el.className = 'dmg ' + cls; el.innerHTML = html; el.style.left = x + 'px'; el.style.top = y + 'px'; $('hud').appendChild(el); setTimeout(() => el.remove(), 950); }
 function flash(color, size, pos, dur = .45) { const s = new THREE.Sprite(additive(color)); s.position.copy(pos); s.scale.set(size * .4, size * .4, 1); scene.add(s); tween(dur, k => { const z = size * (.4 + k * .8); s.scale.set(z, z, 1); s.material.opacity = 1 - k; }, () => scene.remove(s)); }
 let shakeT = 0, shakeAmp = 0; const shake = (amp, dur = .3) => { shakeAmp = Math.max(shakeAmp, amp); shakeT = Math.max(shakeT, dur); };
 
@@ -150,7 +150,7 @@ function damageBoss(n, opts = {}) {
   if (cb && cb.spread) B.burn = Math.max(B.burn, 3);
   B.hp -= dmg; B.flashT = .12; KS.fx(crit ? 'crit' : 'hit'); if (RAID_ON) { raidDmg += dmg; const el = $('raid-dmg'); if (el) el.querySelector('b').textContent = fmt(raidDmg); }
   const at = bossCenter.clone().add(new THREE.Vector3(rnd(-1.2, 1.2), rnd(-.6, 1.4), 1));
-  popText(at, crit || opts.big ? 'big' : 'mid', fmt(dmg) + (crit ? '<small>크리티컬!</small>' : ''));
+  popText(at, crit || opts.big ? 'big' : 'mid', fmt(dmg) + (crit ? '<small>크리티컬!</small>' : ''), opts.tint);
   if (opts.big || crit) shake(crit ? .12 : .08);
   while (B.hp <= 0 && !B.dead) {
     if (RAID_ON && B.layer >= LAYERS.length - 1) { B.hp += LAYERS[B.layer]; B.trail = LAYERS[B.layer]; raidRage++; B.stagger = 1; popText(bossCenter.clone().add(new THREE.Vector3(0, 2.2, 0)), 'info', `광폭화 ${raidRage}단계! 계속 때려!`); flash(ARENA.hitColor, 7, bossCenter, .7); shake(.2, .4); KS.fx('break'); break; }
@@ -248,7 +248,7 @@ function damageMob1(m, n, opts) {
   const crit = (cb && cb.crit) || (opts.crit ?? Math.random() < .15), dmg = Math.round(n * (crit ? 1.8 : 1) * (weakT > 0 ? 1.25 : 1) * (guarded ? .5 : 1) * (cb ? cb.k : 1) * rnd(.92, 1.08));
   if (guarded && Math.random() < .25) popText(m.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), 'block', `${drawIcon('f_shield', 16)} 방패가 막는 중`);
   m.hp -= dmg; m.flash = .12; m.punch = .18; KS.fx(crit ? 'crit' : 'hit');
-  popText(m.pos.clone().add(new THREE.Vector3(rnd(-.3, .3), 1.7, .4)), crit ? 'big' : 'mid', fmt(dmg));
+  popText(m.pos.clone().add(new THREE.Vector3(rnd(-.3, .3), 1.7, .4)), crit ? 'big' : 'mid', fmt(dmg), opts.tint);
   if (m.hp <= 0) {
     m.dead = true; mobKills++; flash(ARENA.hitColor, 3.5, m.pos.clone().add(new THREE.Vector3(0, .6, 0)), .45); KS.fx('break');
     tween(.35, k => { m.g.scale.setScalar(Math.max(.01, 1.45 * (1 - k))); m.g.rotation.y = k * 6; m.g.position.y = k * 1.2; }, () => scene.remove(m.g));
@@ -390,6 +390,7 @@ function iconTex(kind) {
       egg: () => { g.fillStyle = '#fff7e8'; g.strokeStyle = '#d9c7a3'; g.lineWidth = 4; g.beginPath(); g.ellipse(0, 4, 32, 42, 0, 0, 7); g.fill(); g.stroke(); },
       robot: () => { g.fillStyle = '#9aa4ad'; g.beginPath(); g.roundRect(-34, -26, 68, 52, 10); g.fill(); g.fillStyle = '#5dd8ff'; g.fillRect(-22, -10, 14, 10); g.fillRect(8, -10, 14, 10); g.strokeStyle = '#e2772d'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -26); g.lineTo(0, -44); g.stroke(); circle(0, '#fff'); },
       shield: () => { g.fillStyle = '#5b8def'; g.strokeStyle = '#1d3a7a'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -46); g.lineTo(38, -30); g.lineTo(34, 10); g.quadraticCurveTo(22, 38, 0, 48); g.quadraticCurveTo(-22, 38, -34, 10); g.lineTo(-38, -30); g.closePath(); g.fill(); g.stroke(); },
+      pigeon: () => { g.fillStyle = '#b8c0cc'; g.strokeStyle = '#3a4250'; g.lineWidth = 5; g.beginPath(); g.ellipse(-4, 8, 40, 26, -.15, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#9aa3b2'; g.beginPath(); g.ellipse(-12, 4, 24, 14, -.5, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#c8d0da'; g.beginPath(); g.arc(30, -18, 16, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#7fd0a8'; g.beginPath(); g.arc(26, -6, 9, 0, Math.PI); g.fill(); g.fillStyle = '#ff9f3c'; g.beginPath(); g.moveTo(44, -20); g.lineTo(58, -15); g.lineTo(44, -12); g.fill(); g.fillStyle = '#231c17'; g.beginPath(); g.arc(33, -21, 3.5, 0, 7); g.fill(); },
       dumbbell: () => { g.fillStyle = '#6b7280'; g.fillRect(-36, -6, 72, 12); g.fillStyle = '#2a2f36'; g.fillRect(-50, -24, 16, 48); g.fillRect(34, -24, 16, 48); },
       flag: () => { g.fillStyle = '#222'; g.fillRect(-36, -44, 6, 92); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#111'; g.fillRect(-30 + i * 16, -44 + j * 16, 16, 16); } },
       mic: () => { g.fillStyle = '#2a2f36'; g.fillRect(-7, 4, 14, 44); circle(24, '#b8bec6', '#6b7280'); g.translate(0, -18); },
@@ -429,7 +430,30 @@ const VIS = {
   // 소리 · 응원이 퍼져 나가기 (팀 대상)
   wave: (u, s, onHit, end) => { for (let r = 0; r < 3; r++) tween(r * .15, null, () => shockwave(u.pos.clone(), s.color, 6 * (s.sc || 1))); alive().forEach((x, i) => { const sp = iconSprite(s.icon, (.55) * (s.sc || 1)); sp.position.copy(x.pos).add(new THREE.Vector3(0, 2.6, 0)); tween(.9, k => { sp.position.y += .015; sp.material.opacity = 1 - k * .8; }, () => scene.remove(sp)); }); tween(.3, null, () => { onHit(0); end(); }); },
   // 팀 위로 무언가 떠오르기 (회복 · 보호막)
-  aura: (u, s, onHit, end) => { alive().forEach(x => { for (let i = 0; i < 3; i++) { const sp = iconSprite(s.icon, (.45) * (s.sc || 1)); sp.position.copy(x.pos).add(new THREE.Vector3(rnd(-.4, .4), .4 + i * .3, 0)); tween(.9 + i * .1, k => { sp.position.y += .02; sp.material.opacity = 1 - k; }, () => scene.remove(sp)); } flash(s.color, (2.6) * (s.sc || 1), x.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), .7); }); tween(.25, null, () => { onHit(0); end(); }); },
+  aura: (u, s, onHit, end) => {
+    const sc = s.sc || 1, col = s.color, team = alive(), c = teamCenter(), from = u.pos.clone().add(new THREE.Vector3(0, 2.9, 0)), top = c.clone().add(new THREE.Vector3(0, 3.4, 0));
+    const kind = s.sleep ? 'sleep' : s.shield || s.taunt ? 'dome' : s.heal || s.hot ? 'rain' : 'wave';
+    // 1. 그 친구 소품이 머리 위에 크게 나타나 팀 가운데로 날아가 터진다
+    const big = iconSprite(s.icon, 1.6 * sc); big.position.copy(from); flash(col, 3.2 * sc, from, .4);
+    tween(.5, k => { const e = 1 - Math.pow(1 - k, 3); big.position.lerpVectors(from, top, e); big.material.rotation = Math.sin(k * 7) * .35; const z = 1.6 * sc * 1.45 * (1 + Math.sin(k * Math.PI) * .45); big.scale.set(z, z, 1); }, () => {
+      scene.remove(big); flash(col, 6 * sc, top, .5); KS.fx(kind === 'dome' ? 'shield' : 'charge');
+      if (kind === 'dome') {   // 방패 돔이 팀을 덮는다
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(3.4, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .32, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+        const rim = new THREE.Mesh(new THREE.RingGeometry(3.25, 3.5, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending })); rim.rotation.x = -Math.PI / 2;
+        dome.position.set(c.x, 0, c.z); rim.position.set(c.x, .05, c.z); dome.scale.set(1.3, .9, 1); rim.scale.set(1.3, 1, 1); scene.add(dome, rim);
+        tween(1.3, k => { const g = Math.min(1, k * 4); dome.scale.set(1.3 * g, .9 * g, g); rim.scale.set(1.3 * g, g, 1); dome.material.opacity = .32 * (1 - Math.max(0, k - .5) * 2); rim.material.opacity = .8 * (1 - k); }, () => scene.remove(dome, rim));
+        if (s.taunt) popText(u.pos.clone().add(new THREE.Vector3(0, 3.6, 0)), 'info', '도발!');
+      } else if (kind === 'rain') {   // 소품이 친구들 머리 위로 쏟아진다
+        team.forEach((x, i) => { for (let n = 0; n < 4; n++) setTimeout(() => { const sp = iconSprite(s.icon, .55 * sc); const p0 = x.pos.clone().add(new THREE.Vector3(rnd(-.6, .6), 4.5, rnd(-.3, .3))); sp.position.copy(p0); tween(.55, k => { sp.position.y = p0.y - k * 3.1; sp.material.opacity = k < .8 ? 1 : (1 - k) * 5; }, () => { scene.remove(sp); flash(col, 1.6, x.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), .3); }); }, i * 60 + n * 110); });
+      } else if (kind === 'sleep') {   // 졸음이 적에게 날아간다
+        for (let n = 0; n < 6; n++) setTimeout(() => { const sp = iconSprite('zzz', .7 * sc); const p0 = u.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), p1 = bossCenter.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-.5, 1), 0)); tween(.8, k => { sp.position.lerpVectors(p0, p1, k); sp.position.y += Math.sin(k * Math.PI) * 1.2; }, () => scene.remove(sp)); }, n * 90);
+      } else {   // 응원 물결이 퍼진다
+        for (let n = 0; n < 3; n++) setTimeout(() => { const ring = new THREE.Mesh(new THREE.RingGeometry(.8, 1.05, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending })); ring.rotation.x = -Math.PI / 2; ring.position.set(u.pos.x, .06, u.pos.z); scene.add(ring); tween(.9, k => { ring.scale.setScalar(1 + k * 5); ring.material.opacity = .85 * (1 - k); }, () => scene.remove(ring)); }, n * 180);
+        team.forEach(x => { for (let n = 0; n < 2; n++) { const sp = iconSprite(s.icon, .45 * sc); sp.position.copy(x.pos).add(new THREE.Vector3(rnd(-.4, .4), .6 + n * .4, 0)); tween(1, k => { sp.position.y += .025; sp.material.opacity = 1 - k; }, () => scene.remove(sp)); } });
+      }
+    });
+    tween(.75, null, () => { onHit(0); end(); });
+  },
   // 연막 (시현): 팀을 덮는 연기 + 수리검
   smoke: (u, s, onHit, end) => { alive().forEach(x => { for (let i = 0; i < 4; i++) { const sp = iconSprite('smoke', 1.2 * (s.sc || 1)); sp.position.copy(x.pos).add(new THREE.Vector3(rnd(-.6, .6), rnd(.3, 1.6), .3)); tween(1.4, k => { sp.material.opacity = (1 - k) * .9; sp.scale.setScalar(1.2 + k); }, () => scene.remove(sp)); } }); VIS.shoot(u, { icon: 'shuriken', n: s.n, color: '#cfd8e0', gap: .08, sc: s.sc }, onHit, end); },
 };
@@ -475,8 +499,21 @@ function addBreak(n, cut) {
   B.brk = Math.min(100, (B.brk || 0) + n);
   if (B.brk >= 100) { B.brk = 0; B.broken = 5; B.stun = Math.max(B.stun, 5); cancelBombs(); KS.fx('break'); shake(.3, .6); screenFlash('#ffd23f', .55); flash('#ffd23f', 9, bossCenter, .9); popText(bossCenter.clone().add(new THREE.Vector3(0, 3.4, 0)), 'big', '브레이크! 받는 피해 2배'); }
 }
+// 스킬을 쓰면: 왼쪽 띠(얼굴 · 스킬 이름 · 친구 색) · 잠깐 느려짐 · 머리 위 이름표 · 발밑 빛 기둥
+let slowT = 0;
+function callout(u) {
+  const box = $('callouts'); if (!box) return;
+  const el = document.createElement('div'); el.className = 'co'; el.style.setProperty('--c', u.st.color);
+  el.innerHTML = `<span class="co-face"><img src="${CUT_IMG[u.id] || svgURL(kitHeadSVG(u.id))}" alt=""></span><span class="co-t"><b>${u.st.skill}</b><small>${nameOf(u.id)}</small></span>`;
+  box.prepend(el); while (box.children.length > 2) box.lastElementChild.remove();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, 1700);
+  const tag = document.createElement('div'); tag.className = 'dmg sktag'; tag.style.setProperty('--c', u.st.color); tag.textContent = u.st.skill; $('hud').appendChild(tag);
+  const place = () => { const [x, y] = toScreen(u.pos.clone().add(new THREE.Vector3(0, 3.9, 0))); tag.style.left = x + 'px'; tag.style.top = y + 'px'; }; place(); const iv = setInterval(place, 50); setTimeout(() => { clearInterval(iv); tag.remove(); }, 1200);
+  const beam = new THREE.Sprite(additive(u.st.color, .9)); beam.scale.set(1.6, 7, 1); beam.position.copy(u.pos).add(new THREE.Vector3(0, 3, 0)); scene.add(beam); tween(.6, k => { beam.material.opacity = .9 * (1 - k); beam.scale.x = 1.6 * (1 - k * .6); }, () => scene.remove(beam));
+  u.pop = .35; slowT = Math.max(slowT, .3);
+}
 function castSkill(u, big) {
-  KS.fx('cast'); castNo++;
+  KS.fx('cast'); castNo++; callout(u);
   if (big) speak(u.id, (SKILL_SPEC[u.id] || {}).say || u.st.skill);
   const base = SKILL_SPEC[u.id] || ROLE_SPEC[u.st.role], s = Object.assign({}, base, { sc: big ? 2.4 : 1.6 });
   const teamSkill = !s.dmg && !s.after;
@@ -508,7 +545,7 @@ function castSkill(u, big) {
     if (sp.weak) { weakT = Math.max(weakT, sp.weak); popText(bossCenter.clone().add(new THREE.Vector3(0, 1.8, 0)), 'info', '약해졌다!'); }
     if (sp.confuse) { B.miss += sp.confuse; popText(bossCenter.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', '???'); }
   };
-  const run = (sp, done) => VIS[sp.v](u, Object.assign({ sc: s.sc }, sp), i => { if (sp.dmg) damageBoss(sp.dmg * SYNERGY * u.st.lvm * (['blaster', 'mage'].includes(u.st.role) ? CB.magic : 1) * (buffT > 0 ? 1.2 : 1) * (B.nerf > 0 ? .7 : 1), { big: sp.n === 1 || i === sp.n - 1, crit: sp.crit && Math.random() < .5 ? true : undefined, role: u.st.role, cast: castNo }); }, () => { bossFx(sp); done && done(); });
+  const run = (sp, done) => VIS[sp.v](u, Object.assign({ sc: s.sc }, sp), i => { if (sp.dmg) damageBoss(sp.dmg * SYNERGY * u.st.lvm * (['blaster', 'mage'].includes(u.st.role) ? CB.magic : 1) * (buffT > 0 ? 1.2 : 1) * (B.nerf > 0 ? .7 : 1), { big: sp.n === 1 || i === sp.n - 1, crit: sp.crit && Math.random() < .5 ? true : undefined, role: u.st.role, cast: castNo, tint: u.st.color }); }, () => { bossFx(sp); done && done(); });
   run(s, () => { if (s.after) run(Object.assign({ color: s.color }, s.after), () => { if (big) finisher(s, false); }); else if (big) finisher(s, teamSkill); });
   if (big && teamSkill) tween(.35, null, () => finisher(s, true));
 }
@@ -521,7 +558,7 @@ function endUlt() { ultT = 0; $('dim').classList.remove('on'); if (queue.length)
 const queue = [];
 function useSkill(id, fromAuto) {
   const u = U(id); if (!u || u.dead || u.sleep > 0 || u.gauge < 1 || over || !started) return;
-  if (fromAuto) { u.gauge = 0; u.castT = .6; u.ch.play('cast'); castBanner(id); castSkill(u, false); return; }   // 자동: 멈추지 않고 짧은 띠만
+  if (fromAuto) { u.gauge = 0; u.castT = .6; u.ch.play('cast'); castSkill(u, false); return; }   // 자동: 멈추지 않고 짧은 띠만
   if (cutLock > 0 || ultT > 0) { if (!queue.includes(id)) queue.push(id); return; }
   u.gauge = 0; cutIn(id); cutLock = 1.05;
   pendingCast = () => { u.castT = .6; u.ch.play('cast'); castSkill(u, true); };
@@ -535,7 +572,7 @@ function cutIn(id) {
   const role = STATS[id].role, svg = kitHeadSVG(id, { pose: role === 'healer' ? 'hold' : role === 'striker' ? 'cheer' : 'v' });
   const el = $('cutin'), [nm, who, c1] = CUT[id];
   $('cut-img').src = CUT_IMG[id] || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  $('cut-name').textContent = nm; $('cut-who').textContent = who;
+  $('cut-name').textContent = nm; const say = (SKILL_SPEC[id] || {}).say; $('cut-who').textContent = say ? `${nameOf(id)} · “${say}”` : who; el.style.setProperty('--cc', STATS[id].color);
   el.style.setProperty('--c1', `linear-gradient(100deg, ${c1}, #0b0912 75%)`);
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 1150);
@@ -553,7 +590,12 @@ shootAll(SKILL_ORDER.flatMap(id => [{ id, kind: 'bust', w: 164, h: 164, face: 'n
 }
 const CUT_IMG = {};
 renderSkills();
-$('skills').addEventListener('click', e => { const k = e.target.closest('.sk'); if (k) useSkill(k.dataset.id); });
+let pressT = 0, pressed = false;
+$('skills').addEventListener('pointerdown', e => { const k = e.target.closest('.sk'); if (!k) return; pressed = false; clearTimeout(pressT); pressT = setTimeout(() => { pressed = true; showTip(k); }, 420); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('skills').addEventListener(ev, () => clearTimeout(pressT)));
+$('skills').addEventListener('contextmenu', e => e.preventDefault());
+function showTip(k) { const id = k.dataset.id, el = $('sktip'), r2 = k.getBoundingClientRect(); el.innerHTML = `<b>${STATS[id].skill}</b><small>${nameOf(id)} · ${ROLES[STATS[id].role].name}</small><p>${skillDesc(id)}</p>`; el.style.left = Math.min(innerWidth - 230, Math.max(8, r2.left + r2.width / 2 - 110)) + 'px'; el.style.bottom = (innerHeight - r2.top + 8) + 'px'; el.hidden = false; clearTimeout(showTip.t); showTip.t = setTimeout(() => { el.hidden = true; }, 2600); }
+$('skills').addEventListener('click', e => { const k = e.target.closest('.sk'); if (!k) return; if (pressed) { pressed = false; return; } useSkill(k.dataset.id); });
 function skillUI() {
   document.querySelectorAll('.sk').forEach(el => {
     const u = U(el.dataset.id), ready = !u.dead && u.gauge >= 1;
@@ -959,7 +1001,7 @@ function frame() {
   if (!paused) {
     if (cutLock > 0) { cutLock -= raw; if (cutLock <= 0) { const f = pendingCast; pendingCast = null; f && f(); if (!ultT && queue.length) setTimeout(() => useSkill(queue.shift()), 80); } runTweens(0); }
     else if (ultT > 0) { ultT -= raw; runTweens(raw); if (ultT <= 0) endUlt(); }
-    else step(real * speed);
+    else { const sk = slowT > 0 ? .3 : 1; slowT = Math.max(0, slowT - raw); step(real * speed * sk); }
   }
   const now = performance.now() / 1000;
   // 보스 모습
@@ -972,7 +1014,7 @@ function frame() {
     u.step += real;
     if (!u.dead && !u.sleep && !over) u.ch.set(u.moving ? 'walk' : 'idle');
     u.ch.update(paused ? 0 : real * (cutLock > 0 || ultT > 0 ? 1 : speed));
-    u.spr.position.set(u.pos.x + lx, u.pos.y > 0 ? u.pos.y : 0, u.pos.z);
+    u.spr.position.set(u.pos.x + lx, u.pos.y > 0 ? u.pos.y : 0, u.pos.z); if (u.pop > 0) { u.pop = Math.max(0, u.pop - raw); const z = 1 + Math.sin(u.pop / .35 * Math.PI) * .18; u.spr.scale.setScalar(z * (u.spr.userData.baseScale || (u.spr.userData.baseScale = u.spr.scale.x / z || 1))); }
     u.spr.rotation.y = u.dead ? .1 : u.moving ? Math.PI / 2 : .45;
     u.ring.position.set(u.pos.x, .02, u.pos.z); u.shadow.position.set(u.pos.x, .015, u.pos.z);
     u.bubble.position.set(u.pos.x, 1.5, u.pos.z); if (u.zzz) { u.zzz.visible = u.sleep > 0 && !u.dead; u.zzz.position.set(u.pos.x + .3, 3 + Math.sin(now * 3) * .15, u.pos.z); }

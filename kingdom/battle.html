@@ -296,6 +296,17 @@
   @keyframes photoIn { from { opacity: 0; transform: rotate(-12deg) translateY(10px); } } @media (max-height: 480px) { .photo { width: 136px; padding: 5px 5px 2px; margin-top: 2px; } }
   #result .panel { grid-template-areas: "sub time" "title time" "photo time" "stars time" "rw btns"; } #r-photo { grid-area: photo; } #r-photo[hidden] { display: none; }
   @media (max-height: 480px) { #result .photo { width: 128px; } #result h2 { margin: 0; } }
+  /* 스킬 쓰는 친구 띠 (쿠킹덤식) */
+  #callouts { position: fixed; left: 8px; top: 112px; z-index: 6; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+  .co { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px 0 4px; background: #fffaf0; border: 2.5px solid #231c17; border-left: 8px solid var(--c); border-radius: 10px 24px 24px 10px; box-shadow: 0 3px 0 #231c17; animation: coIn .28s cubic-bezier(.22,1,.36,1); }
+  .co.out { opacity: 0; transform: translateX(-24px); transition: opacity .25s, transform .25s; } @keyframes coIn { from { opacity: 0; transform: translateX(-40px); } }
+  .co-face { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--c); border: 2px solid #231c17; } .co-face img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .co-t b { display: block; font: 16px/1.1 Maple, sans-serif; color: #231c17; white-space: nowrap; } .co-t small { font: 11px MapleL, sans-serif; color: #5e554a; }
+  .dmg.sktag { position: absolute; transform: translate(-50%, -100%); padding: 2px 10px; border-radius: 8px; background: #fffaf0; border: 2px solid #231c17; border-bottom: 4px solid var(--c); -webkit-text-stroke: 0 !important; text-shadow: none !important; font: 13px Maple, sans-serif; color: #231c17; white-space: nowrap; animation: none; pointer-events: none; z-index: 7; }
+  .dmg.tint { -webkit-text-stroke: 3px #231c17; paint-order: stroke; }
+  #sktip { position: fixed; z-index: 30; width: 220px; padding: 8px 12px; background: #fffaf0; border: 2.5px solid #231c17; border-radius: 12px; box-shadow: 0 3px 0 #231c17; color: #231c17; pointer-events: none; } #sktip b { font: 15px Maple, sans-serif; } #sktip small { display: block; font-size: 11px; color: #5e554a; } #sktip p { margin: 4px 0 0; font: 12px/1.4 MapleL, sans-serif; }
+  .sk { -webkit-touch-callout: none; user-select: none; }
+  @media (max-height: 480px) { #callouts { top: 96px; } .co { height: 40px; } .co-face { width: 32px; height: 32px; } .co-t b { font-size: 14px; } }
 </style>
 </head>
 <body>
@@ -308,25 +319,25 @@
 <div class="skills" id="skills"></div>
 <div class="cast" id="cast"></div>
 <div id="dim"></div><div id="flash"></div>
-<div id="hud"></div>
+<div id="hud"></div><div id="callouts"></div><div id="sktip" hidden></div>
 <div id="reveal" hidden><div class="rv-card"><img src="../seojun-photo.jpg" alt="염서준 사진"><b>게임 제작자 염서준 등장!</b><small>이 게임을 만든 사람이 직접 나타났다</small></div></div>
 <div class="combo" id="combo"></div>
 <div class="overlay" id="start"><div class="panel glass"><small id="st-sub">스테이지 1-1</small><h2 id="st-title">은행나무길</h2><p id="st-desc">보스 · 은행왕</p><div class="btns"><a class="btn sub" href="team.html" style="text-decoration:none">팀 바꾸기</a><button class="btn sub" id="go-boss" hidden>바로 보스전</button><button class="btn go" id="go">전투 시작</button></div><div class="tip">친구들은 알아서 싸워요. 스킬 카드가 노랗게 올라오면 눌러요.<br>바닥에 표시가 뜨면 큰 공격이 와요. 기절 스킬로 끊을 수 있어요.</div></div></div>
 <div class="overlay" id="result" hidden><div class="panel glass"><small id="r-sub">스테이지 클리어</small><h2 id="r-title">승리!</h2><div class="stars" id="r-stars"></div><figure class="photo" id="r-photo" hidden><img alt="승리 기념 사진"><figcaption></figcaption></figure><p id="r-time"></p><div class="rw" id="r-rw"></div><div class="btns"><a class="btn sub" href="team.html" style="text-decoration:none">팀 편성</a><button class="btn sub" id="r-retry">다시 하기</button><button class="btn go" id="r-camp">캠퍼스로</button><button class="btn go" id="r-next" hidden>다음 스테이지 ▶</button></div></div></div>
 <div class="cutin" id="cutin"><div class="dim"></div><div class="band"><div class="lines"></div><div class="grad"></div><div class="who"><img id="cut-img" alt=""></div><div class="txt"><small>필살기</small><b id="cut-name"></b><span id="cut-who"></span></div></div></div>
 
-<script src="../avatar.js?v=1798620000"></script>
-<script src="../avatar2.js?v=1798620000"></script>
-<script src="../avatar3.js?v=1798620000"></script>
-<script src="../scene.js?v=1798620000"></script>
-<script src="../fullbody.js?v=1798620000"></script>
-<script src="roster.js?v=1798620000"></script>
-<script src="kits.js?v=1798620000"></script>
-<script src="ui.js?v=1798620000"></script>
-<script src="raid.js?v=1798620000"></script>
-<script src="audio.js?v=1798620000"></script>
-<script src="profiles.js?v=1798620000"></script>
+<script src="../avatar.js?v=1798650000"></script>
+<script src="../avatar2.js?v=1798650000"></script>
+<script src="../avatar3.js?v=1798650000"></script>
+<script src="../scene.js?v=1798650000"></script>
+<script src="../fullbody.js?v=1798650000"></script>
+<script src="roster.js?v=1798650000"></script>
+<script src="kits.js?v=1798650000"></script>
+<script src="ui.js?v=1798650000"></script>
+<script src="raid.js?v=1798650000"></script>
+<script src="audio.js?v=1798650000"></script>
+<script src="profiles.js?v=1798650000"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="battle.js?v=1798620000"></script>
+<script type="module" src="battle.js?v=1798650000"></script>
 </body>
 </html>
