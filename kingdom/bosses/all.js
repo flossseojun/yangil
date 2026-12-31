@@ -6,3 +6,4 @@ import './gumiho.js';
 import './haetae.js';
 import './egg.js';
 import './jangseung.js';
+import './gangcheol.js';
