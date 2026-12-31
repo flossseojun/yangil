@@ -80,7 +80,7 @@ function build(X) {
   function intro(fx) {
     const d = fx.short ? .7 : 2.1;
     fx.pull(new THREE.Vector3(AT[0], 6.2, AT[2]), .45, .35);
-    tots.forEach((o, i) => { o.t.position.y = -9; setTimeout(() => { rise(X, o.t, -9, fx.short ? .4 : .8); fx.shake(.3, .4); fx.sfx('boom'); burst(X, { color: '#8a7a5a', n: 30, at: world(o.t, .5), speed: 5, size: .6, life: 1 }); ring(X, world(o.t), '#c89a6a', 4, .5); }, (fx.short ? 0 : 200) + i * (fx.short ? 150 : 600)); });
+    tots.forEach((o, i) => { o.t.position.y = -9; setTimeout(() => { o.t.position.y = 0; rise(X, o.t, -9, fx.short ? .4 : .8); fx.shake(.3, .4); fx.sfx('boom'); burst(X, { color: '#8a7a5a', n: 30, at: world(o.t, .5), speed: 5, size: .6, life: 1 }); ring(X, world(o.t), '#c89a6a', 4, .5); }, (fx.short ? 0 : 200) + i * (fx.short ? 150 : 600)); });
     setTimeout(() => { angryT = 1.4; }, fx.short ? 400 : 1500);
     return d;
   }
