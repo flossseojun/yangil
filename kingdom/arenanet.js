@@ -1,6 +1,6 @@
 // 양일 아레나 서버 연결 (Firestore: arena · arenaLog). raid.js의 raidInit/RAID 위에 얹는다.
 // 쿼리는 같음(==) 조건만 써서 Firestore 복합 색인이 없어도 돌게 했다. 정렬은 받은 뒤 폰에서 한다.
-const ARENA_KEYS = ['nick', 'cls', 'trophies', 'season', 'best', 'def', 'power', 'w', 'l', 'defSync', 'last'];
+const ARENA_KEYS = ['nick', 'cls', 'trophies', 'season', 'best', 'def', 'power', 'w', 'l', 'defSync', 'last', 'title', 'face'];
 const arenaMs = t => (t && typeof t.toMillis === 'function' ? t.toMillis() : typeof t === 'number' ? t : 0);
 const arenaDoc = d => Object.assign({ uid: d.id }, d.data(), { ts: arenaMs(d.data().ts) });
 

@@ -100,13 +100,17 @@ function campStats(g) {
   return { stages, stars, tower: Math.min(9999, tower), power: Math.min(9999999, Math.round(pw)) };
 }
 async function campSend(g) {
-  if (!raidNick()) return false; const st = campStats(g), c = raidCls(), cls = c ? c.cls : '', sig = JSON.stringify([st, raidNick(), cls]);
+  if (!raidNick()) return false; const st = campStats(g), c = raidCls(), cls = c ? c.cls : '';
+  // 대표 팀 · 칭호 · 대표 친구 (친구 카드 · 순위표에 보임)
+  let tm = []; try { tm = (JSON.parse(localStorage.getItem(TEAM_KEY)) || []).filter(id => (g.friends || []).includes(id)); } catch (e) {}
+  const soc = typeof SOC !== 'undefined' ? { team: SOC.teamSummary(g, tm), title: SOC.titleName(g.title) ? g.title : '', face: SOC.faceOk(g.face) ? g.face : (tm[0] || '') } : {};
+  const sig = JSON.stringify([st, raidNick(), cls, soc]);
   try { if (localStorage.getItem('yangil.kingdom.campsent') === sig) return true; } catch (e) {}
   if (!(await raidInit())) return false;
   try {
     const ref = RAID.db.collection('camp').doc(RAID.uid), s = await ref.get(), d = s.exists ? s.data() : null;
     if (d && d.ts && Date.now() - d.ts.toMillis() < 31000) { setTimeout(() => campSend(g), 32000); return false; }
-    await ref.set({ uid: RAID.uid, nick: raidNick(), cls, stages: Math.max(st.stages, d ? d.stages : 0), stars: Math.max(st.stars, d ? d.stars : 0), tower: Math.max(st.tower, d ? d.tower : 0), power: st.power, ts: firebase.firestore.FieldValue.serverTimestamp() });
+    await ref.set({ uid: RAID.uid, nick: raidNick(), cls, stages: Math.max(st.stages, d ? d.stages : 0), stars: Math.max(st.stars, d ? d.stars : 0), tower: Math.max(st.tower, d ? d.tower : 0), power: st.power, ...soc, ts: firebase.firestore.FieldValue.serverTimestamp() });
     try { localStorage.setItem('yangil.kingdom.campsent', sig); } catch (e) {}
     delete RAID.board.camp; return true;
   } catch (e) { console.warn(e); return false; }

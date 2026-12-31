@@ -467,6 +467,12 @@
   .fx-st span { min-width: 74px; text-align: right; } .fx-st em { font-style: normal; color: #2f8f4e; margin-left: 3px; font-size: 11px; }
   .fx-club { display: flex; flex-wrap: wrap; gap: 3px; } .fx-club span { font-family: Maple, sans-serif; font-size: 11px; background: #e4f3dc; border: 1.5px solid var(--ink); border-radius: 6px; padding: 0 6px; }
   .fx-sk { background: color-mix(in srgb, var(--rc) 22%, #fff); border: 2px solid var(--ink); border-radius: 10px; padding: 3px 8px; display: flex; flex-direction: column; } .fx-sk b { font-family: Maple, sans-serif; font-weight: 400; font-size: 14px; } .fx-sk small { font-size: 11px; color: var(--sub); }
+  .ach-me { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; margin: 0 0 6px; padding: 5px 8px; background: #fffaf0; border: 2px solid var(--ink); border-radius: 10px; font-size: 12px; }
+  .ach-me > b { font-family: Maple, sans-serif; font-weight: 400; } .ach-me span { display: flex; flex-wrap: wrap; gap: 3px; }
+  .ach-me button { font-family: Maple, sans-serif; font-size: 11px; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); } .ach-me button.on { background: var(--yellow); }
+  .ach-me button.fc { padding: 0; border-radius: 50%; width: 30px; height: 30px; overflow: hidden; } .fc-img { width: 100%; height: 100%; }
+  .rk-face { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink); background: #f1e7d0; flex: 0 0 auto; margin-right: 4px; } i.rk-face.none { display: inline-block; }
+  .rk-title { display: inline-block; margin-left: 5px; padding: 0 6px; font-size: 10px; font-style: normal; background: var(--yellow); border: 1.5px solid var(--ink); border-radius: 6px; vertical-align: 1px; }
   .fx-wear { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 2px 0; }
   .wslot { display: flex; align-items: center; gap: 3px; min-width: 0; padding: 2px 4px; background: var(--tc, #fff); border: 2px solid var(--ink); border-radius: 8px; font-family: Maple, sans-serif; font-size: 10.5px; color: var(--ink); cursor: pointer; }
   .wslot:not(.on) { opacity: .7; border-style: dashed; } .wslot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wslot .ico { flex: 0 0 auto; }
@@ -677,6 +683,8 @@
 <script src="profiles.js?v=1798790500"></script>
 <script src="ui.js?v=1798790500"></script>
 <script src="raid.js?v=1798790500"></script>
+<script src="social.js?v=1798790500"></script>
+<script src="socialnet.js?v=1798790500"></script>
 <script src="push.js?v=1798790500"></script>
 <script src="cloud.js?v=1798790500"></script>
 <script src="audio.js?v=1798790500"></script>

@@ -179,7 +179,10 @@ function tabDex() {
 }
 function tabAch() {
   const n = ACH.filter(a => G.ach[a[0]]).length;
-  return `<h3>업적 <small>${n} / ${ACH.length}개 달성</small></h3><div class="pg" data-pg="ach">` + ACH.map(a => { const [id, name, desc, cur, goal, rw] = a, got = !!G.ach[id], c = cur(), ok = c >= goal;
+  const got = ACH.filter(a => G.ach[a[0]]), fcs = [...new Set([...(teamIds ? teamIds() : []), ...G.friends.slice().sort((a, b) => lvOf(G, b) - lvOf(G, a))])].filter(id => KITS[id]).slice(0, 10);
+  const me = `<div class="ach-me"><b>대표 칭호</b><span>${got.length ? got.map(a => `<button class="${G.title === a[0] ? 'on' : ''}" data-title="${a[0]}">${a[1]}</button>`).join('') : '<small>업적을 달성하면 칭호로 쓸 수 있어요</small>'}</span>
+    <b>대표 친구</b><span>${fcs.map(id => `<button class="fc${(G.face || teamIds()[0]) === id ? ' on' : ''}" data-face="${id}" title="${K.rosterOf(id).name}">${SOC.faceImg(id, 'fc-img')}</button>`).join('')}</span></div>`;
+  return me + `<h3>업적 <small>${n} / ${ACH.length}개 달성</small></h3><div class="pg" data-pg="ach">` + ACH.map(a => { const [id, name, desc, cur, goal, rw] = a, got = !!G.ach[id], c = cur(), ok = c >= goal;
     return `<div class="req ach${got ? ' got' : ok ? ' done' : ''}"><span class="medal${got ? ' gold' : ''}">${drawIcon(achIcon(id), 28)}</span><div class="rq"><b>${name}</b><p>${desc}</p>${got ? '' : bar(c, goal)}<div class="rw">${resText(rw, 13)}</div></div><button class="claim" data-ach="${id}" ${ok && !got ? '' : 'disabled'}>${got ? '달성' : '받기'}</button></div>`; }).join('') + '</div>';
 }
 const SYNC_PIC = `<svg class="sync-pic" viewBox="0 0 320 96" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#231c17" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -239,6 +242,8 @@ nb.addEventListener('click', e => {
   if (b.dataset.att != null) { claimAtt(); openNB(); return; }
   if (b.dataset.ms != null) { const m = D.ms[+b.dataset.ms]; if (m.got || msProg(m) < m.n) return; m.got = true; give(msReward()); KS.fx('coin'); openNB(); return; }
   if (b.dataset.all != null) { if (D.all || !D.ms.every(m => m.got)) return; D.all = true; G.ticket = (G.ticket || 0) + 1; give(allReward()); K.toast('미션 완료 · 뽑기권 1장'); KS.fx('fanfare'); openNB(); return; }
+  if (b.dataset.title) { G.title = G.title === b.dataset.title ? '' : b.dataset.title; K.save(); KS.fx('click'); openNB(); campSend(G); return; }
+  if (b.dataset.face) { G.face = b.dataset.face; K.save(); KS.fx('click'); openNB(); campSend(G); return; }
   if (b.dataset.ach) { const a = ACH.find(x => x[0] === b.dataset.ach); if (!a || !achReady(a)) return; G.ach[a[0]] = Date.now(); give(a[5]); KS.fx('fanfare'); K.toast(`업적 달성 · ${a[1]}`); openNB(); return; }
   if (b.dataset.dx) { KS.fx('pop'); pick = pick === b.dataset.dx ? null : b.dataset.dx; openNB(); nb.querySelector('.nbbody').scrollTop = 0; return; }
   if (b.dataset.cl) {
@@ -934,7 +939,7 @@ function rdPlayersHtml(B) {
   if (!B) return `<p class="rd-msg">${RAID.err || '개인 순위를 불러오는 중…'}</p>`;
   const P = B.players || []; if (!P.length) return `<p class="rd-msg">아직 기록이 없어요.</p>`;
   const myI = P.findIndex(x => x.uid === RAID.uid), top = P.slice(0, 10), mine = myI >= 10 ? [P[myI]] : [];
-  const row = (x, i) => `<li class="${x.uid === RAID.uid ? 'me' : ''}"><span class="rd-no n${i + 1}">${i + 1}</span><div><b>${x.nick}${x.uid === RAID.uid ? ' <i>나</i>' : ''}</b><small>${clsName(x.cls)}</small></div><em>${rdFmt(x.dmg)}</em></li>`;
+  const row = (x, i) => `<li class="${x.uid === RAID.uid ? 'me' : ''}" data-card="${SOC.esc(x.uid)}"><span class="rd-no n${i + 1}">${i + 1}</span>${SOC.faceImg(SOC.faceOk(x.face) ? x.face : ((x.team || [])[0] || {}).i, 'rk-face')}<div><b>${SOC.esc(x.nick)}${x.uid === RAID.uid ? ' <i>나</i>' : ''}${SOC.titleName(x.title) ? `<span class="rk-title">${SOC.esc(SOC.titleName(x.title))}</span>` : ''}</b><small>${clsName(x.cls)}</small></div><em>${rdFmt(x.dmg)}</em></li>`;
   return `<ol class="rd-board">${top.map(row).join('')}${mine.length ? '<li class="gap">⋯</li>' + row(mine[0], myI) : ''}</ol><p class="rd-note">이번 주 개인 1~3등은 다음 주 월요일에 추가 보상과 한 주짜리 칭호를 받아요.</p>`;
 }
 let rdStageMine = false;
@@ -943,7 +948,7 @@ function rdStageHtml(mine) {
   if (!B) return `<p class="rd-msg">${RAID.err || '스테이지 순위를 불러오는 중…'}</p>`;
   const L = rdStageMine ? B.rows.filter(x => x.cls === mine) : B.rows; if (!L.length) return '<p class="rd-msg">아직 기록이 없어요.</p>';
   const myI = L.findIndex(x => x.uid === RAID.uid), top = L.slice(0, 15), me = myI >= 15 ? [L[myI]] : [];
-  const row = (x, i) => `<li class="${x.uid === RAID.uid ? 'me' : ''}"><span class="rd-no n${i + 1}">${i + 1}</span><div><b>${x.nick}${x.uid === RAID.uid ? ' <i>나</i>' : ''}</b><small>${x.cls ? clsName(x.cls) + ' · ' : ''}별 ${x.stars}개${x.tower ? ` · 탑 ${x.tower}층` : ''}</small></div><em>${x.stages}<small>/${STAGE_CHS().length * MAX_STAGE}</small></em></li>`;
+  const row = (x, i) => `<li class="${x.uid === RAID.uid ? 'me' : ''}" data-card="${SOC.esc(x.uid)}"><span class="rd-no n${i + 1}">${i + 1}</span>${SOC.faceImg(SOC.faceOk(x.face) ? x.face : ((x.team || [])[0] || {}).i, 'rk-face')}<div><b>${SOC.esc(x.nick)}${x.uid === RAID.uid ? ' <i>나</i>' : ''}${SOC.titleName(x.title) ? `<span class="rk-title">${SOC.esc(SOC.titleName(x.title))}</span>` : ''}</b><small>${x.cls ? clsName(x.cls) + ' · ' : ''}별 ${x.stars}개${x.tower ? ` · 탑 ${x.tower}층` : ''}</small></div><em>${x.stages}<small>/${STAGE_CHS().length * MAX_STAGE}</small></em></li>`;
   return `<div class="rd-sub">${[[false, '전체'], [true, '우리 반']].map(([k, n]) => `<button class="${rdStageMine === k ? 'on' : ''}" data-stmine="${k ? 1 : 0}">${n}</button>`).join('')}<small>깬 스테이지 수 → 별 → 탑 층 순서</small></div><ol class="rd-board">${top.map(row).join('')}${me.length ? '<li class="gap">⋯</li>' + row(me[0], myI) : ''}</ol>`;
 }
 function rdCheerHtml(mine) {

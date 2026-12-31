@@ -144,7 +144,7 @@
     const mi = rows.findIndex(d => d.uid === me), show = rows.slice(0, 100);
     if (mi >= 100) show.push(rows[mi]);
     v.innerHTML = `<div class="bar" style="margin:0 0 8px"><span class="chip stk" id="rk-me">아직 순위에 없어요</span><span class="note">전교 트로피 순위 · 지난 시즌 1~3등은 왕관</span></div><div class="rows pg" id="rk-list">${show.map(d => { const i = rows.indexOf(d), c = crowns[d.uid];
-      return `<div class="row rk-row stk${d.uid === me ? ' me' : ''}"><span class="n">${i + 1}</span><div class="who"><b>${c != null ? `<span class="crown" style="color:${CC[c]}">${drawIcon('crown', 16)}</span>` : ''}${esc(d.nick || '익명')}${d.uid === me ? ' (나)' : ''}</b><small>${esc(d.cls || '')}</small></div>${tierChip(d.trophies)}<span class="t">${fmt(d.trophies)}</span></div>`; }).join('')}</div>`;
+      return `<div class="row rk-row stk${d.uid === me ? ' me' : ''}"><span class="n">${i + 1}</span>${SOC.faceImg(SOC.faceOk(d.face) ? d.face : (d.def && d.def.ids || [])[0], 'rk-face')}<div class="who"><b>${c != null ? `<span class="crown" style="color:${CC[c]}">${drawIcon('crown', 16)}</span>` : ''}${esc(d.nick || '익명')}${d.uid === me ? ' (나)' : ''}${SOC.titleName(d.title) ? `<span class="rk-title">${esc(SOC.titleName(d.title))}</span>` : ''}</b><small>${esc(d.cls || '')}</small></div>${tierChip(d.trophies)}<span class="t">${fmt(d.trophies)}</span></div>`; }).join('')}</div>`;
     paginate($('rk-list'), 'arena-rank');
     const mr = $('rk-me'); if (mr && mi >= 0) mr.innerHTML = `내 순위 <b>${mi + 1}</b>등 · ${drawIcon('trophy', 14)}${fmt(rows[mi].trophies)}`;
   }
@@ -229,7 +229,7 @@
     if (D.dt) { A.trophies = Math.max(0, A.trophies + D.dt); A.unsynced = true; } A.defSync = D.sync;
     const def = packOf('def'); if (!A.def) A.def = { ids: def.ids, form: def.form };
     save();
-    ONLINE = await arenaSaveMe({ nick: (raidNick() || '익명').slice(0, 12), cls: (raidCls() && raidCls().cls) || '', trophies: A.trophies, season: SEASON, best: Math.max(A.best || 0, A.trophies), def, power: powerOfTeam(def.ids), w: A.w, l: A.l, defSync: A.defSync, last: A.last || null });
+    ONLINE = await arenaSaveMe({ nick: (raidNick() || '익명').slice(0, 12), cls: (raidCls() && raidCls().cls) || '', trophies: A.trophies, season: SEASON, best: Math.max(A.best || 0, A.trophies), def, power: powerOfTeam(def.ids), w: A.w, l: A.l, defSync: A.defSync, last: A.last || null, title: SOC.titleName(G.title) ? G.title : '', face: SOC.faceOk(G.face) ? G.face : (def.ids[0] || '') });
     if (ONLINE) A.unsynced = false;
     LIST = await arenaList(now).catch(() => []);
     PREV = SEASON > 0 ? await arenaList(AR.seasonEnd(SEASON - 1) - DAY).catch(() => []) : [];
