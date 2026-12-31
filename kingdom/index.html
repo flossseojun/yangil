@@ -467,6 +467,10 @@
   .fx-st span { min-width: 74px; text-align: right; } .fx-st em { font-style: normal; color: #2f8f4e; margin-left: 3px; font-size: 11px; }
   .fx-club { display: flex; flex-wrap: wrap; gap: 3px; } .fx-club span { font-family: Maple, sans-serif; font-size: 11px; background: #e4f3dc; border: 1.5px solid var(--ink); border-radius: 6px; padding: 0 6px; }
   .fx-sk { background: color-mix(in srgb, var(--rc) 22%, #fff); border: 2px solid var(--ink); border-radius: 10px; padding: 3px 8px; display: flex; flex-direction: column; } .fx-sk b { font-family: Maple, sans-serif; font-weight: 400; font-size: 14px; } .fx-sk small { font-size: 11px; color: var(--sub); }
+  #evband { position: fixed; left: 50%; top: max(6px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 5; padding: 2px 12px; font-family: Maple, sans-serif; font-size: 12px; color: var(--ink); background: var(--yellow); border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 2px 0 var(--ink); pointer-events: none; white-space: nowrap; }
+  #evband[hidden] { display: none; }
+  .nt-sheet { width: min(480px, 92vw); } .nt-t { margin: 6px 0 4px; font-family: Maple, sans-serif; font-weight: 400; font-size: 20px; } .nt-ev { margin: 0 0 6px; font-size: 12px; background: var(--yellow); border: 2px solid var(--ink); border-radius: 8px; padding: 2px 8px; display: inline-block; } .nt-b { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+  #coupon-in { width: 9em; font-family: Maple, sans-serif; font-size: 14px; padding: 3px 8px; border: 2px solid var(--ink); border-radius: 8px; text-transform: uppercase; } #coupon-msg { font-size: 12px; }
   .gb { cursor: pointer; } .gb-m { font-size: 13px; } .gb-e { font-size: 24px; width: 34px; text-align: center; }
   .ach-me { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; margin: 0 0 6px; padding: 5px 8px; background: #fffaf0; border: 2px solid var(--ink); border-radius: 10px; font-size: 12px; }
   .ach-me > b { font-family: Maple, sans-serif; font-weight: 400; } .ach-me span { display: flex; flex-wrap: wrap; gap: 3px; }

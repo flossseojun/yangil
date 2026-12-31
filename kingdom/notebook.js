@@ -229,11 +229,11 @@ function tabSave() {
 }
 function openNB(t) {
   if (t) tab = t;
-  const tabs = [['today', '오늘'], ['dex', '도감'], ['ach', '업적'], ['guest', '방명록'], ['save', '저장']];
+  const tabs = [['today', '오늘'], ['mail', '우편함'], ['dex', '도감'], ['ach', '업적'], ['guest', '방명록'], ['save', '저장']];
   const dot = k => (k === 'today' && todayCount()) || (k === 'ach' && ACH.some(achReady)) ? '<i class="dot"></i>' : '';
   nb.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="수첩"><div class="sh-top"><b>수첩</b><span class="nbres">${resText(G.res, 14)}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <div class="nbtabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${n}${dot(k)}</button>`).join('')}</div>
-    <div class="nbbody">${({ today: tabToday, dex: tabDex, ach: tabAch, guest: tabGuest, save: tabSave })[tab]()}</div></div>`;
+    <div class="nbbody">${({ today: tabToday, mail: tabMail, dex: tabDex, ach: tabAch, guest: tabGuest, save: tabSave })[tab]()}</div></div>`;
   nb.hidden = false; flags.note = true; paginateIn(nb, 'nb-' + tab + '-');
 }
 const exportCode = () => { K.save(); G.seen = Date.now(); const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('yangil.kingdom')) o[k] = localStorage.getItem(k); } return 'YK1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))); };
@@ -885,7 +885,7 @@ function doSweep(times) {
   const tot = { know: 0, snack: 0, power: 0, coin: 0 }, gears = [], ups = [];
   for (let i = 0; i < times; i++) {
     Object.entries(sweepReward(c, st)).forEach(([k, v]) => { tot[k] += v; });
-    if (Math.random() < .3) { const it = WEAR.roll(effStage(c, st) / 2); WEAR.give(G, it); gears.push(WEAR.nameOf(it)); }
+    if (Math.random() < .3 * (SOC.eventOn((() => { try { return JSON.parse(localStorage.getItem(SOC.EVENT_KEY) || 'null'); } catch (e) { return null; } })(), 'wear2', Date.now()) ? 2 : 1)) { const it = WEAR.roll(effStage(c, st) / 2); WEAR.give(G, it); gears.push(WEAR.nameOf(it)); }
     teamIds().filter(id => G.friends.includes(id)).forEach(id => { if (addXp(G, id, sweepXp(c, st))) ups.push(K.rosterOf(id).name); });
     G.sweep.n++; G.wins = (G.wins || 0) + 1;
   }
@@ -1070,6 +1070,8 @@ function openSet() {
     <div class="set-row"><b>음악</b><input type="range" min="0" max="100" value="${Math.round(st.music * 100)}" data-vol="music"><span>${Math.round(st.music * 100)}</span></div>
     <div class="set-row"><b>효과음</b><input type="range" min="0" max="100" value="${Math.round(st.sfx * 100)}" data-vol="sfx"><span>${Math.round(st.sfx * 100)}</span></div>
     <div class="set-row"><b>진동</b><button class="tog${st.buzz ? ' on' : ''}" data-buzz><i></i></button><small>${navigator.vibrate ? '레벨업 · 보스 격파 때 짧게' : '이 폰은 진동을 지원하지 않아요'}</small></div>
+    <div class="set-row"><b>쿠폰</b><input id="coupon-in" maxlength="16" placeholder="쿠폰 코드" autocomplete="off" autocapitalize="characters"><button class="mini on" data-coupon>받기</button><small id="coupon-msg"></small></div>
+    ${SOC.isAdmin(RAID.uid) ? '<div class="set-row"><b>관리자</b><a class="mini on" href="admin.html" data-admin>공지 · 쿠폰 만들기</a></div>' : ''}
     ${pushRow()}
     <div class="set-row"><b>도움말</b><button class="tog${tipsOff() ? '' : ' on'}" data-tips><i></i></button><button class="mini" data-tipsreset>처음부터 다시 보기</button></div>
     ${st.gfx !== K.GFX ? '<p class="sv warn">그래픽은 화면을 다시 열면 바뀌어요. <button class="mini" data-reload>지금 다시 열기</button></p>' : ''}</div>`;
@@ -1081,6 +1083,7 @@ setEl.addEventListener('click', e => {
   if (e.target.closest('[data-tips]')) { try { localStorage.setItem(TIPS_OFF, tipsOff() ? '0' : '1'); } catch (er) {} KS.fx('click'); openSet(); return; }
   if (e.target.closest('[data-tipsreset]')) { try { localStorage.removeItem(TIPS_KEY); localStorage.setItem(TIPS_OFF, '0'); } catch (er) {} KS.fx('click'); K.toast('도움말을 처음부터 다시 보여 줄게요'); openSet(); return; }
   const g = e.target.closest('[data-gfx]'); if (g) { KS.fx('click'); setSettings({ gfx: g.dataset.gfx }); openSet(); return; }
+  if (e.target.closest('[data-coupon]')) { useCoupon(); return; }
   if (e.target.closest('[data-buzz]')) { const st = setSettings({ buzz: !getSettings().buzz }); if (st.buzz) buzz(30); openSet(); return; }
   if (e.target.closest('[data-reload]')) { K.save(); location.reload(); }
 });
@@ -1352,3 +1355,47 @@ wp.addEventListener('click', e => {
 });
 // 옛 문구 장비를 옷으로 바꿨으면 한 번 알려 준다
 if (G._wearMoved) { const n = G._wearMoved; delete G._wearMoved; K.save(); setTimeout(() => K.toast(`문구 장비 ${n}개가 옷으로 바뀌었어요 · 친구들에서 확인해요`), 1200); }
+
+/* ───────── 공지 · 이벤트 · 쿠폰 ───────── */
+let NOTICES = [];
+const noticeEl = document.createElement('div'); noticeEl.className = 'modal'; noticeEl.id = 'notice'; noticeEl.hidden = true; document.body.appendChild(noticeEl);
+const evBand = document.createElement('div'); evBand.id = 'evband'; evBand.hidden = true; document.body.appendChild(evBand);
+const fmtDate = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function drawEvBand() {
+  let ev = null; try { ev = JSON.parse(localStorage.getItem(SOC.EVENT_KEY) || 'null'); } catch (e) {}
+  const now = Date.now(), on = Object.keys(SOC.EVENT_KINDS).filter(k => SOC.eventOn(ev, k, now));
+  if (!on.length) { evBand.hidden = true; return; }
+  const left = Math.max(...on.map(k => ev[k])) - now, d = Math.ceil(left / 864e5);
+  evBand.innerHTML = `${drawIcon('star', 14)} 이벤트 중 · ${on.map(k => SOC.EVENT_KINDS[k]).join(' · ')} · ${left > 864e5 ? `${d}일 남음` : `${Math.ceil(left / 3600e3)}시간 남음`}`; evBand.hidden = false;
+}
+function showNotice(n) {
+  noticeEl.innerHTML = `<div class="sheet nbs nt-sheet" role="dialog" aria-label="공지"><div class="sh-top"><b>${drawIcon('note', 18)} 공지</b><button class="x" data-ncl aria-label="닫기">${drawIcon('close', 18)}</button></div>
+    <h3 class="nt-t">${SOC.esc(n.title)}</h3>${n.kind ? `<p class="nt-ev">이벤트 · ${SOC.EVENT_KINDS[n.kind]} · ${fmtDate(n.until)}까지</p>` : ''}<p class="nt-b">${SOC.esc(n.body).replace(/\n/g, '<br>')}</p><button class="claim" data-ncl>확인</button></div>`;
+  noticeEl.hidden = false;
+}
+noticeEl.addEventListener('click', e => { if (e.target === noticeEl || e.target.closest('[data-ncl]')) { noticeEl.hidden = true; const nx = nextNotice(); if (nx) setTimeout(() => openNextNotice(), 200); } });
+const nextNotice = () => SOC.activeNotices(NOTICES, Date.now()).find(n => !(G.seenNotice || []).includes(n.id));
+function openNextNotice() { const n = nextNotice(); if (!n) return; G.seenNotice = (G.seenNotice || []).concat(n.id).slice(-50); K.save(); showNotice(n); }
+async function loadNotices() {
+  const L = await socNotices(); if (!L) { drawEvBand(); return; }
+  NOTICES = L; try { localStorage.setItem(SOC.EVENT_KEY, JSON.stringify(SOC.activeEvents(L, Date.now()))); } catch (e) {}
+  drawEvBand(); openNextNotice();
+}
+function tabMail() {
+  const L = SOC.activeNotices(NOTICES, Date.now());
+  return `<h3>우편함 <small>진행 중인 공지와 이벤트</small></h3>${L.length ? `<div class="pg">${L.map(n => `<div class="req mail-n"><span class="medal">${drawIcon(n.kind ? 'star' : 'note', 26)}</span><div class="rq"><b>${SOC.esc(n.title)}</b> <span class="gb-m">${SOC.esc(n.body)}</span><div class="rw">${n.kind ? `이벤트 · ${SOC.EVENT_KINDS[n.kind]} · ` : ''}${fmtDate(n.until)}까지</div></div></div>`).join('')}</div>` : '<p class="fr-sum">지금은 공지가 없어요</p>'}`;
+}
+async function useCoupon() {
+  const inp = document.getElementById('coupon-in'), msg = document.getElementById('coupon-msg'), code = SOC.validCode(inp && inp.value);
+  const say = t => { if (msg) msg.textContent = t; K.toast(t); };
+  if (!code) { say('없는 쿠폰이에요'); return; }
+  const res = await socClaim(code);
+  if (res.r !== 'ok') { say({ used: '이미 받은 쿠폰이에요', expired: '기간이 끝난 쿠폰이에요', none: '없는 쿠폰이에요', offline: '서버에 연결하지 못했어요' }[res.r] || '쿠폰을 받지 못했어요'); return; }
+  const rw = res.reward || {};
+  if (rw.coin) G.res.coin = (G.res.coin || 0) + rw.coin;
+  if (rw.ticket) G.ticket = (G.ticket || 0) + rw.ticket;
+  if (rw.box != null && rw.box >= 0) { const r = WEAR.roll(L() / 3), it = WEAR.make(r.s, Math.max(rw.box, r.t), r.k); WEAR.give(G, it); }
+  if (rw.medal) { G.arena = G.arena || {}; G.arena.medals = (G.arena.medals || 0) + rw.medal; }
+  K.save(); K.hud(); KS.fx('fanfare'); say(`쿠폰 보상 · ${SOC.rewardText(rw)}`); if (inp) inp.value = '';
+}
+drawEvBand(); setTimeout(loadNotices, 1500); setInterval(drawEvBand, 60000);

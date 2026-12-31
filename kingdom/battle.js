@@ -964,6 +964,9 @@ function finish(win) {
   const left = alive().length, met = CONDS ? CONDS.map(c => condMet(c, win)) : null, stars = !win ? 0 : CONDS ? 1 + met.filter(Boolean).length : (left === 5 ? 3 : left >= 3 ? 2 : 1);
   const base = win ? { know: 20 + stars * 10, snack: 10 + stars * 8, power: 8 + stars * 6, coin: 12 + stars * 6 } : { know: 5, snack: 3, power: 0, coin: 3 };
   if (UQ.invest) base.coin = Math.round(base.coin * 1.3);
+  // 서버 이벤트(캠퍼스가 저장해 둔 것): coin2 = 전투 용돈 2배
+  let EVC = null; try { EVC = JSON.parse(localStorage.getItem(SOC.EVENT_KEY) || 'null'); } catch (e) {}
+  if (SOC.eventOn(EVC, 'coin2', Date.now())) base.coin *= 2;
   const rw = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.round(v * SM.reward)]));
   // MVP: 피해 + 회복×1.2 + 끊기×1500
   const mvpScore = id => { const b = BSTAT[id] || { dmg: 0, heal: 0, cut: 0 }; return b.dmg + b.heal * 1.2 + b.cut * 1500; };
@@ -1009,7 +1012,7 @@ function finish(win) {
     if (win) { g.star = g.star || {}; const key = CH0 + '-' + STAGE, had2 = g.star[key] || 0; if (stars > had2) { newStars = stars - had2; g.star[key] = stars; const bk = Math.round(15 * newStars * SM.reward), bs = Math.round(10 * newStars * SM.reward); g.res.know += bk; g.res.snack += bs; rw.know += bk; rw.snack += bs; } }
     if (chapOpen) { const k = [].concat(chapOpen).length * 2; g.ticket = (g.ticket || 0) + k; tickets += k; }   // 챕터를 처음 깨면 뽑기권 2장
     // 옷: 처음 깬 스테이지 · 보스 스테이지는 꼭, 다시 깨면 30% (탑은 40%)
-    if (win && (unlocked || chapOpen || (!IN_TOWER && !TRAIN && STAGE === MAX_STAGE) || Math.random() < (IN_TOWER ? .4 : .3))) { gearGot = WEAR.roll(effStage(CH, IN_TOWER ? 5 + STAGE : STAGE) / 2); wearCoin += WEAR.give(g, gearGot).coin; }
+    if (win && (unlocked || chapOpen || (!IN_TOWER && !TRAIN && STAGE === MAX_STAGE) || Math.random() < (IN_TOWER ? .4 : .3) * (SOC.eventOn(EVC, 'wear2', Date.now()) ? 2 : 1))) { gearGot = WEAR.roll(effStage(CH, IN_TOWER ? 5 + STAGE : STAGE) / 2); wearCoin += WEAR.give(g, gearGot).coin; }
     if (win && IN_TOWER) { if (STAGE % 10 === 0 && STAGE > (g.towerBest || 0)) treasureGot = grantTreasure(g); if (STAGE % 5 === 0 && STAGE > (g.towerBest || 0)) { g.ticket = (g.ticket || 0) + 1; tickets += 1; } g.towerBest = Math.max(g.towerBest || 0, STAGE); }   // 탑 5층마다 1장
     saveCampus(g);
   }
