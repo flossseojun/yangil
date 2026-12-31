@@ -8,3 +8,4 @@ import './egg.js';
 import './jangseung.js';
 import './gangcheol.js';
 import './tal.js';
+import './tiger.js';
