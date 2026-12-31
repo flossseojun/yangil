@@ -1,0 +1,22 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { load } from '../arena/load.mjs';
+load('roster.js', 'kits.js', 'wear.js', 'arenarules.js', 'social.js');
+
+test('admin', () => { assert.equal(SOC.isAdmin('__SEOJUN_UID__'), true); assert.equal(SOC.isAdmin('x'), false); assert.equal(SOC.isAdmin(null), false); });
+test('events active', () => { const now = 1e12, L = [{ id: 'a', kind: 'wear2', from: now - 10, until: now + 100 }, { id: 'b', kind: 'coin2', from: now - 100, until: now - 1 }, { id: 'c', kind: 'coin2', from: now - 5, until: now + 50, off: true }];
+  const ev = SOC.activeEvents(L, now); assert.deepEqual(ev, { wear2: now + 100, coin2: 0 });
+  assert.equal(SOC.eventOn(ev, 'wear2', now), true); assert.equal(SOC.eventOn(ev, 'wear2', now + 200), false); assert.equal(SOC.eventOn(null, 'coin2', now), false);
+  assert.deepEqual(SOC.activeNotices(L, now).map(n => n.id), ['a']); });
+test('codes', () => { assert.equal(SOC.validCode(' ny2027 '), 'NY2027'); assert.equal(SOC.validCode('ab'), null); assert.equal(SOC.validCode('새해쿠폰'), null); assert.equal(SOC.validCode('A'.repeat(17)), null); });
+test('reward text', () => { assert.equal(SOC.rewardText({ coin: 300, ticket: 2, box: 2 }), '용돈 300 · 뽑기권 2 · 레어 옷 상자'); assert.equal(SOC.rewardText({}), ''); });
+test('guest lists', () => { assert.equal(SOC.GUEST_MSG.length, 12); assert.equal(SOC.GUEST_EMO.length, 8); });
+test('team summary', () => { const a = WEAR.make('hat', 3, 1), g = { lv: { seojun: 7 }, bag: [a], wear: { seojun: { hat: a.i } } };
+  assert.deepEqual(SOC.teamSummary(g, ['seojun', 'yejun', 'nope']), [{ i: 'seojun', l: 7, w: [3, -1, -1, -1] }, { i: 'yejun', l: 1, w: [-1, -1, -1, -1] }]); });
+test('titles match ACH', () => { const src = fs.readFileSync('kingdom/notebook.js', 'utf8'), ids = [...src.matchAll(/\[\s*'([a-z0-9_]+)',\s*'([^']+)',\s*'[^']*',\s*\(\)/g)].map(m => [m[1], m[2]]);
+  assert.ok(ids.length >= 10); ids.forEach(([id, n]) => assert.equal(SOC.TITLES[id], n, id)); });
+test('bad title face', () => { assert.equal(SOC.titleName('nope<script>'), ''); assert.equal(SOC.faceOk('nope'), false); assert.equal(SOC.faceOk('seojun'), true);
+  const h = SOC.cardHtml({ camp: { nick: '가<b>', title: 'nope', face: 'zz', stages: 3, stars: 5, team: [{ i: 'zz', l: 3, w: [] }] }, arena: null, guests: [] });
+  assert.ok(!h.includes('가<b>') && h.includes('가&lt;b&gt;')); assert.ok(!h.includes('zz')); });
+test('card offline', () => { assert.ok(SOC.cardHtml({}).includes('불러오지 못했어요')); });

@@ -3,6 +3,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // 관리자(서준) — kingdom/social.js의 SOC.ADMINS와 같이 바꾼다
+    function isAdmin() { return request.auth != null && request.auth.uid in ['__SEOJUN_UID__']; }
     function okNick(n) { return n is string && n.size() >= 2 && n.size() <= 10; }
     function endingIds() { return ['legend','president','council_hero','secret_couple','couple','byeongmat','mystery','topstudent','scientist','auto_robotics','auto_squid','auto_seed','auto_water','citizen','sports','idol','insider','sleeper','squad','happy','survivor']; }
 
@@ -83,7 +85,10 @@ service cloud.firestore {
     match /camp/{uid} {
       allow read: if true;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['uid', 'nick', 'cls', 'stages', 'stars', 'tower', 'power', 'ts'])
+        && request.resource.data.keys().hasOnly(['uid', 'nick', 'cls', 'stages', 'stars', 'tower', 'power', 'team', 'title', 'face', 'ts'])
+        && (!('team' in request.resource.data) || (request.resource.data.team is list && request.resource.data.team.size() <= 5))
+        && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 24))
+        && (!('face' in request.resource.data) || (request.resource.data.face is string && request.resource.data.face.size() <= 24))
         && request.resource.data.uid == uid && okNick(request.resource.data.nick)
         && request.resource.data.cls is string && (request.resource.data.cls == '' || request.resource.data.cls.matches('^[1-3]-([1-9]|1[0-2])$'))
         && request.resource.data.stages is int && request.resource.data.stages >= 0 && request.resource.data.stages <= 60
@@ -112,7 +117,7 @@ service cloud.firestore {
     match /push/{uid} {
       allow read: if false;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['nick', 'on', 'tokens', 'attDay', 'seenDay', 'seen', 'rankSeen', 'rankDay', 'attSent', 'backSent'])
+        && request.resource.data.keys().hasOnly(['nick', 'on', 'tokens', 'attDay', 'seenDay', 'seen', 'rankSeen', 'rankDay', 'attSent', 'backSent', 'arenaSent'])
         && request.resource.data.tokens is map && request.resource.data.tokens.size() <= 5
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 12;
       allow delete: if request.auth != null && request.auth.uid == uid;
@@ -121,7 +126,9 @@ service cloud.firestore {
     match /arena/{uid} {
       allow read: if true;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['nick', 'cls', 'trophies', 'season', 'best', 'def', 'power', 'w', 'l', 'defSync', 'last', 'ts'])
+        && request.resource.data.keys().hasOnly(['nick', 'cls', 'trophies', 'season', 'best', 'def', 'power', 'w', 'l', 'defSync', 'last', 'title', 'face', 'ts'])
+        && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 24))
+        && (!('face' in request.resource.data) || (request.resource.data.face is string && request.resource.data.face.size() <= 24))
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 12
         && request.resource.data.trophies is int && request.resource.data.trophies >= 0 && request.resource.data.trophies <= 20000
         && request.resource.data.def is map && request.resource.data.def.ids is list && request.resource.data.def.ids.size() <= 5;
@@ -137,6 +144,54 @@ service cloud.firestore {
         && request.resource.data.win is bool
         && request.resource.data.dt is int && request.resource.data.dt >= -20 && request.resource.data.dt <= 60;
       allow update, delete: if false;
+    }
+
+    // 공지 · 이벤트: 누구나 읽고, 관리자만 쓴다
+    match /notice/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'body', 'kind', 'from', 'until', 'off', 'ts'])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 40
+        && request.resource.data.body is string && request.resource.data.body.size() <= 600
+        && request.resource.data.kind in ['', 'wear2', 'coin2']
+        && request.resource.data.from is int && request.resource.data.until is int && request.resource.data.off is bool;
+      allow delete: if isAdmin();
+    }
+    // 쿠폰: 문서 id = 코드. 코드를 아는 사람만 하나씩 읽고(get), 목록은 관리자만
+    match /coupon/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && code.matches('^[A-Z0-9]{4,16}$')
+        && request.resource.data.keys().hasOnly(['reward', 'until', 'memo', 'ts'])
+        && request.resource.data.reward is map && request.resource.data.until is int
+        && request.resource.data.memo is string && request.resource.data.memo.size() <= 60;
+      allow delete: if isAdmin();
+    }
+    // 쿠폰 받은 기록: id = 코드_uid. 본인만, 쿠폰 기간 안에 한 번 (고치기 · 지우기 불가)
+    match /claim/{id} {
+      allow get: if request.auth != null && (id.split('_')[1] == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['code', 'uid', 'nick', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.code + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/coupon/$(request.resource.data.code))
+        && request.time.toMillis() < get(/databases/$(database)/documents/coupon/$(request.resource.data.code)).data.until
+        && request.resource.data.ts == request.time;
+      allow update, delete: if false;
+    }
+    // 방명록: id = 받는사람_쓴사람. 정해진 문구 · 이모지 번호만, 20시간마다 바꿀 수 있다
+    function guestOk(d, id) {
+      return d.keys().hasOnly(['to', 'from', 'nick', 'msg', 'emo', 'ts'])
+        && d.from == request.auth.uid && d.to is string && d.to != request.auth.uid && id == d.to + '_' + request.auth.uid
+        && d.nick is string && d.nick.size() <= 12
+        && d.msg is int && d.msg >= 0 && d.msg < 12 && d.emo is int && d.emo >= 0 && d.emo < 8 && d.ts == request.time;
+    }
+    match /guest/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && guestOk(request.resource.data, id);
+      allow update: if request.auth != null && guestOk(request.resource.data, id) && request.time > resource.data.ts + duration.value(20, 'h');
+      allow delete: if false;
     }
 
     // 플레이 통계: 날짜별 숫자만. 누구나 읽고, 로그인(익명)하면 한 번에 한 칸씩 1만 더할 수 있다. 지울 수 없다.
