@@ -1,7 +1,7 @@
 /* ── 알림: 출석(저녁 7시) · 스테이지 순위 추월 · 3일 안 들어오면 복귀 알림 ──
    폰 등록 정보는 Firestore push/{uid}에 올리고, 보내기는 깃허브 액션(tools/push/send.js)이 매시간 한다.
    아이폰은 홈 화면 앱(iOS 16.4+)에서만 알림을 켤 수 있다. */
-const PUSH_VAPID = '';   // Firebase 콘솔 → 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서 키
+const PUSH_VAPID = 'BPIBawVsijWMvxKZWT0PwUAtSnjG3Zmxa1N1LfiRFDujSL4c6IWGYFgb_nU1J3i9R_H_mlxRiuojMQ0BiixHaUI';   // Firebase 콘솔 → 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서 키
 const PUSH_KEY = 'yangil.kingdom.push', PUSH_ASK = 'yangil.kingdom.pushask', PUSH_TOUCH = 'yangil.kingdom.pushtouch';
 const PUSH_KINDS = [['att', '출석', '저녁 7시에 출석 안 했으면'], ['rank', '순위', '누가 내 스테이지 순위를 넘으면'], ['back', '복귀', '3일 동안 안 들어오면'], ['arena', '아레나', '누가 내 방어 팀을 이기면']];
 function pushPrefs() { try { return Object.assign({ on: false, att: true, rank: true, back: true, arena: true }, JSON.parse(localStorage.getItem(PUSH_KEY) || '{}')); } catch (e) { return { on: false, att: true, rank: true, back: true }; } }
