@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b4a3c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>양일 캠퍼스 관리자</title>
+<link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff" as="font" type="font/woff" crossorigin>
+<style>
+@font-face { font-family: 'Maple'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'MapleL'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFLight.woff') format('woff'); font-display: swap; }
+:root { --ink: #231c17; --paper: #fffaf0; --paper2: #f1e7d0; --yellow: #ffd23f; --red: #e5484d; --board: #e9dcc0; --muted: #6b5f4f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--board); color: var(--ink); font-family: MapleL, sans-serif; }
+button, select, input, textarea { font-family: inherit; color: var(--ink); }
+.top { display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px 6px; }
+.top a { font-family: Maple, sans-serif; font-size: 14px; color: var(--ink); text-decoration: none; padding: 4px 10px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); }
+.top h1 { margin: 0; font-family: Maple, sans-serif; font-weight: 400; font-size: 18px; }
+.tabs { display: flex; gap: 6px; margin-left: auto; }
+.tabs button { font-family: Maple, sans-serif; font-size: 14px; padding: 4px 14px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); }
+.tabs button.on { background: var(--yellow); }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 12px 10px; height: calc(100vh - 56px); height: calc(100dvh - 56px); }
+.box { background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; min-height: 0; overflow: hidden; }
+.box h3 { margin: 0; font-family: Maple, sans-serif; font-weight: 400; font-size: 15px; }
+.list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.it { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: #fff; border: 2px solid var(--ink); border-radius: 9px; font-size: 12px; }
+.it.off { opacity: .5; } .it div { flex: 1; min-width: 0; } .it b { display: block; font-family: Maple, sans-serif; font-weight: 400; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .it small { color: var(--muted); }
+.row { display: flex; gap: 6px; align-items: center; font-size: 12px; } .row > span { width: 3.4em; flex: 0 0 auto; font-family: Maple, sans-serif; }
+input, select, textarea { flex: 1; min-width: 0; font-size: 13px; padding: 3px 6px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+textarea { height: 3.6em; resize: none; } input.n { flex: 0 0 4.6em; }
+.btn { font-family: Maple, sans-serif; font-size: 14px; padding: 5px 16px; background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); }
+.mini { font-family: Maple, sans-serif; font-size: 11px; padding: 2px 8px; background: #fff; border: 2px solid var(--ink); border-radius: 8px; }
+.msg { font-size: 12px; color: var(--red); min-height: 1.2em; }
+.pager { display: flex; justify-content: center; align-items: center; gap: 12px; height: 30px; } .pager.one { display: none; }
+.pager button { width: 40px; height: 26px; border: 2px solid var(--ink); border-radius: 8px; background: var(--yellow); } .pager button:disabled { opacity: .4; }
+.lock { grid-column: 1 / 3; display: grid; place-items: center; text-align: center; font-family: Maple, sans-serif; font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="top"><a href="./">캠퍼스</a><h1>관리자</h1><div class="tabs" id="tabs"><button data-atab="notice" class="on">공지 · 이벤트</button><button data-atab="coupon">쿠폰</button></div></div>
+<main id="main"><div class="lock">불러오는 중…</div></main>
+<script src="roster.js?v=1798790500"></script>
+<script src="kits.js?v=1798790500"></script>
+<script src="wear.js?v=1798790500"></script>
+<script src="ui.js?v=1798790500"></script>
+<script src="raid.js?v=1798790500"></script>
+<script src="social.js?v=1798790500"></script>
+<script src="socialnet.js?v=1798790500"></script>
+<script src="admin.js?v=1798790500"></script>
+</body>
+</html>
