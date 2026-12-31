@@ -2,3 +2,4 @@
 import './dokkaebi.js';
 import './bulgasari.js';
 import './eodum.js';
+import './gumiho.js';
