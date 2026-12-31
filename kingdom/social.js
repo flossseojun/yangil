@@ -1,6 +1,6 @@
 // 공지 · 이벤트 · 쿠폰 · 방명록 · 칭호 · 대표 친구: DOM 없는 순수 함수 (서버는 socialnet.js)
 const SOC = (() => {
-  const ADMINS = ['__SEOJUN_UID__'];   // 관리자(서준) uid — firebase/firestore.rules의 isAdmin()과 같이 바꾼다
+  const ADMINS = ['j1XxM4YSRjPcLjKMwALI5rVb7Ml2'];   // 관리자(서준) uid — firebase/firestore.rules의 isAdmin()과 같이 바꾼다
   const isAdmin = uid => !!uid && ADMINS.includes(uid);
   const EVENT_KINDS = { wear2: '옷 드롭 2배', coin2: '전투 용돈 2배' };
   const EVENT_KEY = 'yangil.kingdom.events';

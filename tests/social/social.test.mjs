@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { load } from '../arena/load.mjs';
 load('roster.js', 'kits.js', 'wear.js', 'arenarules.js', 'social.js');
 
-test('admin', () => { assert.equal(SOC.isAdmin('__SEOJUN_UID__'), true); assert.equal(SOC.isAdmin('x'), false); assert.equal(SOC.isAdmin(null), false); });
+test('admin', () => { assert.equal(SOC.isAdmin('j1XxM4YSRjPcLjKMwALI5rVb7Ml2'), true); assert.equal(SOC.isAdmin('x'), false); assert.equal(SOC.isAdmin(null), false); });
 test('events active', () => { const now = 1e12, L = [{ id: 'a', kind: 'wear2', from: now - 10, until: now + 100 }, { id: 'b', kind: 'coin2', from: now - 100, until: now - 1 }, { id: 'c', kind: 'coin2', from: now - 5, until: now + 50, off: true }];
   const ev = SOC.activeEvents(L, now); assert.deepEqual(ev, { wear2: now + 100, coin2: 0 });
   assert.equal(SOC.eventOn(ev, 'wear2', now), true); assert.equal(SOC.eventOn(ev, 'wear2', now + 200), false); assert.equal(SOC.eventOn(null, 'coin2', now), false);

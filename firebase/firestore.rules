@@ -4,7 +4,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // 관리자(서준) — kingdom/social.js의 SOC.ADMINS와 같이 바꾼다
-    function isAdmin() { return request.auth != null && request.auth.uid in ['__SEOJUN_UID__']; }
+    function isAdmin() { return request.auth != null && request.auth.uid in ['j1XxM4YSRjPcLjKMwALI5rVb7Ml2']; }
     function okNick(n) { return n is string && n.size() >= 2 && n.size() <= 10; }
     function endingIds() { return ['legend','president','council_hero','secret_couple','couple','byeongmat','mystery','topstudent','scientist','auto_robotics','auto_squid','auto_seed','auto_water','citizen','sports','idol','insider','sleeper','squad','happy','survivor']; }
 
