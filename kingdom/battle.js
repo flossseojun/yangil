@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildArena } from './bosses.js';
+import { BOSS_META } from './bosses/meta.js';
 import { makeChibi } from './chibi3d.js';
 import { shootAll } from './chibishot.js';
 import { makeFx, makeIconTex } from './fxlib.js';
@@ -213,7 +214,7 @@ let wave = 0, mobKills = 0, firstSpawn = false, combo = 0, comboT = 0, bestCombo
 // 이미 깬 스테이지는 웨이브를 건너뛰고 바로 보스전도 할 수 있다
 const CLEARED = !TRAIN && !RAID_ON && !IN_TOWER && !NOBOSS && STAGE < progOf(CAMP, CH0);
 const mobsAlive = () => MOBS.filter(m => !m.dead);
-const MOB_NAME = { 1: '은행 열매', 2: '고장 난 모니터', 3: '꼬마 유령', 4: '벽돌 졸개', 5: '졸개', 6: '표 검사 로봇', 7: '떡꼬치', 8: '골판지 상자', 9: '탱탱볼', 10: '볏단 꼬마', 11: '크레파스', 12: '꼬마 반창고', 13: '아기 도마뱀' };
+const MOB_NAME = { 1: '은행 열매', 2: '불꽃 돌사자', 3: '꼬마 달걀귀신', 4: '물뱀 졸개', 5: '졸개', 6: '쇠붙이 졸개', 7: '여우 꼬리', 8: '그림자 졸개', 9: '돌 꼬마', 10: '불씨 꼬마', 11: '작은 탈', 12: '아기 호랑이', 13: '물방울 졸개' };
 const mobName = () => MOB_NAME[AK] || '졸개';
 const FOE_COLOR = { rush: '#ff5a4a', shield: '#5b8def', heal: '#5fdc7a', sneak: '#9b7bff', jam: '#ffd23f', buff: '#ff9f1c' }, FOE_TEX = {};
 const foeIcon = role => FOE_TEX[role] || (FOE_TEX[role] = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#fffaf0'; x.strokeStyle = '#231c17'; x.lineWidth = 7; x.beginPath(); x.arc(48, 48, 42, 0, 7); x.fill(); x.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const img = new Image(); img.onload = () => { x.drawImage(img, 18, 18, 60, 60); t.needsUpdate = true; }; img.src = svgURL(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="#231c17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[FOE[role].icon]}</svg>`); return t; })());
@@ -743,23 +744,23 @@ function startBombs() {
     const [a, b] = randomTargets(2);
     if (a) addZone({ at: a.pos, axis: 'x', w: 1.3, color: '#ff3ad2', dmg: 1000 + L * 150, dur: 2.0 });
     if (b) addZone({ at: b.pos, axis: 'z', w: 1.5, color: '#2df0ff', dmg: 1000 + L * 150, dur: 2.3 });
-    sayBoss('레이저!');
+    sayBoss('불길!');
   } else if (AK === 3) {   // 유령 손
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: 1.15, color: '#8a5aff', dmg: 1050 + L * 150 }));
-    sayBoss('유령 손!');
+    sayBoss('하얀 손!');
   } else if (revealed()) {   // 코드 블록 비: 작은 원 여러 개
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: .9, color: '#5dff8a', dmg: 750, dur: 2 }));
     for (let i = 0; i < 3; i++) addZone({ at: new THREE.Vector3(rnd(-5.5, 3), 0, rnd(-1.6, 1.4)), r: .9, color: '#5dff8a', dmg: 750, dur: 1.7 + i * .3 });
     sayBoss('코드 블록 비!');
   } else if (AK === 4) {
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: 1.2, color: '#ff8a3a', dmg: 1050 + L * 150 }));
-    sayBoss('벽돌 낙하!');
+    sayBoss('물줄기 낙하!');
   } else if (AK === 6) {   // 기차 돌진: 가로 줄 두 개
     randomTargets(2).forEach((u, i) => addZone({ at: u.pos, axis: 'x', w: 1.4, color: i ? '#ffd23f' : '#ff6a3a', dmg: 1050 + L * 150, dur: 1.9 + i * .4 }));
-    sayBoss('기차 돌진!');
+    sayBoss('선로 돌진!');
   } else if (AK === 8) {   // 상자 폭탄: 친구 위로 상자가 떨어진다
     randomTargets(3).forEach(u => addZone({ at: u.pos, r: 1.05, color: '#c8935a', dmg: 950 + L * 140, dur: 1.9 }));
-    sayBoss('상자 폭탄!');
+    sayBoss('그림자 낙하!');
   } else if (AK === 13) {   // 꼬리 휘두르기 + 물보라
     const [a] = randomTargets(1); if (a) addZone({ at: a.pos, axis: 'x', w: 1.5, color: '#f1dc9a', dmg: 1050 + L * 150, dur: 2.0 });
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: 1, color: '#5ad8ff', dmg: 880 + L * 130, dur: 2.3 }));
@@ -768,24 +769,24 @@ function startBombs() {
     const [a, b] = randomTargets(2);
     if (a) addZone({ at: a.pos, axis: 'x', w: 1.4, color: '#ff3a3a', dmg: 1050 + L * 150, dur: 1.9 });
     if (b) addZone({ at: b.pos, r: 1.1, color: '#3a8aff', dmg: 950 + L * 140, dur: 2.3 });
-    sayBoss('삐뽀삐뽀 돌진!');
+    sayBoss('어흥 돌진!');
   } else if (AK === 11) {   // 물감 튀기기: 알록달록 작은 원 여러 개
     const C = ['#ff6b8b', '#5b8def', '#ffd23f', '#2f8f6b', '#c86bff'];
     randomTargets(2).forEach((u, i) => addZone({ at: u.pos, r: .95, color: C[i], dmg: 850 + L * 120, dur: 2 }));
     for (let i = 0; i < 3; i++) addZone({ at: new THREE.Vector3(rnd(-5.5, 3), 0, rnd(-1.6, 1.4)), r: .85, color: C[2 + i], dmg: 850 + L * 120, dur: 1.7 + i * .3 });
-    sayBoss('물감 튀기기!');
+    sayBoss('탈 날리기!');
   } else if (AK === 10) {   // 볏짚 굴리기: 가로 줄 하나 + 흙덩이 둘
     const [a] = randomTargets(1); if (a) addZone({ at: a.pos, axis: 'x', w: 1.4, color: '#e9c46a', dmg: 1050 + L * 150, dur: 2.0 });
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: .95, color: '#8a6a40', dmg: 850 + L * 120, dur: 2.3 }));
-    sayBoss('볏짚 굴리기!');
+    sayBoss('불 뿜기!');
   } else if (AK === 9) {   // 슛! 세로 줄 두 개 + 튕기는 공 하나
     randomTargets(2).forEach((u, i) => addZone({ at: u.pos, axis: 'z', w: 1.3, color: i ? '#5b8def' : '#ffffff', dmg: 1000 + L * 150, dur: 1.8 + i * .4 }));
     const [c] = randomTargets(1); if (c) addZone({ at: c.pos, r: 1, color: '#ffd23f', dmg: 850 + L * 120, dur: 2.4 });
-    sayBoss('강슛!');
+    sayBoss('대장군 내려찍기!');
   } else if (AK === 7) {   // 떡 비: 작은 원 여러 개
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: .95, color: '#ff4a3a', dmg: 820 + L * 120, dur: 2 }));
     for (let i = 0; i < 3; i++) addZone({ at: new THREE.Vector3(rnd(-5.5, 3), 0, rnd(-1.6, 1.4)), r: .9, color: '#ff8a3c', dmg: 820 + L * 120, dur: 1.7 + i * .3 });
-    sayBoss('떡 비!');
+    sayBoss('여우불 비!');
   } else {
     randomTargets(2).forEach(u => addZone({ at: u.pos, r: 1.15, dmg: 1100 + L * 150 }));
     sayBoss('은행 폭탄!');
@@ -816,18 +817,18 @@ function stepBombs(dt) {
 }
 // 챕터 특수 공격: 보스가 기절하면 끊긴다
 const BOSS_ULT = {
-  1: ['은행 폭풍', '#ffd23f', () => { for (let i = 0; i < 7; i++) addZone({ at: new THREE.Vector3(rnd(-6, 3), 0, rnd(-1.6, 1.6)), r: 1.2, color: '#ffd23f', dmg: 900 + B.layer * 150, dur: 1 + i * .2 }); alive().forEach(u => hurt(u, 380 * SM.dmg)); }],
-  6: ['전속력 돌진', '#ff6a3a', () => { alive().filter(u => u.st.row === 'front' || u.st.melee).forEach(u => { hurt(u, 1300 * SM.dmg); const x0 = u.pos.x; tween(.3, t => { u.pos.x = x0 - 1.5 * Math.sin(t * Math.PI / 2); }); }); shake(.5, .6); }],
-  8: ['대형 화물 투하', '#c8935a', () => { alive().filter(u => !u.sleep).sort(() => Math.random() - .5).slice(0, 2).forEach(u => { hurt(u, 900 * SM.dmg); sleepUnit(u, 3, '화물에 깔림'); }); }],
-  7: ['국물 범람', '#ff4a2a', () => { alive().forEach(u => hurt(u, 600 * SM.dmg)); UQ.healDown = 6; screenFlash('#ff4a2a', .35); popText(teamCenter().add(new THREE.Vector3(0, 3, 0)), 'info', '6초 동안 회복 절반'); }],
-  2: ['풀스크린 섬광', '#ffffff', () => { B.blind = 3.5; alive().forEach(u => { u.gauge = Math.max(0, u.gauge - .2); }); screenFlash('#ffffff', 1); }],
-  3: ['한밤의 공포', '#8a5aff', () => { alive().filter(u => u.st.role !== 'healer').forEach(u => sleepUnit(u, 1.8, '공포')); screenFlash('#2a1450', .6); }],
-  9: ['파워 슈팅', '#ffffff', () => { const back = alive().sort((a, b) => a.pos.x - b.pos.x).slice(0, 2); back.forEach(u => hurt(u, 1500 * SM.dmg)); }],
-  10: ['볏단 장벽', '#d8b45a', () => { spawnMobs(3); B.wallT = 5; popText(bossCenter.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', '5초 동안 받는 피해 절반'); }],
-  11: ['물감 폭탄', '#ff6b8b', () => { alive().forEach(u => { if (!u.sleep) sleepUnit(u, 1.6, '물감 범벅'); }); screenFlash('#ff6b8b', .5); }],
-  12: ['응급 소생', '#3ae07a', () => { const mx = LAYERS[B.layer], h = Math.round(mx * .15); B.hp = Math.min(mx, B.hp + h); B.trail = Math.max(B.trail, B.hp); popText(bossCenter.clone().add(new THREE.Vector3(0, 2.4, 0)), 'heal', '+' + fmt(h)); }],
-  13: ['대홍수', '#5ad8ff', () => { alive().forEach(u => { hurt(u, 700 * SM.dmg); u.gauge = Math.max(0, u.gauge - .4); }); screenFlash('#5ad8ff', .5); shake(.3, .6); }],
-  4: ['전교 방송', '#5dff8a', () => { alive().sort(() => Math.random() - .5).slice(0, 2).forEach(u => { hurt(u, 800 * SM.dmg); u.gauge = 0; u.lockT = 5; popText(u.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), 'block', '스킬 봉인'); }); }],
+  1: [BOSS_META[1].ult[0], BOSS_META[1].ult[1], () => { for (let i = 0; i < 7; i++) addZone({ at: new THREE.Vector3(rnd(-6, 3), 0, rnd(-1.6, 1.6)), r: 1.2, color: '#ffd23f', dmg: 900 + B.layer * 150, dur: 1 + i * .2 }); alive().forEach(u => hurt(u, 380 * SM.dmg)); }],
+  6: [BOSS_META[6].ult[0], BOSS_META[6].ult[1], () => { alive().filter(u => u.st.row === 'front' || u.st.melee).forEach(u => { hurt(u, 1300 * SM.dmg); const x0 = u.pos.x; tween(.3, t => { u.pos.x = x0 - 1.5 * Math.sin(t * Math.PI / 2); }); }); shake(.5, .6); }],
+  8: [BOSS_META[8].ult[0], BOSS_META[8].ult[1], () => { alive().filter(u => !u.sleep).sort(() => Math.random() - .5).slice(0, 2).forEach(u => { hurt(u, 900 * SM.dmg); sleepUnit(u, 3, '어둠에 깔림'); }); }],
+  7: [BOSS_META[7].ult[0], BOSS_META[7].ult[1], () => { alive().forEach(u => hurt(u, 600 * SM.dmg)); UQ.healDown = 6; screenFlash('#ff4a2a', .35); popText(teamCenter().add(new THREE.Vector3(0, 3, 0)), 'info', '6초 동안 회복 절반'); }],
+  2: [BOSS_META[2].ult[0], BOSS_META[2].ult[1], () => { B.blind = 3.5; alive().forEach(u => { u.gauge = Math.max(0, u.gauge - .2); }); screenFlash('#ffffff', 1); }],
+  3: [BOSS_META[3].ult[0], BOSS_META[3].ult[1], () => { alive().filter(u => u.st.role !== 'healer').forEach(u => sleepUnit(u, 1.8, '공포')); screenFlash('#2a1450', .6); }],
+  9: [BOSS_META[9].ult[0], BOSS_META[9].ult[1], () => { const back = alive().sort((a, b) => a.pos.x - b.pos.x).slice(0, 2); back.forEach(u => hurt(u, 1500 * SM.dmg)); }],
+  10: [BOSS_META[10].ult[0], BOSS_META[10].ult[1], () => { spawnMobs(3); B.wallT = 5; popText(bossCenter.clone().add(new THREE.Vector3(0, 2.4, 0)), 'info', '5초 동안 받는 피해 절반'); }],
+  11: [BOSS_META[11].ult[0], BOSS_META[11].ult[1], () => { alive().forEach(u => { if (!u.sleep) sleepUnit(u, 1.6, '탈춤에 홀림'); }); screenFlash('#ff6b8b', .5); }],
+  12: [BOSS_META[12].ult[0], BOSS_META[12].ult[1], () => { const mx = LAYERS[B.layer], h = Math.round(mx * .15); B.hp = Math.min(mx, B.hp + h); B.trail = Math.max(B.trail, B.hp); popText(bossCenter.clone().add(new THREE.Vector3(0, 2.4, 0)), 'heal', '+' + fmt(h)); }],
+  13: [BOSS_META[13].ult[0], BOSS_META[13].ult[1], () => { alive().forEach(u => { hurt(u, 700 * SM.dmg); u.gauge = Math.max(0, u.gauge - .4); }); screenFlash('#5ad8ff', .5); shake(.3, .6); }],
+  4: [BOSS_META[4].ult[0], BOSS_META[4].ult[1], () => { alive().sort(() => Math.random() - .5).slice(0, 2).forEach(u => { hurt(u, 800 * SM.dmg); u.gauge = 0; u.lockT = 5; popText(u.pos.clone().add(new THREE.Vector3(0, 2.8, 0)), 'block', '스킬 봉인'); }); }],
 };
 const ultDone = {};
 let ultEl = null;
@@ -868,18 +869,18 @@ function special() {
     else { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 4.5); }
     return;
   }
-  if (AK === 6) { B.nerf = 4; KS.fx('warn'); sayBoss('빠아앙! 경적 · 공격 -30%', 1.4); screenFlash('#ffd23f', .3); shake(.2, .4); return; }
-  if (AK === 8) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '테이프에 묶임'); sayBoss('테이프 칭칭!', 1.4); return; }
+  if (AK === 6) { B.nerf = 4; KS.fx('warn'); sayBoss('크아앙! 포효 · 공격 -30%', 1.4); screenFlash('#ffd23f', .3); shake(.2, .4); return; }
+  if (AK === 8) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '어둠에 묶임'); sayBoss('어둠 칭칭!', 1.4); return; }
   if (AK === 13) {
-    if ((B.spN = (B.spN || 0) + 1) % 2) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3, '혀에 붙잡힘'); sayBoss('낼름!', 1.4); }
+    if ((B.spN = (B.spN || 0) + 1) % 2) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3, '머리카락에 붙잡힘'); sayBoss('끌어당기기!', 1.4); }
     else { B.vanish = 3.5; KS.fx('vanish'); sayBoss('강물 속으로 쏙!', 1.4); flash('#5ad8ff', 6, bossCenter, .6); }
     return;
   }
-  if (AK === 12) { const mx = LAYERS[B.layer], h = Math.round(mx * .07); B.hp = Math.min(mx, B.hp + h); B.trail = Math.max(B.trail, B.hp); flash('#3ae07a', 6, bossCenter, .6); KS.fx('charge'); sayBoss(`응급 수리! +${h}`, 1.4); return; }
-  if (AK === 11) { alive().filter(u => !u.sleep && u.st.role !== 'healer').sort(() => Math.random() - .5).slice(0, 2).forEach(u => sleepUnit(u, 2.5, '물감 범벅')); screenFlash('#ff6b8b', .25); sayBoss('크레파스 낙서 칠하기!', 1.4); return; }
-  if (AK === 10) { if (mobsAlive().length < 3) { spawnMobs(2); sayBoss('모내기! 볏단 꼬마들아!', 1.4); } else { B.nerf = 3; KS.fx('warn'); sayBoss('부릉부릉! 흙먼지 · 공격 -30%', 1.4); screenFlash('#c9a06a', .3); } return; }
-  if (AK === 9) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3, '옐로카드'); KS.fx('warn'); sayBoss('삐익! 옐로카드!', 1.4); screenFlash('#ffd23f', .25); return; }
-  if (AK === 7) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '매워서 기절'); sayBoss('매운맛 폭탄!', 1.4); return; }
+  if (AK === 12) { const mx = LAYERS[B.layer], h = Math.round(mx * .07); B.hp = Math.min(mx, B.hp + h); B.trail = Math.max(B.trail, B.hp); flash('#3ae07a', 6, bossCenter, .6); KS.fx('charge'); sayBoss(`떡 하나 냠! +${h}`, 1.4); return; }
+  if (AK === 11) { alive().filter(u => !u.sleep && u.st.role !== 'healer').sort(() => Math.random() - .5).slice(0, 2).forEach(u => sleepUnit(u, 2.5, '탈 씌워짐')); screenFlash('#ff6b8b', .25); sayBoss('탈 씌우기!', 1.4); return; }
+  if (AK === 10) { if (mobsAlive().length < 3) { spawnMobs(2); sayBoss('불씨 꼬마들아, 나와라!', 1.4); } else { B.nerf = 3; KS.fx('warn'); sayBoss('후끈! 가뭄 열기 · 공격 -30%', 1.4); screenFlash('#c9a06a', .3); } return; }
+  if (AK === 9) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3, '호통에 얼어붙음'); KS.fx('warn'); sayBoss('이놈! 대장군 호통!', 1.4); screenFlash('#ffd23f', .25); return; }
+  if (AK === 7) { const pool = alive().filter(u => !u.sleep), t = pool.find(u => u.st.role !== 'healer' && Math.random() < .6) || pool[0]; if (t) sleepUnit(t, 3.5, '홀림'); sayBoss('홀려라~', 1.4); return; }
   if (revealed()) { B.nerf = 4; KS.fx('glitch'); sayBoss('밸런스 패치 · 공격 -30%', 1.4); screenFlash('#5dff8a', .35); flash('#5dff8a', 8, bossCenter, .8); }
 }
 function fireGlare() { KS.fx('flash'); ARENA.glare && ARENA.glare(0); B.blind = 3; screenFlash('#ffffff', .95); shake(.15, .3); sayBoss('눈부셔!', 1.4); }

@@ -30,7 +30,7 @@ function lights(X, o) {
   X.fill.color.set(o.fill[0]); X.fill.intensity = o.fill[1];
 }
 
-/* ───────── 1. 은행나무길 · 은행왕 ───────── */
+/* ───────── 1. 은행나무길 · 은행 도깨비 ───────── */
 function ginkgo(X) {
   const { scene, tex, cast } = X;
   floorOf(X, (g) => { g.fillStyle = '#6b5a52'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const l = 38 + Math.random() * 10; g.fillStyle = `hsl(20, 12%, ${l}%)`; g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } g.fillStyle = 'rgba(255,200,80,.18)'; for (let k = 0; k < 90; k++) { g.beginPath(); g.ellipse(Math.random() * 512, Math.random() * 512, 6, 4, Math.random() * 3, 0, 7); g.fill(); } });
@@ -59,8 +59,8 @@ function ginkgo(X) {
   floatPoints(X, 160, '#ffffff', .28, undefined, leafT);
   const LEAF = ['#f2b720', '#ff8a2a', '#ff4a3a'];
   return {
-    name: () => '은행왕', boss, arms, hitColor: '#ffd27a',
-    onLayer(l) { leafM.color.set(LEAF[l]); leafM.emissive.set(l === 2 ? '#b0200a' : '#b04a00'); return l === 2 ? '마지막 한 겹! 은행왕이 분노했다' : '한 겹 격파!'; },
+    name: () => '은행 도깨비', boss, arms, hitColor: '#ffd27a',
+    onLayer(l) { leafM.color.set(LEAF[l]); leafM.emissive.set(l === 2 ? '#b0200a' : '#b04a00'); return l === 2 ? '마지막 한 겹! 은행 도깨비가 분노했다' : '한 겹 격파!'; },
     idle(now, B) {
       if (!B.dead) { boss.rotation.y = Math.sin(now * .6) * .05; boss.scale.set(1, 1 + Math.sin(now * 1.6) * .03, 1); }
       leafM.emissiveIntensity = B.flashT > 0 ? 1.4 : .35 + (B.layer === 2 ? Math.sin(now * 6) * .15 : 0);
@@ -144,7 +144,7 @@ function led(X) {
   };
 }
 
-/* ───────── 3. 밤의 교실 · 야자의 유령 ───────── */
+/* ───────── 3. 밤의 교실 · 달걀귀신 ───────── */
 function ghost(X) {
   const { scene, tex, cast } = X;
   lights(X, { sky: [['#02040d', 0], ['#081230', .55], ['#14224a', 1]], fog: ['#0a1228', 12, 34], hemi: ['#5a78c0', '#05060c', .38], sun: ['#a8c0ff', 1.5, [-6, 9, -2]], fill: ['#6a4aa0', .4] });
@@ -181,7 +181,7 @@ function ghost(X) {
   const aura = addAura(boss, '#6a8aff');
   let vanishK = 0, layer = 0;
   return {
-    name: () => '야자의 유령', boss, arms, hitColor: '#bcd4ff',
+    name: () => '달걀귀신', boss, arms, hitColor: '#bcd4ff',
     onLayer(l) { layer = l; ghostM.emissive.set(l === 2 ? '#a02a8a' : '#5a5aff'); glowL.color.set(l === 2 ? '#ff6ad8' : '#9a9aff'); X.hemi.intensity = l === 2 ? .22 : .32; return l === 2 ? '마지막 한 겹! 교실 불이 꺼졌다' : '한 겹 격파! 유령이 화났다'; },
     idle(now, B, dt) {
       const want = B.vanish > 0 ? 1 : 0; vanishK += (want - vanishK) * Math.min(1, dt * 6);
@@ -262,7 +262,7 @@ function mainHall(X) {
   const codeRing = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.35, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color('#5dff8a').multiplyScalar(2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); codeRing.position.set(0, 2.6, .2); boss.add(codeRing);
   let revealed = false, boltT = 3, layer = 0;
   return {
-    name: () => revealed ? '게임 제작자 염서준' : '본관', boss, arms, hitColor: revealed ? '#9dffb0' : '#ffd27a',
+    name: () => revealed ? '게임 제작자 염서준' : '남한강 이무기', boss, arms, hitColor: revealed ? '#9dffb0' : '#ffd27a',
     onLayer(l) {
       layer = l;
       if (l === 1) { fistM.emissiveIntensity = .6; eyeM.color.set(new THREE.Color('#ff3a2a').multiplyScalar(3)); return '한 겹 격파! 본관이 흔들린다'; }
@@ -288,7 +288,7 @@ function mainHall(X) {
 }
 
 
-/* ───────── 6. 양평역 · 폭주 기관차 ───────── */
+/* ───────── 6. 양평역 · 불가사리 ───────── */
 function station(X) {
   const { scene, tex, cast } = X;
   lights(X, { sky: [['#5aa0e6', 0], ['#a8d8f5', .6], ['#eef6ff', 1]], fog: ['#cfe2ee', 20, 46], hemi: ['#ffffff', '#6a7a6a', 1.05], sun: ['#fff4e0', 1.8, [6, 11, 8]], fill: ['#c0e0ff', .5] });
@@ -325,7 +325,7 @@ function station(X) {
   const smoke = floatPoints(X, 40, '#ffffff', .9, [2, 4, 2], smokeT); smoke.position.set(BOSS_AT[0], 4.4, BOSS_AT[2] - .6);
   const COL = ['#2f6fb8', '#b8562f', '#8a1f2a'];
   return {
-    name: () => '폭주 기관차', boss, arms, hitColor: '#ffe28a',
+    name: () => '불가사리', boss, arms, hitColor: '#ffe28a',
     onLayer(l) { bodyM.color.set(COL[l]); return l === 2 ? '마지막 한 겹! 기관차가 과열됐다' : '한 겹 격파!'; },
     idle(now, B) {
       if (!B.dead) { boss.position.y = Math.abs(Math.sin(now * 8)) * .04; boss.rotation.y = Math.sin(now * .7) * .05; }
@@ -336,7 +336,7 @@ function station(X) {
   };
 }
 
-/* ───────── 7. 물맑은시장 · 떡볶이 대왕 ───────── */
+/* ───────── 7. 물맑은시장 · 구미호 ───────── */
 function market(X) {
   const { scene, tex, cast } = X;
   lights(X, { sky: [['#6ab0ea', 0], ['#c0e2f5', .6], ['#fff2d8', 1]], fog: ['#e2e6dc', 20, 46], hemi: ['#fffaf0', '#8a6a4a', 1.05], sun: ['#fff0d0', 1.8, [6, 11, 8]], fill: ['#ffe0c0', .5] });
@@ -375,7 +375,7 @@ function market(X) {
   const steam = floatPoints(X, 30, '#ffffff', .8, [3, 3, 3], steamT); steam.position.set(BOSS_AT[0] - 1, 3.4, BOSS_AT[2] - 1.5);
   const HOT = ['#e0321e', '#c01a10', '#8a0a2a'];
   return {
-    name: () => '떡볶이 대왕', boss, arms, hitColor: '#ffb07a',
+    name: () => '구미호', boss, arms, hitColor: '#ffb07a',
     onLayer(l) { sauceM.color.set(HOT[l]); sauceM.emissiveIntensity = .5 + l * .3; return l === 2 ? '마지막 한 겹! 국물이 끓어 넘친다' : '한 겹 격파!'; },
     idle(now, B) {
       if (!B.dead) { boss.rotation.y = Math.sin(now * .8) * .06; boss.scale.set(1 + Math.sin(now * 2.2) * .02, 1 - Math.sin(now * 2.2) * .02, 1); }
@@ -388,7 +388,7 @@ function market(X) {
 }
 
 
-/* ───────── 8. 양근리 주택가 · 택배 상자 대장 ───────── */
+/* ───────── 8. 양근리 주택가 · 어둑시니 ───────── */
 function parcel(X) {
   const { scene, tex, cast } = X;
   lights(X, { sky: [['#6fa8dc', 0], ['#bfe0f0', .6], ['#ffe6c0', 1]], fog: ['#cfe0e8', 20, 46], hemi: ['#fff4e0', '#6a7a5a', 1.05], sun: ['#fff0d0', 1.8, [6, 11, 7]], fill: ['#bcd8ff', .5] });
@@ -428,7 +428,7 @@ function parcel(X) {
   const aura = addAura(boss, '#ffb04a');
   const COL = ['#c8935a', '#b8784a', '#9a5a3a'];
   return {
-    name: () => '택배 상자 대장', boss, arms, hitColor: '#ffd9a0',
+    name: () => '어둑시니', boss, arms, hitColor: '#ffd9a0',
     onLayer(l) { bodyM.color.set(COL[l]); return l === 2 ? '마지막 한 겹! 상자가 터지기 직전이다' : '한 겹 격파!'; },
     idle(now, B) {
       if (!B.dead) { boss.rotation.y = Math.sin(now * .9) * .06; boss.position.y = Math.abs(Math.sin(now * 2.4)) * .08; }
@@ -439,7 +439,7 @@ function parcel(X) {
   };
 }
 
-/* ───────── 9. 서쪽 초등학교 길 · 운동장 축구공 대장 ───────── */
+/* ───────── 9. 서쪽 초등학교 길 · 장승 ───────── */
 function soccer(X) {
   const { scene, tex, cast } = X;
   lights(X, { sky: [['#5aa0e6', 0], ['#a8d8f5', .6], ['#e8f6ff', 1]], fog: ['#cfe8f0', 22, 48], hemi: ['#ffffff', '#5a8a4a', 1.1], sun: ['#fff6e0', 1.9, [7, 12, 6]], fill: ['#c0e0ff', .5] });
@@ -490,7 +490,7 @@ function soccer(X) {
   const aura = addAura(boss, '#5b8def');
   const BAND = ['#e5484d', '#ff9a3c', '#c01a10'];
   return {
-    name: () => '운동장 축구공 대장', boss, arms, hitColor: '#ffffff',
+    name: () => '장승', boss, arms, hitColor: '#ffffff',
     onLayer(l) { bandM.color.set(BAND[l]); bandM.emissive.set(l === 2 ? '#801010' : '#000000'); return l === 2 ? '마지막 한 겹! 공이 빵빵하게 부풀었다' : '한 겹 격파!'; },
     idle(now, B) {
       const sp = B.layer === 2 ? 2.6 : 1.6;
@@ -501,7 +501,7 @@ function soccer(X) {
   };
 }
 
-/* ───────── 10. 공흥리 · 트랙터 대장 ───────── */
+/* ───────── 10. 공흥리 · 강철이 ───────── */
 function tractor(X) {
   const { scene, tex, cast } = X;
   lights(X, { sky: [['#7ab8e8', 0], ['#cfe8f5', .6], ['#fff2cf', 1]], fog: ['#dfeedd', 22, 50], hemi: ['#fffbe8', '#6a8a3a', 1.1], sun: ['#fff2d0', 1.9, [8, 12, 5]], fill: ['#d0f0c0', .45] });
@@ -551,7 +551,7 @@ function tractor(X) {
   const aura = addAura(boss, '#ff6a3a');
   const COL = ['#d93a2b', '#e85a1b', '#a81a2a'];
   return {
-    name: () => '트랙터 대장', boss, arms, hitColor: '#ffd0a0',
+    name: () => '강철이', boss, arms, hitColor: '#ffd0a0',
     onLayer(l) { redM.color.set(COL[l]); redM.emissive.set(l === 2 ? '#401008' : '#000000'); return l === 2 ? '마지막 한 겹! 엔진이 부릉부릉 과열됐다' : '한 겹 격파!'; },
     idle(now, B) {
       const rev = B.layer === 2 ? 2 : 1;
@@ -563,7 +563,7 @@ function tractor(X) {
   };
 }
 
-/* ───────── 11. 양평고 동네 · 도화지 대장 (양평고 축제 '도화지') ───────── */
+/* ───────── 11. 양평고 동네 · 탈 도깨비 (양평고 축제 '도화지') ───────── */
 function dohwaji(X) {
   const { scene, tex, cast } = X;
   lights(X, { sky: [['#8fc8ff', 0], ['#d8ecff', .6], ['#fff0f5', 1]], fog: ['#f0e8f5', 22, 48], hemi: ['#ffffff', '#8a7a9a', 1.1], sun: ['#fff4e8', 1.8, [6, 12, 7]], fill: ['#ffd0f0', .5] });
@@ -614,7 +614,7 @@ function dohwaji(X) {
   makeArm(X, boss, arms, 1, [1.75, 2.6, .2], new THREE.MeshStandardMaterial({ color: '#fffaf0' }), new THREE.MeshStandardMaterial({ color: '#ff6b8b' }), new THREE.CylinderGeometry(.14, .14, 2.4, 8), new THREE.CylinderGeometry(.3, .3, .9, 12));
   const aura = addAura(boss, '#c86bff');
   return {
-    name: () => '도화지 대장', boss, arms, hitColor: '#ffb0e0',
+    name: () => '탈 도깨비', boss, arms, hitColor: '#ffb0e0',
     onLayer(l) { drawFace(l); faceT.needsUpdate = true; return l === 2 ? '마지막 한 겹! 도화지가 낙서로 가득 찼다' : '한 겹 격파! 낙서가 늘었다'; },
     idle(now, B) {
       const p = geo.attributes.position, sp = B.layer === 2 ? 4 : 2;
@@ -628,7 +628,7 @@ function dohwaji(X) {
   };
 }
 
-/* ───────── 12. 동쪽 병원길 · 구급차 대장 ───────── */
+/* ───────── 12. 동쪽 병원길 · 호랑이 ───────── */
 function ambulance(X) {
   const { scene, tex, cast } = X;
   lights(X, { sky: [['#6ea6d8', 0], ['#c4e0f2', .6], ['#eef6fa', 1]], fog: ['#dbe8ee', 22, 50], hemi: ['#ffffff', '#6a7a8a', 1.05], sun: ['#fff8ec', 1.8, [7, 12, 6]], fill: ['#c8e8ff', .5] });
@@ -679,7 +679,7 @@ function ambulance(X) {
   const aura = addAura(boss, '#3a8aff');
   const COL = ['#ff8a1e', '#ff5a1e', '#e5304d'];
   return {
-    name: () => '구급차 대장', boss, arms, hitColor: '#d0e8ff',
+    name: () => '호랑이', boss, arms, hitColor: '#d0e8ff',
     onLayer(l) { stripeM.color.set(COL[l]); return l === 2 ? '마지막 한 겹! 사이렌이 미친 듯이 울린다' : '한 겹 격파!'; },
     idle(now, B) {
       const sp = B.layer === 2 ? 10 : 6, on = Math.sin(now * sp) > 0;
@@ -693,7 +693,7 @@ function ambulance(X) {
   };
 }
 
-/* ───────── 13. 남한강 철교 · 거대 구름이 (염서준의 도마뱀이 남한강 밑에서 커졌다) ───────── */
+/* ───────── 13. 남한강 철교 · 물귀신(예전: 구름이) (염서준의 도마뱀이 남한강 밑에서 커졌다) ───────── */
 function gureum(X) {
   const { scene, tex, cast } = X;
   lights(X, { sky: [['#4a7ab8', 0], ['#a8cce8', .55], ['#ffe2c0', 1]], fog: ['#c8dce8', 22, 52], hemi: ['#f4f8ff', '#4a6a5a', 1.05], sun: ['#fff0d8', 1.8, [6, 11, 8]], fill: ['#a8d8ff', .55] });
@@ -722,7 +722,7 @@ function gureum(X) {
   const reedM = new THREE.MeshStandardMaterial({ color: '#c9b070' });
   for (let i = 0; i < 26; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, 1.2 + Math.random() * .6, 4), reedM); r.position.set(-15 + Math.random() * 30, .5, -4.6 - Math.random() * 1.2); r.rotation.z = (Math.random() - .5) * .3; scene.add(r); }
 
-  // 보스: 거대 구름이 (크림색 도마뱀 · 머리 위에 작은 구름)
+  // 보스: 구름이(예전 모습) (크림색 도마뱀 · 머리 위에 작은 구름)
   const boss = new THREE.Group(); boss.position.set(...BOSS_AT); boss.scale.setScalar(1.35); scene.add(boss);
   const skinT = tex(128, 128, (g, w, h) => { g.fillStyle = '#f1dc9a'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a5038'; for (let k = 0; k < 34; k++) { g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 4, 0, 7); g.fill(); } });
   const skinM = new THREE.MeshStandardMaterial({ map: skinT, roughness: .55 }), bellyM = new THREE.MeshStandardMaterial({ color: '#fff4dc', roughness: .6 }), inkM = new THREE.MeshBasicMaterial({ color: '#231c17' });
@@ -753,7 +753,7 @@ function gureum(X) {
   const EYE = ['#e8b040', '#ff9a3c', '#ff4a3a'];
   let sink = 0;
   return {
-    name: () => '거대 구름이', boss, arms, hitColor: '#c8f0ff',
+    name: () => '물귀신', boss, arms, hitColor: '#c8f0ff',
     onLayer(l) { goldM.color.set(EYE[l]); goldM.emissiveIntensity = .4 + l * .4; return l === 2 ? '마지막 한 겹! 구름이가 신이 났다' : '한 겹 격파!'; },
     idle(now, B) {
       waterT.offset.x = now * .03; poolT.offset.y = now * .05;

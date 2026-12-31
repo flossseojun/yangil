@@ -379,7 +379,7 @@ const TRAIN_KINDS = { know: { name: '지식', ch: 1 }, snack: { name: '간식', 
 const TRAIN_MAX = 3, SWEEP_MAX = 10;
 function trainStage(g) { let best = 1; CHAPTERS.forEach(c => { if (c.tower) return; const p = progOf(g, c.n); if (p > 1) best = Math.max(best, effStage(c.n, p - 1)); }); return Math.max(1, best - 2); }
 function trainActive(g) { try { const t = JSON.parse(localStorage.getItem('yangil.kingdom.train')); const tr = (g && g.train) || {}; if (t && t.day === todayNum() && TRAIN_KINDS[t.kind] && !(tr.day === t.day && tr.n >= TRAIN_MAX)) return t; } catch (e) {} return null; }
-// 스테이지: 갈수록 은행왕이 강해진다
+// 스테이지: 갈수록 은행 도깨비가 강해진다
 const MAX_STAGE = 5;
 const stageMul = st => ({ hp: 1 + (st - 1) * .4, dmg: 1 + (st - 1) * .18, reward: 1 + (st - 1) * .35, rec: Math.round((4200 + (st - 1) * 900) / 10) * 10 });
 // 문구 장비 (친구마다 1칸) · 각성 (Lv.10에서 한 번)
@@ -391,19 +391,19 @@ function powerOf(g, id) { const r = ROLES[kitOf(id).role], m = lvMult(lvOf(g, id
 // 챕터 = 양평 동네: 학교 앞에서 출발해 양평을 탐험한다. 동네마다 스테이지 5개, 3을 깨면 다음 동네가 열린다.
 // ak = 전투 무대 종류(bosses.js): 1 은행나무 · 2 전광판 · 3 유령 · 4 본관(최종) · 6 기차 · 7 시장 · 8 택배 상자 · 9 축구공 · 10 트랙터 · 11 도화지 · 12 구급차 · 13 구름이
 const CHAPTERS = [
-  { n: 1,  dist: 'gate',      place: '학교 앞 골목',   at: [33, 42],    boss: '은행왕',        ak: 1, desc: '가로수 은행나무를 차지한 은행왕 · 은행 폭탄을 조심!' },
-  { n: 2,  dist: 'station',   place: '양평역 앞',      at: [-9, 60],    boss: '폭주 기관차',   ak: 6, desc: '기차 돌진(가로 줄) · 경적(팀 공격 -30%)' },
-  { n: 3,  dist: 'yanggeun',  place: '양근리 주택가',  at: [81, 48],    boss: '택배 상자 대장', ak: 8, desc: '상자 폭탄(원 3개) · 테이프 칭칭(친구 묶임)' },
-  { n: 4,  dist: 'market',    place: '물맑은시장',     at: [30, 112],   boss: '떡볶이 대왕',   ak: 7, desc: '떡 비(작은 원 여러 개) · 매운맛(친구 기절)' },
-  { n: 5,  dist: 'hall',      place: '군청 광장',      at: [-65, 127],  boss: '광장 전광판',   ak: 2, desc: '레이저 줄 공격 · 눈부신 화면(평타 빗나감)' },
-  { n: 6,  dist: 'middle',    place: '중학교 언덕',    at: [3, -110],   boss: '야자의 유령',   ak: 3, desc: '사라지기 · 가위눌림' },
-  { n: 7,  dist: 'west',      place: '서쪽 초등학교 길', at: [-112, 98], boss: '운동장 축구공 대장', ak: 9, desc: '강슛(세로 줄 · 튕기는 공) · 옐로카드(친구 멈춤)' },
-  { n: 8,  dist: 'gongheung', place: '공흥리',         at: [161, 51],   boss: '트랙터 대장', ak: 10, desc: '볏짚 굴리기(가로 줄 · 흙덩이) · 모내기(볏단 꼬마 부르기)' },
-  { n: 9,  dist: 'high',      place: '양평고 동네',    at: [154, 162],  boss: '도화지 대장', ak: 11, desc: '양평고 축제 \'도화지\'에서 살아난 도화지 · 물감 튀기기 · 낙서 칠하기(친구 2명 멈춤)' },
-  { n: 10, dist: 'east',      place: '동쪽 병원길',    at: [210, -55],  boss: '구급차 대장', ak: 12, desc: '삐뽀삐뽀 돌진(가로 줄 · 원) · 응급 수리(체력 회복, 기절시키면 끊김)' },
-  { n: 11, dist: 'river',     place: '남한강 철교',    at: [-175, 150], boss: '거대 구름이', ak: 13, desc: '남한강 밑에서 커진 염서준의 도마뱀 · 꼬리 휘두르기 · 물보라 · 혀 낼름 · 강물 속으로 숨기' },
-  { n: 12, place: '양일고 본관 옥상', at: [12, 12], boss: '본관', ak: 4, final: true, desc: '마지막 한 겹에서 누군가 나타난다…' },
-  { n: 13, place: '도전의 탑', at: [12, 12], boss: '역대 보스', ak: 1, tower: true, after: 12, desc: '층마다 보스가 바뀌고 점점 강해져요. 끝이 없어요!' },
+  { n: 1,  dist: 'gate',      place: '학교 앞 골목',   at: [33, 42],    boss: '은행 도깨비',   ak: 1, desc: '은행나무에 깃든 도깨비 · 방망이 내려찍기 · 은행 폭탄을 조심!' },
+  { n: 2,  dist: 'station',   place: '양평역 앞',      at: [-9, 60],    boss: '불가사리',     ak: 6, desc: '쇠를 먹는 괴물 · 선로 돌진(가로 줄) · 포효(팀 공격 -30%)' },
+  { n: 3,  dist: 'yanggeun',  place: '양근리 주택가',  at: [81, 48],    boss: '어둑시니',     ak: 8, desc: '볼수록 커지는 어둠 · 그림자 떨어뜨리기(원 3개) · 어둠 묶기(친구 묶임)' },
+  { n: 4,  dist: 'market',    place: '물맑은시장',     at: [30, 112],   boss: '구미호',       ak: 7, desc: '장터에 숨은 아홉 꼬리 여우 · 여우불 비(작은 원 여러 개) · 홀리기(친구 기절)' },
+  { n: 5,  dist: 'hall',      place: '군청 광장',      at: [-65, 127],  boss: '해태',         ak: 2, desc: '흑화한 불의 수호수 · 불길 줄 공격 · 눈부신 빛(평타 빗나감)' },
+  { n: 6,  dist: 'middle',    place: '중학교 언덕',    at: [3, -110],   boss: '달걀귀신',     ak: 3, desc: '얼굴 없는 밤의 귀신 · 사라지기 · 가위눌림' },
+  { n: 7,  dist: 'west',      place: '서쪽 초등학교 길', at: [-112, 98], boss: '장승', ak: 9, desc: '천하대장군과 지하여장군 · 내려찍기(세로 줄 · 튕기는 돌) · 호통(친구 멈춤)' },
+  { n: 8,  dist: 'gongheung', place: '공흥리',         at: [161, 51],   boss: '강철이', ak: 10, desc: '논밭을 태우는 쇠 용 · 불 뿜기(가로 줄 · 흙덩이) · 불씨 꼬마 부르기' },
+  { n: 9,  dist: 'high',      place: '양평고 동네',    at: [154, 162],  boss: '탈 도깨비', ak: 11, desc: '양평고 축제 탈이 살아남 · 탈 날리기 · 탈 씌우기(친구 2명 멈춤)' },
+  { n: 10, dist: 'east',      place: '동쪽 병원길',    at: [210, -55],  boss: '호랑이', ak: 12, desc: '떡 하나 주면 안 잡아먹지 · 어흥 돌진(가로 줄 · 원) · 떡 먹기(체력 회복, 기절시키면 끊김)' },
+  { n: 11, dist: 'river',     place: '남한강 철교',    at: [-175, 150], boss: '물귀신', ak: 13, desc: '염서준의 도마뱀 구름이를 붙잡은 물귀신 · 머리카락 휘두르기 · 물보라 · 끌어당기기 · 강물 속으로 숨기' },
+  { n: 12, place: '양일고 본관 옥상', at: [12, 12], boss: '남한강 이무기', ak: 4, final: true, desc: '본관을 감은 이무기 · 두 번째 겹에서 용으로 · 마지막 한 겹에서 누군가 나타난다…' },
+  { n: 13, place: '도전의 탑', at: [12, 12], boss: '역대 요괴', ak: 1, tower: true, after: 12, desc: '층마다 보스가 바뀌고 점점 강해져요. 끝이 없어요!' },
 ];
 const CH_SHOW = CHAPTERS.map(c => c.n);
 const akOf = ch => (CHAPTERS[ch - 1] || CHAPTERS[0]).ak;

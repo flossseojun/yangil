@@ -720,7 +720,7 @@ const flags = [];
 
 /* ───────── 재건에 따라 바뀌는 것: 정문 간판 · 은행나무길 · 잡초 ───────── */
 const decay = new THREE.Group(); scene.add(decay);
-const treesAlive = () => (G.stage || 1) >= 2 || lvOfFac('main') >= 3;   // 은행왕(1-1)을 물리치면 은행나무길이 살아난다
+const treesAlive = () => (G.stage || 1) >= 2 || lvOfFac('main') >= 3;   // 은행 도깨비(1-1)를 물리치면 은행나무길이 살아난다
 function bareTree(x, z, s = 1) {
   const g = new THREE.Group(), br = toon('#6a4a30');
   g.add(mesh(new THREE.CylinderGeometry(.08 * s, .14 * s, 1.1 * s, 5), br, 0, .55 * s, 0, .06));
@@ -1456,12 +1456,12 @@ syncFog(); setTimeout(playUnlocks, 1400);
 // 들어오면 넓어진 양평을 한 번 보여 주고 학교로 내려온다
 if (stageSum() >= 3 && !DISTRICTS.some(d => clearedOf(G, distChap(d).n) > seenOf(d)) && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = viewAll(); controls.target.set(v[0], 0, v[1]); camera.zoom = v[2]; camera.updateProjectionMatrix(); placeCamera(); setTimeout(() => flyTo(...HOME, 2), 1100); }
 /* ───────── 이야기: 망한 양일고를 다시 세운다 ───────── */
-const BOSS_LIST = ['학교 앞 골목의 <b>은행왕</b>', '양평역의 <b>폭주 기관차</b>', '물맑은시장의 <b>떡볶이 대왕</b>', '그리고 양일고 본관 옥상의… <b>?</b>'];
+const BOSS_LIST = ['학교 앞 골목의 <b>은행 도깨비</b>', '양평역의 <b>불가사리</b>', '물맑은시장의 <b>구미호</b>', '남한강의 <b>물귀신</b>', '그리고 양일고 본관 옥상의… <b>?</b>'];
 function storyPages() {
   const team = G.friends.slice(0, 5);
   return [
-    { t: '그날, 양평이 무너졌다', p: '어느 날 양평에 이상한 것들이 나타났다.<br>양평역의 기차가 멈추고, 물맑은시장은 문을 닫고, 거리는 무너졌다.', art: 'ruin' },
-    { t: '양평을 차지한 녀석들', p: BOSS_LIST.join('<br>'), art: 'boss' },
+    { t: '그날, 남한강의 봉인이 풀렸다', p: '남한강 밑에 잠들어 있던 요괴들이 풀려나<br>양평 동네마다 자리를 잡았다. 기차가 멈추고, 시장은 문을 닫고, 거리는 무너졌다.', art: 'ruin' },
+    { t: '양평을 차지한 요괴들', p: BOSS_LIST.join('<br>'), art: 'boss' },
     { t: '그때, 양일고 친구들이 돌아왔다', p: '“학교부터 다시 세우자. 양일고가 살아나면 양평도 살아날 거야!”', art: 'team', team },
     { t: '양평 재건 시작', p: '먼저 무너진 <b>양일고 본관</b>을 눌러 복구해 보자.<br>그다음 <b>전투</b>로 학교 앞 골목부터 양평을 하나씩 <b>탐험</b>하자.<br>탐험한 동네는 다시 세울 수 있다. 마지막엔 양일고 본관 옥상에서…!', art: 'go' },
   ];
@@ -1503,7 +1503,7 @@ function checkMilestone() {
   }
 }
 if (!G.story.intro2) { G.story.intro = 1; G.story.intro2 = 1; save(); setTimeout(() => showStory(storyPages()), 500); }
-if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() => toast('은행왕을 물리쳐서 은행나무길이 다시 노랗게 물들었어요'), 1500); }
+if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() => toast('은행 도깨비를 물리쳐서 은행나무길이 다시 노랗게 물들었어요'), 1500); }
 checkMilestone();
 save();
 window.__kingdom = { LANDMARK, DIST_LM, lmLot, lmReveal, viewAll, lotsOf, spotOf, HOME, popOf, SLOTS, dropShop, distShown, stageSum, fogs, playUnlocks, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, DIST_LM, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
