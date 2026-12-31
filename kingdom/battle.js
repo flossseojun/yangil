@@ -65,7 +65,7 @@ const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
 const camBase = new THREE.Vector3();
 let camExtra = 0;   // 큰 보스: 카메라를 뒤로 · 위로
 let lastCW = 0, lastCH = 0;
-function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; lastCW = w; lastCH = h; composer.setSize(w, h); camera.aspect = w / h; camera.position.set(-.6, 6.8 + camExtra * .45, 16.5 * Math.max(1, 1.6 / camera.aspect) * (1 + camExtra * .07)); camera.lookAt(-.4, 1.0 + camExtra * .35, -.6); camBase.copy(camera.position); camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
+function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; lastCW = w; lastCH = h; composer.setSize(w, h); camera.aspect = w / h; camera.position.set(-.6, 6.8 + camExtra * .45, 16.5 * Math.max(1, 1.6 / camera.aspect) * (1 + camExtra * .1)); camera.lookAt(-.4, 1.0 + camExtra * .42, -.6); camBase.copy(camera.position); camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .75, .5, 1.0);
@@ -662,7 +662,7 @@ function castSkill(u, big) {
 
 let cutLock = 0;
 let ultT = 0, zoomK = 0, zoomTeam = false;
-const camLook = new THREE.Vector3(-.4, 1.0 + camExtra * .35, -.6);
+const camLook = new THREE.Vector3(-.4, 1.0 + camExtra * .42, -.6);
 function startUlt(team) { ultT = 1.7; zoomTeam = team; $('dim').classList.add('on'); }
 function endUlt() { ultT = 0; $('dim').classList.remove('on'); if (queue.length) setTimeout(() => useSkill(queue.shift()), 80); }          // 컷인이 도는 동안 전투가 멈춘다
 const queue = [];
