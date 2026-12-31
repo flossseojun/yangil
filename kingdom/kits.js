@@ -389,7 +389,7 @@ const awakeOf = (g, id) => !!((g && g.awake) || {})[id];
 function boostOf(g, id) { const a = awakeOf(g, id) ? 1.1 : 1, q = (typeof WEAR !== 'undefined' && g) ? WEAR.sumOf(g, id) : {}; return { hp: a * (1 + (q.hp || 0)), atk: a * (1 + (q.atk || 0)), skill: awakeOf(g, id) ? 1.3 : 1, charge: 1 + (q.charge || 0) }; }
 function powerOf(g, id) { const r = ROLES[kitOf(id).role], m = lvMult(lvOf(g, id)), b = boostOf(g, id); return Math.round((r.hp / 4 * b.hp + r.atk * 4 * b.atk) * m * (b.skill > 1 ? 1.05 : 1) * b.charge); }
 // 챕터 = 양평 동네: 학교 앞에서 출발해 양평을 탐험한다. 동네마다 스테이지 5개, 3을 깨면 다음 동네가 열린다.
-// ak = 전투 무대 종류(bosses.js): 1 은행나무 · 2 전광판 · 3 유령 · 4 본관(최종) · 6 기차 · 7 시장 · 8 택배 상자 · 9 축구공 · 10 트랙터 · 11 도화지 · 12 구급차 · 13 구름이
+// ak = 전투 무대 종류(bosses/*.js): 1 은행 도깨비 · 2 해태 · 3 달걀귀신 · 4 이무기(최종) · 6 불가사리 · 7 구미호 · 8 어둑시니 · 9 장승 · 10 강철이 · 11 탈 도깨비 · 12 호랑이 · 13 물귀신
 const CHAPTERS = [
   { n: 1,  dist: 'gate',      place: '학교 앞 골목',   at: [33, 42],    boss: '은행 도깨비',   ak: 1, desc: '은행나무에 깃든 도깨비 · 방망이 내려찍기 · 은행 폭탄을 조심!' },
   { n: 2,  dist: 'station',   place: '양평역 앞',      at: [-9, 60],    boss: '불가사리',     ak: 6, desc: '쇠를 먹는 괴물 · 선로 돌진(가로 줄) · 포효(팀 공격 -30%)' },
