@@ -2,6 +2,7 @@
 // 출석(저녁 7시, 오늘 출석 안 했고 최근 3일 안에 들어온 사람) · 순위 추월(하루 한 번) · 복귀(3일 안 들어오면 한 번)
 // 밤 10시~아침 8시(한국 시간)에는 보내지 않는다. 비밀 FIREBASE_SA = 서비스 계정 키 JSON.
 import admin from 'firebase-admin';
+import { arenaAlerts } from './arena.mjs';
 const sa = JSON.parse(process.env.FIREBASE_SA || '{}');
 admin.initializeApp({ credential: admin.credential.cert(sa) });
 const db = admin.firestore(), fcm = admin.messaging();
@@ -21,7 +22,7 @@ async function send(doc, d, msg, patch) {
   const del = {};
   for (const [k, token] of toks) {
     if (DRY) { console.log('보낼 것:', d.nick, msg.title, '/', msg.body); continue; }
-    try { await fcm.send({ token, data: { title: msg.title, body: msg.body, tag: msg.tag, url: URL }, webpush: { headers: { Urgency: 'normal', TTL: '21600' } } }); sent++; }
+    try { await fcm.send({ token, data: { title: msg.title, body: msg.body, tag: msg.tag, url: URL + (msg.url || '') }, webpush: { headers: { Urgency: 'normal', TTL: '21600' } } }); sent++; }
     catch (e) {
       console.warn(d.nick, e.code || e.message);
       if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(e.code || '')) del['tokens.' + k] = admin.firestore.FieldValue.delete();
@@ -53,6 +54,14 @@ for (const doc of pushSnap.docs) {
     // 순위가 올랐거나 처음이면 조용히 기억만 (내려갔는데 오늘 이미 보냈으면 기억하지 않아 내일 다시 알림)
     if (!(prev && r > prev)) await doc.ref.update({ rankSeen: r });
   }
+}
+// 아레나 방어 실패 (지난 1시간, 방어자별로 묶어 한 번)
+{
+  const since = admin.firestore.Timestamp.fromMillis(now - 3600e3);
+  const logSnap = await db.collection('arenaLog').where('ts', '>', since).get();
+  const logs = logSnap.docs.map(d => { const x = d.data(); return { def: x.def, attNick: x.attNick, win: x.win, ts: x.ts && x.ts.toMillis ? x.ts.toMillis() : 0 }; });
+  const docs = Object.fromEntries(pushSnap.docs.map(d => [d.id, d.data()])), refs = Object.fromEntries(pushSnap.docs.map(d => [d.id, d]));
+  for (const a of arenaAlerts(logs, docs, now)) await send(refs[a.uid], docs[a.uid], a, { arenaSent: a.sentAt });
 }
 console.log(`보낸 알림 ${sent}개 · 등록 ${pushSnap.size}명`);
 process.exit(0);

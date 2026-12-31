@@ -3,8 +3,8 @@
    아이폰은 홈 화면 앱(iOS 16.4+)에서만 알림을 켤 수 있다. */
 const PUSH_VAPID = '';   // Firebase 콘솔 → 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서 키
 const PUSH_KEY = 'yangil.kingdom.push', PUSH_ASK = 'yangil.kingdom.pushask', PUSH_TOUCH = 'yangil.kingdom.pushtouch';
-const PUSH_KINDS = [['att', '출석', '저녁 7시에 출석 안 했으면'], ['rank', '순위', '누가 내 스테이지 순위를 넘으면'], ['back', '복귀', '3일 동안 안 들어오면']];
-function pushPrefs() { try { return Object.assign({ on: false, att: true, rank: true, back: true }, JSON.parse(localStorage.getItem(PUSH_KEY) || '{}')); } catch (e) { return { on: false, att: true, rank: true, back: true }; } }
+const PUSH_KINDS = [['att', '출석', '저녁 7시에 출석 안 했으면'], ['rank', '순위', '누가 내 스테이지 순위를 넘으면'], ['back', '복귀', '3일 동안 안 들어오면'], ['arena', '아레나', '누가 내 방어 팀을 이기면']];
+function pushPrefs() { try { return Object.assign({ on: false, att: true, rank: true, back: true, arena: true }, JSON.parse(localStorage.getItem(PUSH_KEY) || '{}')); } catch (e) { return { on: false, att: true, rank: true, back: true }; } }
 function pushSave(p) { try { localStorage.setItem(PUSH_KEY, JSON.stringify(p)); } catch (e) {} return p; }
 const pushIOS = () => /iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const pushApp = () => (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true;
@@ -34,7 +34,7 @@ async function pushSend(extra) {
     if (!(await raidInit())) return false;
     const D = (typeof G !== 'undefined' && G.daily) || {};
     await RAID.db.collection('push').doc(RAID.uid).set(Object.assign({
-      nick: (raidNick() || '').slice(0, 12), on: { att: !!p.att, rank: !!p.rank, back: !!p.back },
+      nick: (raidNick() || '').slice(0, 12), on: { att: !!p.att, rank: !!p.rank, back: !!p.back, arena: p.arena !== false },
       tokens: { [pushTokKey(p.tok)]: p.tok }, attDay: D.last || 0, seenDay: pushDay(),
       seen: firebase.firestore.FieldValue.serverTimestamp() }, extra || {}), { merge: true });
     try { localStorage.setItem(PUSH_TOUCH, String(Date.now())); } catch (e) {}
