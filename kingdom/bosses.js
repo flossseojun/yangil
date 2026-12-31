@@ -1,6 +1,8 @@
 // 챕터별 무대와 보스 모습. 전투 규칙은 battle.js가 맡고, 여기서는 보이는 것만 만든다.
 // 모든 보스는 (5.2, 0, -.6)에 서고, 팔(arms)은 어깨에서 위로 뻗은 자세(rotation.z = side × -1.05)가 기본이다.
 import * as THREE from 'three';
+import { NEW_BOSSES } from './bosses/registry.js';
+import './bosses/all.js';
 
 const BOSS_AT = [5.2, 0, -.6];
 const grad = (X, stops) => X.tex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); stops.forEach(([c, k]) => gr.addColorStop(k, c)); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
@@ -774,6 +776,7 @@ function gureum(X) {
 }
 
 export function buildArena(ch, X) {
+  if (NEW_BOSSES[ch]) return NEW_BOSSES[ch](X);
   const a = ([null, ginkgo, led, ghost, mainHall, ginkgo, station, market, parcel, soccer, tractor, dohwaji, ambulance, gureum][ch] || ginkgo)(X);
   if (ch === 4) { X.sky = X.scene.background; X.boltSky = grad(X, [['#3a4a6a', 0], ['#8a9ac0', .6], ['#4a5a7a', 1]]); }
   return a;
