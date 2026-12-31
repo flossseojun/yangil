@@ -10,3 +10,4 @@ import './gangcheol.js';
 import './tal.js';
 import './tiger.js';
 import './mulgwisin.js';
+import './imugi.js';
