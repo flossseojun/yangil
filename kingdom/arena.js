@@ -144,7 +144,7 @@
     const mi = rows.findIndex(d => d.uid === me), show = rows.slice(0, 100);
     if (mi >= 100) show.push(rows[mi]);
     v.innerHTML = `<div class="bar" style="margin:0 0 8px"><span class="chip stk" id="rk-me">아직 순위에 없어요</span><span class="note">전교 트로피 순위 · 지난 시즌 1~3등은 왕관</span></div><div class="rows pg" id="rk-list">${show.map(d => { const i = rows.indexOf(d), c = crowns[d.uid];
-      return `<div class="row rk-row stk${d.uid === me ? ' me' : ''}"><span class="n">${i + 1}</span>${SOC.faceImg(SOC.faceOk(d.face) ? d.face : (d.def && d.def.ids || [])[0], 'rk-face')}<div class="who"><b>${c != null ? `<span class="crown" style="color:${CC[c]}">${drawIcon('crown', 16)}</span>` : ''}${esc(d.nick || '익명')}${d.uid === me ? ' (나)' : ''}${SOC.titleName(d.title) ? `<span class="rk-title">${esc(SOC.titleName(d.title))}</span>` : ''}</b><small>${esc(d.cls || '')}</small></div>${tierChip(d.trophies)}<span class="t">${fmt(d.trophies)}</span></div>`; }).join('')}</div>`;
+      return `<div class="row rk-row stk${d.uid === me ? ' me' : ''}" data-card="${esc(d.uid)}"><span class="n">${i + 1}</span>${SOC.faceImg(SOC.faceOk(d.face) ? d.face : (d.def && d.def.ids || [])[0], 'rk-face')}<div class="who"><b>${c != null ? `<span class="crown" style="color:${CC[c]}">${drawIcon('crown', 16)}</span>` : ''}${esc(d.nick || '익명')}${d.uid === me ? ' (나)' : ''}${SOC.titleName(d.title) ? `<span class="rk-title">${esc(SOC.titleName(d.title))}</span>` : ''}</b><small>${esc(d.cls || '')}</small></div>${tierChip(d.trophies)}<span class="t">${fmt(d.trophies)}</span></div>`; }).join('')}</div>`;
     paginate($('rk-list'), 'arena-rank');
     const mr = $('rk-me'); if (mr && mi >= 0) mr.innerHTML = `내 순위 <b>${mi + 1}</b>등 · ${drawIcon('trophy', 14)}${fmt(rows[mi].trophies)}`;
   }
@@ -201,6 +201,8 @@
   // ───────── 탭 ─────────
   let TAB = 'fight';
   const DRAW = { fight: drawFight, def: drawDef, rank: drawRank, shop: drawShop, reward: drawReward };
+  window.cardToast = toast;
+  document.addEventListener('click', e => { const c = e.target.closest('.rk-row[data-card]'); if (c && typeof openFriendCard === 'function') { snd('click'); openFriendCard(c.dataset.card); } });
   $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; TAB = b.dataset.tab; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + TAB)); snd('click'); DRAW[TAB](); };
 
   // ───────── 열 때 ─────────

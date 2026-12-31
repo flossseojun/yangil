@@ -177,6 +177,19 @@ function tabDex() {
   return `<h3>친구 도감 <small>${own.size} / ${ROSTER.length}명 · 동아리실에서 모집해요</small></h3>${bar(own.size, ROSTER.length)}${det}
     <div class="dex pg" data-pg="dex">${ROSTER.map(f => { const cl = clubsOf(f.id)[0], bg = CLUB_BG[cl] || '#eef2f7'; return own.has(f.id) ? `<button class="dx${pick === f.id ? ' on' : ''}" data-dx="${f.id}" style="--cb:${bg}"><span class="dx-face"><img src="${faceSVG(f.id)}" alt="" loading="lazy"></span><span>${f.name}</span>${cl ? `<small>${CLUB_NAME[cl]}</small>` : ''}</button>` : `<div class="dx no"><span class="dx-face"><img src="${faceSVG(f.id)}" alt="" loading="lazy"></span><span>???</span></div>`; }).join('')}</div>`;
 }
+window.cardToast = m => K.toast(m);
+// 방명록: 친구들이 내 카드에 남긴 한 줄 (불러온 뒤 채움)
+function tabGuest() {
+  setTimeout(async () => {
+    const el = document.getElementById('nb-guest'); if (!el) return;
+    const L = typeof socGuests === 'function' && RAID.uid ? await socGuests(RAID.uid) : (await raidInit() ? await socGuests(RAID.uid) : null);
+    if (!document.getElementById('nb-guest')) return;
+    el.innerHTML = L == null ? '<p class="fr-sum">방명록을 불러오지 못했어요</p>' : !L.length ? '<p class="fr-sum">아직 방명록이 없어요. 순위표에서 친구 이름을 눌러 먼저 남겨 봐요</p>'
+      : `<div class="pg gb-list">${L.map(x => `<div class="req gb" data-card="${SOC.esc(x.from)}"><span class="gb-e">${SOC.GUEST_EMO[x.emo] || ''}</span><div class="rq"><b>${SOC.esc(x.nick || '익명')}</b> <span class="gb-m">${SOC.esc(SOC.GUEST_MSG[x.msg] || '')}</span></div></div>`).join('')}</div>`;
+    paginateIn(nb, 'nb-guest-');
+  }, 0);
+  return '<h3>방명록 <small>친구들이 내 카드에 남긴 말 · 이름을 누르면 그 친구 카드</small></h3><div id="nb-guest"><p class="fr-sum">불러오는 중…</p></div>';
+}
 function tabAch() {
   const n = ACH.filter(a => G.ach[a[0]]).length;
   const got = ACH.filter(a => G.ach[a[0]]), fcs = [...new Set([...(teamIds ? teamIds() : []), ...G.friends.slice().sort((a, b) => lvOf(G, b) - lvOf(G, a))])].filter(id => KITS[id]).slice(0, 10);
@@ -216,11 +229,11 @@ function tabSave() {
 }
 function openNB(t) {
   if (t) tab = t;
-  const tabs = [['today', '오늘'], ['dex', '도감'], ['ach', '업적'], ['save', '저장']];
+  const tabs = [['today', '오늘'], ['dex', '도감'], ['ach', '업적'], ['guest', '방명록'], ['save', '저장']];
   const dot = k => (k === 'today' && todayCount()) || (k === 'ach' && ACH.some(achReady)) ? '<i class="dot"></i>' : '';
   nb.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="수첩"><div class="sh-top"><b>수첩</b><span class="nbres">${resText(G.res, 14)}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <div class="nbtabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${n}${dot(k)}</button>`).join('')}</div>
-    <div class="nbbody">${({ today: tabToday, dex: tabDex, ach: tabAch, save: tabSave })[tab]()}</div></div>`;
+    <div class="nbbody">${({ today: tabToday, dex: tabDex, ach: tabAch, guest: tabGuest, save: tabSave })[tab]()}</div></div>`;
   nb.hidden = false; flags.note = true; paginateIn(nb, 'nb-' + tab + '-');
 }
 const exportCode = () => { K.save(); G.seen = Date.now(); const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('yangil.kingdom')) o[k] = localStorage.getItem(k); } return 'YK1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))); };
@@ -237,6 +250,7 @@ function importCode(code) {
 nb.addEventListener('click', e => {
   if (e.target === nb || e.target.closest('[data-close]')) { nb.hidden = true; return; }
   const tb = e.target.closest('[data-tab]'); if (tb) { KS.fx('click'); tab = tb.dataset.tab; openNB(); return; }
+  const gcd = e.target.closest('[data-card]'); if (gcd && typeof openFriendCard === 'function') { KS.fx('pop'); openFriendCard(gcd.dataset.card); return; }
   const D = daily(), b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (b.dataset.att != null) { claimAtt(); openNB(); return; }
@@ -993,6 +1007,7 @@ async function openRD() {
 }
 rd.addEventListener('click', e => {
   if (e.target === rd || e.target.closest('[data-close]')) { rd.hidden = true; rdEdit = false; return; }
+  const cdr = e.target.closest('[data-card]'); if (cdr && typeof openFriendCard === 'function') { KS.fx('pop'); openFriendCard(cdr.dataset.card); return; }
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.rdg) { KS.fx('click'); const nk = rd.querySelector('#rd-nick'); if (nk) raidSetNick(nk.value.trim()); rdGrade = +b.dataset.rdg; openRD(); return; }
   if (b.dataset.rdc) { KS.fx('pop'); rd.querySelectorAll('[data-rdc]').forEach(x => x.classList.toggle('on', x === b)); rd.dataset.pick = b.dataset.rdc; return; }
