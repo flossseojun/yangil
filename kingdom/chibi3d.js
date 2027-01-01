@@ -129,6 +129,11 @@ function hair(av, head, v, skinM) {
   else if (style === 'wolf') { top(); back(Math.PI * .68); fringe(.34, 6, 1.75, 0, 1.5);
     for (let i = 0; i < 9; i++) { const ph = FRONT + 1.15 + i * (Math.PI * 2 - 2.3) / 8, c = part(new THREE.ConeGeometry(.14, .5, 6), m, .06), p = onSphere(R * .96, Math.PI * .66, ph); c.position.set(p.x * 1.08, p.y - .14, p.z * 1.08); c.rotation.set(Math.PI - p.z * .7, 0, p.x * .7); head.add(c); } }
   else if (style === 'spiky') { top(.4); back(Math.PI * .6); fringe(.31, 5, 1.6, 0, 1); spikes(18, .42); }
+  else if (style === 'afro') { top(.4); back(Math.PI * .62); for (let i = 0; i < 46; i++) { const th = Math.acos(1 - 1.25 * (i + .5) / 46), ph = i * 2.4, q = onSphere(R * 1.2, th, ph); if (q.z > .3 && th > Math.PI * .3) continue; const b = part(new THREE.SphereGeometry(.27, 8, 6), m, .05); b.position.copy(q); head.add(b); } }
+  else if (style === 'mushroom') { const c = add(capGeo(R * 1.16, 0, Math.PI * 2, 0, Math.PI * .41)); c.scale.y = .98; add(capGeo(R * 1.16, FRONT + 1.05, Math.PI * 2 - 2.1, Math.PI * .4, Math.PI * .16)); }
+  else if (style === 'pomade') { FY = 1; add(capGeo(R, 0, Math.PI * 2, 0, Math.PI * .28)); back(Math.PI * .56); for (let i = 0; i < 5; i++) { const t = part(new THREE.CapsuleGeometry(.13, .5, 5, 10), m, .06); t.position.set((i - 2) * .17, R * (.98 - Math.abs(i - 2) * .04), .2); t.rotation.set(1.05, 0, -(i - 2) * .12); head.add(t); } }
+  else if (style === 'wave') { top(); back(Math.PI * .7); fringe(.34, 7, 1.85); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const b = part(new THREE.SphereGeometry(.24 - i * .012, 10, 8), m, .05); b.position.set(s * (.6 + (i % 2) * .1), .02 - i * .24, -.12); head.add(b); } const bk = part(new THREE.CapsuleGeometry(.5, .6, 6, 14), m, .03); bk.scale.set(1.1, 1, .5); bk.position.set(0, -.55, -.35); head.add(bk); }
+  else if (style === 'sidetail') { top(); back(Math.PI * .66); fringe(.33, 7, 1.85); for (let i = 0; i < 5; i++) { const b = part(new THREE.SphereGeometry(.19 - i * .018, 10, 8), m, .06); b.position.set(.66 + Math.sin(i) * .05, .05 - i * .23, .1 + i * .05); head.add(b); } const tie = part(new THREE.SphereGeometry(.1, 8, 6), toon('#e5484d'), .08); tie.position.set(.68, .2, .08); head.add(tie); }
   else if (style === 'bun') { top(); back(Math.PI * .66); fringe(.33, 6, 1.7); const b = part(new THREE.SphereGeometry(.27, 14, 10), m, .05); b.position.set(0, R * 1.08, -.1); head.add(b); }
   else if (style === 'twintail') { top(); back(Math.PI * .66); fringe(.34, 7, 1.85);
     [-1, 1].forEach(s => { const t = part(new THREE.CapsuleGeometry(.17, .62, 6, 10), m, .06); t.position.set(s * .8, -.28, -.18); t.rotation.z = s * .3; head.add(t); sway.push([t, 0]); const tie = part(new THREE.SphereGeometry(.09, 8, 6), toon('#e5484d'), .08); tie.position.set(s * .68, .12, -.18); head.add(tie); }); }
@@ -223,21 +228,30 @@ export function makeChibi(id, opts = {}) {
   v.mouthW = pickv('mouthSize', { small: 11, big: 33 }) ?? v.mouthW;
   v.blush = pickv('blush', { none: 0, strong: .6 }) ?? v.blush;
   v.vol = pickv('volume', { low: -.02, high: .13 }) ?? v.vol;
-  const top = kit.top && typeof TOP_COLOR !== 'undefined' ? TOP_COLOR[kit.top] : v.layer === 'jacket' ? UNIFORM : v.layer === 'vest' ? VEST : SHIRT;
-  const sleeve = v.layer === 'vest' || v.layer === 'shirt' ? SHIRT : top;
+  const fit = ['hoodie', 'puffer', 'cardigan', 'track', 'stripe'].includes(look.outfit) ? look.outfit : '', fitC = look.outfitColor || '#e8a13c';
+  const top = fit ? (fit === 'cardigan' ? SHIRT : fitC) : kit.top && typeof TOP_COLOR !== 'undefined' ? TOP_COLOR[kit.top] : v.layer === 'jacket' ? UNIFORM : v.layer === 'vest' ? VEST : SHIRT;
+  const sleeve = fit ? fitC : v.layer === 'vest' || v.layer === 'shirt' ? SHIRT : top;
   const skin = look.skin || '#f6dcc6', skinM = toon(skin);
   const bw = look.build === 'chubby' ? 1.28 : look.build === 'slim' ? .86 : look.build === 'muscle' ? 1.18 : 1;
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const legLen = .3 * v.height;
+  const legLen = .3 * v.height * ({ 1: 1.7, 2: 2.3 }[look.tall] || 1);
   const legs = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * .15 * bw, .25 + legLen, 0); const l = part(new THREE.CapsuleGeometry(.12, legLen, 4, 10), toon(PANTS)); l.position.y = -legLen / 2 - .1; g.add(l); const sh = part(new THREE.SphereGeometry(.15, 12, 8), toon(kit.top === 'sport' ? '#f4f4f0' : SHOE)); sh.scale.set(1, .6, 1.4); sh.position.set(0, -legLen - .2, .05); g.add(sh); body.add(g); return g; });
   const hip = .25 + legLen, depth = .82 * Math.max(1, bw * .9);
   const torso = part(new THREE.CapsuleGeometry(.3, .32 * v.height, 4, 12), toon(top)); torso.scale.set(bw * (look.build === 'muscle' ? 1.08 : 1), 1, depth); torso.position.y = hip + .37 * v.height; body.add(torso);
   const chestZ = .27 * depth / .82, neckY = hip + .58 * v.height;
-  if (v.layer === 'jacket' || v.layer === 'vest') { const vv = part(new THREE.CylinderGeometry(.01, .15, .28, 3, 1, false, -Math.PI / 6 - Math.PI / 2, Math.PI / 3), toon(SHIRT), 0); vv.position.set(0, neckY - .1, chestZ - .02); vv.rotation.x = Math.PI; body.add(vv); }
-  if (!kit.top) { const tie = part(new THREE.BoxGeometry(.07, .22, .02), toon(TIE), 0); tie.position.set(0, neckY - .16, chestZ + .01); body.add(tie); }
-  if (kit.top === 'work') { const band = part(new THREE.CylinderGeometry(.31 * bw, .31 * bw, .05, 20), toon('#f5f0c8'), 0); band.position.y = hip + .32; band.scale.z = depth; body.add(band); }
-  if (kit.top === 'sport') { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = INK; g.strokeText('10', 32, 34); g.fillStyle = '#fff'; g.fillText('10', 32, 34); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const num = new THREE.Mesh(new THREE.PlaneGeometry(.24, .24), new THREE.MeshBasicMaterial({ map: tx, transparent: true })); num.position.set(0, hip + .4, chestZ + .035); body.add(num); }
-  if (kit.top === 'labcoat' || kit.top === 'medic') { const coat = part(new THREE.CylinderGeometry(.3 * bw, .36 * bw, .3, 20, 1, true), toon(top)); coat.position.y = hip + .02; coat.scale.z = depth; body.add(coat); }
+  if (!fit && (v.layer === 'jacket' || v.layer === 'vest')) { const vv = part(new THREE.CylinderGeometry(.01, .15, .28, 3, 1, false, -Math.PI / 6 - Math.PI / 2, Math.PI / 3), toon(SHIRT), 0); vv.position.set(0, neckY - .1, chestZ - .02); vv.rotation.x = Math.PI; body.add(vv); }
+  if (!kit.top && !fit) { const tie = part(new THREE.BoxGeometry(.07, .22, .02), toon(TIE), 0); tie.position.set(0, neckY - .16, chestZ + .01); body.add(tie); }
+  if (!fit && kit.top === 'work') { const band = part(new THREE.CylinderGeometry(.31 * bw, .31 * bw, .05, 20), toon('#f5f0c8'), 0); band.position.y = hip + .32; band.scale.z = depth; body.add(band); }
+  if (!fit && kit.top === 'sport') { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = INK; g.strokeText('10', 32, 34); g.fillStyle = '#fff'; g.fillText('10', 32, 34); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const num = new THREE.Mesh(new THREE.PlaneGeometry(.24, .24), new THREE.MeshBasicMaterial({ map: tx, transparent: true })); num.position.set(0, hip + .4, chestZ + .035); body.add(num); }
+  if (!fit && (kit.top === 'labcoat' || kit.top === 'medic')) { const coat = part(new THREE.CylinderGeometry(.3 * bw, .36 * bw, .3, 20, 1, true), toon(top)); coat.position.y = hip + .02; coat.scale.z = depth; body.add(coat); }
+  if (fit) {
+    const P = (geo, c, x, y, z, line = .04) => { const o = part(geo, toon(c), line); o.position.set(x, y, z); body.add(o); return o; }, dark = shade(fitC, -.12), ring = (y, rad, tube, c) => { const o = P(new THREE.TorusGeometry(rad, tube, 8, 22), c, 0, y, 0, .06); o.rotation.x = Math.PI / 2; o.scale.set(bw, depth, 1); return o; };
+    if (fit === 'hoodie') { ring(neckY - .01, .25, .1, fitC); [-1, 1].forEach(s => P(new THREE.CylinderGeometry(.014, .014, .2, 6), '#fffaf0', s * .07, neckY - .17, chestZ + .05, 0)); const pk = P(new THREE.BoxGeometry(.3 * bw, .13, .05), dark, 0, hip + .2, chestZ, 0); }
+    if (fit === 'puffer') { for (let i = 0; i < 4; i++) ring(hip + .1 + i * .14 * v.height, .27, .1, i % 2 ? shade(fitC, -.05) : fitC); }
+    if (fit === 'cardigan') { [-1, 1].forEach(s => { const o = P(new THREE.CapsuleGeometry(.17, .34 * v.height, 4, 10), fitC, s * .17 * bw, hip + .33 * v.height, .03); o.scale.z = 1.45; }); }
+    if (fit === 'track') { P(new THREE.BoxGeometry(.03, .5, .02), '#fffaf0', 0, hip + .36, chestZ + .03, 0); ring(neckY - .03, .2, .05, dark); }
+    if (fit === 'stripe') { for (let i = 0; i < 3; i++) { const o = P(new THREE.CylinderGeometry(.312, .312, .06, 20), '#fffaf0', 0, hip + .2 + i * .15, 0, 0); o.scale.set(bw, 1, depth); } }
+  }
   const shoulderY = neckY - .04;
   const arms = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * (.32 * bw + .06), shoulderY, 0); const a = part(new THREE.CapsuleGeometry(.09, .3, 4, 10), toon(sleeve)); a.position.y = -.2; g.add(a); const hand = part(new THREE.SphereGeometry(.1, 10, 8), skinM); hand.position.y = -.44; g.add(hand); g.rotation.z = s * .18; body.add(g); return g; });
   const gear = gearMesh(kit.gear); if (gear) { gear.position.add(new THREE.Vector3(0, -.5, .12)); arms[1].add(gear); }
@@ -246,9 +260,18 @@ export function makeChibi(id, opts = {}) {
   const faceM = new THREE.MeshToonMaterial({ map: faceOf(opts.expr || 'normal'), gradientMap: toonGrad() });
   const skull = part(new THREE.SphereGeometry(HEAD_R, 28, 18), faceM, .035); skull.scale.set(v.headW, .96, 1); head.add(skull);
   if (look.shape === 'vline' || look.shape === 'square') jaw(skull.children[0].geometry, look.shape);
-  const [sx, sy] = { long: [.92, 1.12], wide: [1.13, .93] }[look.shape] || [1, 1]; head.scale.set(sx, sy, 1);
+  const [sx, sy] = { long: [.85, 1.17], wide: [1.2, .9] }[look.shape] || [1, 1]; head.scale.set(sx, sy, 1);
   [-1, 1].forEach(s => { const ear = part(new THREE.SphereGeometry(.11, 10, 8), skinM, .08); ear.scale.set(.6, 1, .8); ear.position.set(s * HEAD_R * v.headW * 1.0, -.04, 0); head.add(ear); });
   hair(look, head, v, skinM);
+  // 머리 · 목 소품
+  { const C = look.itemColor || '#e5484d', H = (geo, c, x, y, z, line = .05) => { const o = part(geo, toon(c), line); o.position.set(x, y, z); head.add(o); return o; }, RR = HEAD_R * 1.07;
+    if (look.item === 'cap') { H(new THREE.SphereGeometry(RR * 1.1, 20, 10, 0, Math.PI * 2, 0, Math.PI * .36), C, 0, .02, 0); const b = H(new THREE.CylinderGeometry(.42, .42, .05, 20), shade(C, -.08), 0, .33, .5); b.scale.z = .95; b.rotation.x = .12; H(new THREE.SphereGeometry(.06, 8, 6), C, 0, RR * 1.12, 0); }
+    if (look.item === 'beanie') { H(new THREE.SphereGeometry(RR * 1.12, 20, 10, 0, Math.PI * 2, 0, Math.PI * .36), C, 0, .05, 0); const b = H(new THREE.TorusGeometry(RR * 1.02, .1, 8, 26), shade(C, .1), 0, .34, 0); b.rotation.x = Math.PI / 2; H(new THREE.SphereGeometry(.16, 10, 8), '#fffaf0', 0, RR * 1.28, 0); }
+    if (look.item === 'headphone') { H(new THREE.TorusGeometry(RR * 1.1, .05, 8, 26, Math.PI), '#2a2420', 0, 0, 0); [-1, 1].forEach(s => { const c = H(new THREE.CylinderGeometry(.21, .21, .16, 16), C, s * RR * 1.08, -.03, 0); c.rotation.z = Math.PI / 2; }); }
+    if (look.item === 'hairband') { const b = H(new THREE.TorusGeometry(RR * 1.03, .05, 8, 28, Math.PI), C, 0, 0, .1); b.rotation.x = -.15; }
+    if (look.item === 'ribbon') { [-1, 1].forEach(s => { const c = H(new THREE.ConeGeometry(.17, .3, 8), C, .42 + s * .16, .62, .12); c.rotation.z = s * Math.PI / 2 - .5; }); H(new THREE.SphereGeometry(.08, 8, 6), C, .42, .62, .12); }
+    if (look.item === 'scarf') { const b = H(new THREE.TorusGeometry(.3, .12, 8, 20), C, 0, -.58, 0); b.rotation.x = Math.PI / 2; const t = H(new THREE.BoxGeometry(.17, .42, .08), C, .17, -.82, .3); t.rotation.z = .1; }
+  }
   if (look.acc === 'glasses') {
     const eyeH = HEAD_R * .96 * Math.cos(v.eyeY * Math.PI), gm = toon({ brown: '#7a4b2a', silver: '#9aa2aa', gold: '#c9a227', red: '#c23b3b' }[look.frameColor] || '#2a2420'), frame = look.frame || 'round', gx = (v.eyeGap / 1024) * Math.PI * 2 * HEAD_R * 1.05;
     [-1, 1].forEach(s => {
@@ -265,7 +288,7 @@ export function makeChibi(id, opts = {}) {
   root.scale.setScalar(opts.scale || 1);
   // 키: 직접 고른 값 우선, 없으면 예전 tall 표시
   const tall = look.tall || ((typeof lookOf === 'function' && lookOf(id).tall) ? '1' : '0');
-  body.scale.setScalar(tall === '-1' ? .86 : tall === '1' ? 1.1 : 1);
+  body.scale.setScalar(tall === '-1' ? .86 : tall === '1' || tall === '2' ? 1.08 : 1);
   if (tall === '-1') head.scale.multiplyScalar(1.12);   // 작은 편은 머리를 덜 줄여 귀엽게
   // 움직이는 부분은 따로 두고 나머지를 합친다
   const sw = (head.userData.sway || []).map(x => x[0]);
