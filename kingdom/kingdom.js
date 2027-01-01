@@ -1516,8 +1516,9 @@ function checkMilestone() {
   }
 }
 if (!G.story.intro2) { G.story.intro = 1; G.story.intro2 = 1; save(); setTimeout(() => showStory(storyPages()), 500); }
+else if (window.__showStory && !window.__opening) setTimeout(() => showStory(storyPages()), 500);   // 오프닝 다시 보기 → 이야기 카드까지
 if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() => toast('은행 도깨비를 물리쳐서 은행나무길이 다시 노랗게 물들었어요'), 1500); }
 checkMilestone();
 save();
 window.__kingdom = { LANDMARK, DIST_LM, lmLot, lmReveal, viewAll, lotsOf, spotOf, HOME, popOf, SLOTS, dropShop, distShown, stageSum, fogs, playUnlocks, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, DIST_LM, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
-if (window.__opening) import('./opening.js?v=1798830001').then(m => m.runOpening(window.__kingdom));
+if (window.__opening) import('./opening.js?v=1798830002').then(m => m.runOpening(window.__kingdom));

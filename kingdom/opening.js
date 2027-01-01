@@ -22,7 +22,7 @@ export function runOpening(K) {
   const place = (x, z, zm, sh) => { const c = K.camera, a = Math.PI / 4; K.controls.target.set(x, 0, z); c.position.set(x + Math.cos(a) * 400 + sh[0], 340 + sh[1], z + Math.sin(a) * 400 + sh[2]); c.lookAt(x + sh[0], 0, z + sh[2]); c.zoom = zm; c.updateProjectionMatrix(); };
   const at = tt => { let i = 0; while (i < path.length - 2 && path[i + 1][0] <= tt) i++; const A = path[i], B = path[i + 1], k = B[0] > A[0] ? ease(Math.min(1, Math.max(0, (tt - A[0]) / (B[0] - A[0])))) : 1; return [A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k, A[3] + (B[3] - A[3]) * k]; };
   const show = s => { sub.classList.remove('on'); setTimeout(() => { sub.textContent = s; sub.classList.add('on'); }, 160); try { KS.fx('pop'); } catch (e) {} };
-  function finish() {
+  function finish() {   // 끝나면 ./?seen=1 에서 이야기 카드로 이어진다 (다시 보기여도)
     if (done) return; done = true;
     try { localStorage.setItem(SEEN, '1'); } catch (e) {}
     black.style.transition = 'opacity .25s'; black.style.opacity = 1;
