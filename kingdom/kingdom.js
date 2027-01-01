@@ -12,43 +12,10 @@ const $ = id => document.getElementById(id);
 const RES_NAME = { know: '지식', snack: '간식', power: '체력', coin: '용돈' };
 const INK = '#231c17';
 
-/* ───────── 시설: 처음부터 제자리에 있고 레벨업한다 (0 = 공사 전) ───────── */
-// at [x, z], size [가로, 세로], prod [자원, 레벨당 양, 초], w 비용 비중 [지식, 간식, 체력]
-const FAC = {
-  main:    { name: '본관', at: [7, 1], size: [10, 4], prod: ['know', 6, 20], w: [1.2, .6, .4], wall: '#f3ead6', roof: '#2b4a3c', desc: '교실이 모인 학교의 중심. 다른 시설은 본관 레벨까지만 올릴 수 있어요' },
-  lab:     { name: '과학실', at: [1, 1], size: [5, 4], prod: ['know', 5, 25], w: [1, .6, .2], wall: '#dff1f7', roof: '#3f7fb8', desc: '별관 과학실. 실험하다 가끔 연기가 나요' },
-  library: { name: '도서관', at: [18, 1], size: [5, 4], prod: ['know', 9, 40], w: [1.1, .3, .5], wall: '#f5e9dc', roof: '#8a5a34', desc: '조용히 공부하는 곳' },
-  club:    { name: '동아리실', at: [1, 7], size: [4, 4], w: [.9, .8, .4], wall: '#fff3c4', roof: '#2f8f6b', recruit: true, desc: '새 친구를 모집하는 곳. 레벨이 오를수록 더 많이 모을 수 있어요' },
-  store:   { name: '매점', at: [15, 7], size: [3, 3], prod: ['snack', 4, 15], w: [.8, .3, 0], wall: '#ffe2b8', roof: '#e0573b', desc: '쉬는 시간마다 붐비는 매점' },
-  cafe:    { name: '급식실', at: [19, 7], size: [4, 4], prod: ['snack', 7, 30], w: [.9, .5, .3], wall: '#fde6d8', roof: '#c9643c', desc: '오늘 메뉴는 뭘까' },
-  field:   { name: '운동장', at: [1, 13], size: [9, 10], prod: ['power', 4, 20], w: [.6, .6, .3], ground: true, desc: '체육 시간과 점심시간의 운동장' },
-  gym:     { name: '다목적관', at: [15, 13], size: [8, 6], prod: ['power', 6, 25], w: [1, .7, .5], wall: '#e8e2f5', roof: '#6c4fd1', arch: true, desc: '체육관 겸 강당. 큰 LED 스크린이 있어요' },
-};
-// 넓힐 수 있는 구역의 시설
-Object.assign(FAC, {
-  comp:       { zone: 'east', name: '컴퓨터실', at: [25, 2], size: [5, 4], prod: ['know', 8, 30], w: [1.1, .5, .3], wall: '#e3ecf7', roof: '#3a4a6a', desc: '소나 부원들이 코딩하고 게임을 만드는 곳' },
-  broadcast:  { zone: 'east', name: '방송실', at: [31, 2], size: [4, 4], prod: ['power', 5, 20], w: [.8, .6, .4], wall: '#fbe9e9', roof: '#b8323a', desc: '아침마다 방송이 흘러나오는 곳' },
-  health:     { zone: 'east', name: '보건실', at: [25, 9], size: [4, 3], prod: ['snack', 5, 20], w: [.8, .7, .3], wall: '#f4fbf6', roof: '#3fa26a', desc: '메디하트가 지키는 보건실' },
-  farm:       { zone: 'back', name: '텃밭', at: [2, -10], size: [7, 6], prod: ['snack', 6, 25], w: [.6, .8, .3], ground: true, desc: '시드핸즈가 가꾸는 학교 텃밭' },
-  greenhouse: { zone: 'back', name: '온실', at: [11, -10], size: [4, 4], prod: ['know', 6, 30], w: [.9, .6, .3], wall: '#d8f0e2', roof: '#8fd0a8', desc: '사계절 초록인 유리 온실' },
-  pavilion:   { zone: 'back', name: '정자', at: [18, -9], size: [3, 3], prod: ['power', 4, 20], w: [.7, .5, .4], desc: '뒷동산 산책로 끝 쉼터' },
-  dorm:       { zone: 'west', name: '기숙사', at: [-11, 2], size: [6, 5], prod: ['snack', 8, 35], w: [1, .8, .5], wall: '#efe6f5', roof: '#6a4a8a', desc: '밤에도 불이 꺼지지 않는 기숙사' },
-  pool:       { zone: 'west', name: '수영장', at: [-11, 10], size: [8, 6], prod: ['power', 8, 30], w: [.9, .7, .6], ground: true, desc: '여름엔 제일 인기 많은 곳' },
-  hall:       { zone: 'west', name: '강당', at: [-11, 18], size: [8, 5], prod: ['know', 10, 40], w: [1.1, .7, .6], wall: '#f3ead6', roof: '#2b4a3c', arch: true, desc: '입학식 · 졸업식 · 축제가 열리는 곳' },
-});
-const FAC_ORDER = ['main', 'store', 'field', 'lab', 'library', 'club', 'cafe', 'gym', 'comp', 'broadcast', 'health', 'farm', 'greenhouse', 'pavilion', 'dorm', 'pool', 'hall'];
-// 구역: 재건 정도 · 보스 진행 · 자원으로 연다
-const ZONES = {
-  core: { name: '본교', x0: 0, z0: 0, x1: 24, z1: 24 },
-  east: { name: '별관 구역', x0: 24, z0: 0, x1: 36, z1: 24, need: { restore: .12 }, cost: { know: 180 } },
-  back: { name: '뒷동산', x0: 0, z0: -12, x1: 24, z1: 0, need: { restore: .22, ch: 2 }, cost: { know: 340 } },
-  west: { name: '기숙사 구역', x0: -12, z0: 0, x1: 0, z1: 24, need: { restore: .36, ch: 3 }, cost: { know: 520 } },
-};
-const ZONE_ORDER = ['core', 'east', 'back', 'west'];
+/* ───────── 시설 · 구역 · 길: campus.js (진짜 양일고 배치) ───────── */
 const MAX_LV = 5;
 const upCostOf = (t, L) => { const [a, b, c] = FAC[t].w, k = Math.pow(L, 1.7); return { know: Math.round(16 * k * (a + b * .5 + c * .3)) }; };   // 시설은 지식으로
-const PATH_X = [11, 12];                                      // 은행나무길 (정문 → 본관)
-const isPath = (x, z) => (PATH_X.includes(x) && z >= 5) || (z >= 5 && z <= 6 && x >= 7 && x <= 16);
+const isPath = campusPath;                                    // 은행나무길 (정문 → 본관)
 
 /* ───────── 꾸미기 (자유롭게 놓기) ───────── */
 const DECO = {
@@ -194,8 +161,8 @@ const groundTex = canvasTex(N * 32, N * 32, (g, w) => {
   for (let k = 0; k < 70; k++) { g.fillStyle = ['#fff6c0', '#ffd0dc', '#ffffff'][k % 3]; g.beginPath(); g.arc(Math.random() * w, Math.random() * w, 2, 0, 7); g.fill(); }
   // 은행나무길 + 본관 앞 마당 (보도블록)
   const brick = (x, z, ww, hh) => { g.fillStyle = '#e9d9b0'; g.fillRect(x * 32, z * 32, ww * 32, hh * 32); g.strokeStyle = 'rgba(160,130,80,.35)'; g.lineWidth = 1; for (let yy = z * 32; yy < (z + hh) * 32; yy += 8) { g.beginPath(); g.moveTo(x * 32, yy); g.lineTo((x + ww) * 32, yy); g.stroke(); for (let xx = x * 32 + ((yy / 8) % 2) * 8; xx < (x + ww) * 32; xx += 16) { g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx, yy + 8); g.stroke(); } } };
-  brick(11, 5, 2, N - 5); brick(7, 5, 10, 2);
-  g.fillStyle = 'rgba(240,190,40,.5)'; for (let k = 0; k < 160; k++) { g.beginPath(); g.ellipse(11 * 32 + Math.random() * 64, 7 * 32 + Math.random() * (N - 7) * 32, 3, 2, Math.random() * 3, 0, 7); g.fill(); }
+  brick(22, 7, 2, N - 7); brick(14, 7, 8, 1);
+  g.fillStyle = 'rgba(240,190,40,.5)'; for (let k = 0; k < 160; k++) { g.beginPath(); g.ellipse(22 * 32 + Math.random() * 64, 7 * 32 + Math.random() * (N - 7) * 32, 3, 2, Math.random() * 3, 0, 7); g.fill(); }
 });
 const ground = new THREE.Mesh(new THREE.BoxGeometry(N, .4, N), [toon('#b9895a'), toon('#b9895a'), new THREE.MeshToonMaterial({ map: groundTex, gradientMap: gradMap() }), toon('#8a6440'), toon('#b9895a'), toon('#b9895a')]);
 ground.position.set(N / 2, -.2, N / 2); ground.receiveShadow = true; scene.add(ground);
@@ -703,20 +670,21 @@ function stepLabels() { const k = 1 / camera.zoom; flagSps.forEach(s => { const 
 const fixed = new THREE.Group(); scene.add(fixed);
 {
   const fence = toon('#e7e1d2'), hedge = toon('#4f9a45');
-  [[5.3, N - .55, 10, .55], [18.7, N - .55, 10, .55]].forEach(([x, z, w, d]) => fixed.add(mesh(new THREE.BoxGeometry(w, .55, d), hedge, x, .28, z)));
-  [[10.4], [13.6]].forEach(([x]) => fixed.add(mesh(new THREE.BoxGeometry(.5, 1.6, .5), toon('#d9d2c2'), x, .8, N - .2, .04)));
+  [[10.1, N - .55, 20, .55]].forEach(([x, z, w, d]) => fixed.add(mesh(new THREE.BoxGeometry(w, .55, d), hedge, x, .28, z)));
+  [[20.4], [23.8]].forEach(([x]) => fixed.add(mesh(new THREE.BoxGeometry(.5, 1.6, .5), toon('#d9d2c2'), x, .8, N - .2, .04)));   // 정문 (오른쪽 아래)
+  [21.1, 23.9].forEach(x => fixed.add(mesh(new THREE.BoxGeometry(.4, 1.2, .4), toon('#d9d2c2'), x, .6, -.2, .04)));   // 교문 (오른쪽 위)
   // 국기 게양대 · 자전거 거치대 · 본관 앞 화단 · 표지석
-  [7.5, 8.5, 15.5, 16.5].forEach(x => fixed.add(mesh(new THREE.CylinderGeometry(.03, .04, 3.2, 6), toon('#c9ccd2'), x, 1.6, 7.5)));
-  fixed.add(mesh(new THREE.BoxGeometry(.6, .4, .3), toon('#9aa2aa'), 14.5, .2, N - 2.2, .05));
-  for (let i = 0; i < 5; i++) fixed.add(mesh(new THREE.TorusGeometry(.18, .025, 4, 12), toon('#7a8796'), 14.1 + i * .2, .22, N - 2.2));
-  [[7.5, 7.6], [16.5, 7.6]].forEach(([x, z]) => { fixed.add(mesh(new THREE.BoxGeometry(2, .25, .9), toon('#a5774b'), x, .12, z, .04)); ['#ff6b8b', '#ffd23f', '#ff9a3c', '#c86bff', '#ffffff'].forEach((c, i) => fixed.add(mesh(new THREE.SphereGeometry(.12, 6, 5), toon(c), x - .7 + i * .35, .32, z + (i % 2 ? .15 : -.15)))); });
+  [16.6, 17.4, 18.2, 19].forEach(x => fixed.add(mesh(new THREE.CylinderGeometry(.03, .04, 3.2, 6), toon('#c9ccd2'), x, 1.6, 8.6)));
+  fixed.add(mesh(new THREE.BoxGeometry(.6, .4, .3), toon('#9aa2aa'), 17.5, .2, N - 1.4, .05));
+  for (let i = 0; i < 5; i++) fixed.add(mesh(new THREE.TorusGeometry(.18, .025, 4, 12), toon('#7a8796'), 17.1 + i * .2, .22, N - 1.4));
+  [[17, 10.4], [19.6, 10.4]].forEach(([x, z]) => { fixed.add(mesh(new THREE.BoxGeometry(2, .25, .9), toon('#a5774b'), x, .12, z, .04)); ['#ff6b8b', '#ffd23f', '#ff9a3c', '#c86bff', '#ffffff'].forEach((c, i) => fixed.add(mesh(new THREE.SphereGeometry(.12, 6, 5), toon(c), x - .7 + i * .35, .32, z + (i % 2 ? .15 : -.15)))); });
   const stoneT = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#c9c2b4'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b4a3c'; g.font = '34px Maple, sans-serif'; g.textAlign = 'center'; g.fillText('양일', w / 2, 44); });
-  const stone = mesh(new THREE.BoxGeometry(1.2, .8, .4), [toon('#c9c2b4'), toon('#c9c2b4'), toon('#c9c2b4'), toon('#c9c2b4'), new THREE.MeshToonMaterial({ map: stoneT, gradientMap: gradMap() }), toon('#c9c2b4')], 9.4, .4, N - 2.4, .05); stone.rotation.y = .25; fixed.add(stone);
+  const stone = mesh(new THREE.BoxGeometry(1.2, .8, .4), [toon('#c9c2b4'), toon('#c9c2b4'), toon('#c9c2b4'), toon('#c9c2b4'), new THREE.MeshToonMaterial({ map: stoneT, gradientMap: gradMap() }), toon('#c9c2b4')], 20.6, .4, N - 1.5, .05); stone.rotation.y = -.35; fixed.add(stone);
   bake(fixed);
 }
 // 국기는 바람에 흔들리게 따로
 const flags = [];
-[[7.5, '#ffffff'], [8.5, '#2b4a3c'], [15.5, '#ffd23f'], [16.5, '#5b8def']].forEach(([x, c]) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(.7, .45, 6, 1), toon(c, { side: THREE.DoubleSide })); f.geometry.translate(.35, 0, 0); f.position.set(x, 2.95, 7.5); scene.add(f); flags.push(f); });
+[[16.6, '#ffffff'], [17.4, '#2b4a3c'], [18.2, '#ffd23f'], [19, '#5b8def']].forEach(([x, c]) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(.7, .45, 6, 1), toon(c, { side: THREE.DoubleSide })); f.geometry.translate(.35, 0, 0); f.position.set(x, 2.95, 8.6); scene.add(f); flags.push(f); });
 
 /* ───────── 재건에 따라 바뀌는 것: 정문 간판 · 은행나무길 · 잡초 ───────── */
 const decay = new THREE.Group(); scene.add(decay);
@@ -732,10 +700,10 @@ function refreshDecay(force) {
   const alive = treesAlive(), signOk = lvOfFac('main') >= 1, weeds = Math.round(80 * (1 - restore()) * (1 - restore())), key = [alive, signOk, weeds, Object.keys(G.zones).join('')].join();
   if (key === decayKey && !force) return; decayKey = key;
   decay.clear();
-  for (let z = 8; z < N - 1; z += 2) [10.5, 13.5].forEach(x => decay.add(alive ? ginkgoTree(x, z, .95 + ((z * 7 + x) % 3) * .08) : bareTree(x, z, .95)));
+  CAMPUS_TREES.forEach(c => { const [x, z] = c.split(',').map(Number); decay.add(alive ? ginkgoTree(x + .5, z + .5, .95 + ((z * 7 + x) % 3) * .08) : bareTree(x + .5, z + .5, .95)); });
   const signT = canvasTex(320, 44, (g, w, h) => { g.fillStyle = signOk ? '#2b4a3c' : '#5a5a52'; g.fillRect(0, 0, w, h); g.fillStyle = signOk ? '#ffd23f' : '#b8b0a0'; g.font = '30px Maple, sans-serif'; g.textAlign = 'center'; g.fillText('양일고등학교', w / 2, 33); if (!signOk) { g.strokeStyle = '#2a2420'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 0); g.lineTo(120, 22); g.lineTo(100, 44); g.moveTo(230, 0); g.lineTo(210, 30); g.stroke(); } });
   const sm = new THREE.MeshToonMaterial({ map: signT, gradientMap: gradMap() }), side = toon(signOk ? '#2b4a3c' : '#5a5a52');
-  const sign = mesh(new THREE.BoxGeometry(3.6, .55, .14), [side, side, side, side, sm, sm], 12, signOk ? 1.7 : 1.5, N - .2, .03); if (!signOk) sign.rotation.z = -.12; decay.add(sign);
+  const sign = mesh(new THREE.BoxGeometry(3.6, .55, .14), [side, side, side, side, sm, sm], 22.1, signOk ? 1.7 : 1.5, N - .2, .03); if (!signOk) sign.rotation.z = -.12; decay.add(sign);
   let sd = 7; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280, wm = toon('#5f9a3e'), wm2 = toon('#7ab04a');
   for (let i = 0, n = 0; n < weeds && i < 900; i++) { const x = -11 + R() * 46, z = -11 + R() * 34, c = Math.floor(x) + ',' + Math.floor(z); if (!interior(Math.floor(x), Math.floor(z)) || FAC_CELLS.has(c) || isPath(Math.floor(x), Math.floor(z))) continue; n++; const tuft = new THREE.Group(); for (let k = 0; k < 3; k++) { const b = mesh(new THREE.ConeGeometry(.06, .25 + R() * .2, 4), k % 2 ? wm : wm2, (R() - .5) * .2, .12, (R() - .5) * .2); b.rotation.z = (R() - .5) * .6; tuft.add(b); } tuft.position.set(x, 0, z); decay.add(tuft); }
   bake(decay);
@@ -957,7 +925,8 @@ function pavilionModel(d, lv) {
 function makeFacility(t) {
   const d = FAC[t], lv = lvOfFac(t);
   let g;
-  if (!lv) g = construction(d);
+  if (d.room) g = new THREE.Group();   // 방: 주인 건물에 붙여 그린다
+  else if (!lv) g = construction(d);
   else if (t === 'farm') g = farmModel(d, lv);
   else if (t === 'pool') g = poolModel(d, lv);
   else if (t === 'pavilion') g = pavilionModel(d, lv);
@@ -994,11 +963,11 @@ function makeDeco(t) {
 }
 const footprint = b => { const [sx, sz] = DECO[b.t].size; return b.r % 2 ? [sz, sx] : [sx, sz]; };
 function cellsOf(b) { const [w, d] = footprint(b), out = []; for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) out.push((b.x + i) + ',' + (b.z + j)); return out; }
-const FAC_CELLS = new Set(); FAC_ORDER.forEach(t => { const d = FAC[t]; for (let i = 0; i < d.size[0]; i++) for (let j = 0; j < d.size[1]; j++) FAC_CELLS.add((d.at[0] + i) + ',' + (d.at[1] + j)); });
+const FAC_CELLS = new Set(); FAC_ORDER.forEach(t => facCells(t).forEach(c => FAC_CELLS.add(c))); CAMPUS_SCENERY.forEach(s => { for (let i = 0; i < s.size[0]; i++) for (let j = 0; j < s.size[1]; j++) FAC_CELLS.add((s.at[0] + i) + ',' + (s.at[1] + j)); });
 const FIELD_CELLS = new Set(); { const d = FAC.field; for (let i = 0; i < d.size[0]; i++) for (let j = 0; j < d.size[1]; j++) FIELD_CELLS.add((d.at[0] + i) + ',' + (d.at[1] + j)); }
-const TREE_CELLS = new Set(); for (let z = 8; z < N - 1; z += 2) [10, 13].forEach(x => TREE_CELLS.add(x + ',' + z));
+const TREE_CELLS = new Set(CAMPUS_TREES);
 function decoBlocked(skip) { const s = new Set([...FAC_CELLS, ...TREE_CELLS]); G.b.forEach(b => { if (b !== skip) cellsOf(b).forEach(c => s.add(c)); }); return s; }
-function fits(b) { const s = decoBlocked(b); return cellsOf(b).every(c => { const [x, z] = c.split(',').map(Number); return interior(x, z) && !s.has(c) && !isPath(x, z) && !(z >= N - 3 && x >= 9 && x <= 14); }); }
+function fits(b) { const s = decoBlocked(b); return cellsOf(b).every(c => { const [x, z] = c.split(',').map(Number); return interior(x, z) && !s.has(c) && !isPath(x, z) && !(z >= N - 3 && x >= CAMPUS_GATE.x0 - 1 && x <= CAMPUS_GATE.x1); }); }
 // 친구가 걸을 수 없는 칸 (건물 · 꾸미기, 운동장은 걸을 수 있음)
 function walkBlocked() { const s = new Set([...FAC_CELLS].filter(c => !FIELD_CELLS.has(c) || !lvOfFac('field'))); G.b.forEach(b => cellsOf(b).forEach(c => s.add(c))); TREE_CELLS.forEach(c => s.add(c)); return s; }
 
