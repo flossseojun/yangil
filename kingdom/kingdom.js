@@ -837,13 +837,12 @@ function extrasFor(t, d, lv, g) {
   }
   if (t === 'lab') {
     add(new THREE.CylinderGeometry(.18, .22, .9, 8), '#9aa2aa', W / 2 - .6, H + .45, -D / 4); animated.push({ kind: 'smoke', at: new THREE.Vector3(W / 2 - .6, H + 1, -D / 4), g, t: 0, every: lv >= 3 ? .5 : .9 });
-    if (lv >= 3) { add(new THREE.CylinderGeometry(.6, .6, .3, 16), '#e8eef5', -W / 4, H + .15, 0); add(new THREE.SphereGeometry(.6, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#cfd8e2', -W / 4, H + .3, 0); }
-    if (lv >= 4) { const gh = add(new THREE.BoxGeometry(1.2, .8, 1.4), '#bfe8d0', -W / 2 - .2, .4 + .25, D / 2 - .2, .03); gh.material = toon('#bfe8d0', { transparent: true, opacity: .7 }); }
+    if (lv >= 3) [-D / 6, D / 12].forEach(z => add(new THREE.BoxGeometry(.45, .35, .45), '#c9ccd2', 0, H + .18, z, .03));   // 실험실 배기 장치
   }
   if (t === 'library') {
     [-.75, .75].forEach(x => add(new THREE.CylinderGeometry(.12, .14, 1.1, 10), '#fffaf0', x, .25 + .55, D / 2 + .25));
     if (lv >= 3) [[-1.6, D / 2 + .9], [1.6, D / 2 + .9]].forEach(([x, z]) => { add(new THREE.BoxGeometry(.9, .08, .3), '#b07a45', x, .32, z); add(new THREE.BoxGeometry(.9, .25, .05), '#b07a45', x, .5, z - .13); });
-    if (lv >= 4) add(new THREE.SphereGeometry(.8, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#8fc0a8', 0, H, 0);
+    if (lv >= 4) { add(new THREE.BoxGeometry(1.6, .5, .06), '#fff3c4', -W / 4, .25 + .8 * .55, D / 2 + .04, .03); add(new THREE.BoxGeometry(.5, .3, .04), '#8a5a34', -W / 4, .25 + .8 * .55 + .4, D / 2 + .05, .03); }   // 1층 카페 간판
   }
   if (t === 'club') {
     for (let i = 0; i < 5; i++) { const p = add(new THREE.ConeGeometry(.12, .25, 3), ['#e5484d', '#ffd23f', '#5b8def', '#6cd39a', '#ff9a3c'][i], -W / 2 + .3 + i * (W - .6) / 4, H - .15, D / 2 + .08, .1); p.rotation.x = Math.PI; }
@@ -862,10 +861,6 @@ function extrasFor(t, d, lv, g) {
 }
 function extrasMore(t, d, lv, g) {
   const [sx, sz] = d.size, W = sx - .5, D = sz - .6, H = g.userData.h, add = (geo, c, x, y, z, line = .05) => { const m = mesh(geo, toon(c), x, y, z, line); g.add(m); return m; };
-  if (t === 'comp') { add(new THREE.CylinderGeometry(.03, .03, 1.2, 6), '#9aa2aa', W / 2 - .4, H + .6, -D / 4, 0); add(new THREE.SphereGeometry(.35, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#e8eef5', -W / 4, H + .05, 0).rotation.x = -.6; if (lv >= 2) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .55), new THREE.MeshBasicMaterial({ map: canvasTex(160, 72, c => { c.fillStyle = '#0b2a16'; c.fillRect(0, 0, 160, 72); c.fillStyle = '#5dff8a'; c.font = '26px monospace'; c.fillText('</> 소나', 12, 46); }) })); sc.position.set(W / 4, 1.35, D / 2 + .02); g.add(sc); } }
-  if (t === 'broadcast') { add(new THREE.CylinderGeometry(.04, .06, 2.4, 6), '#c9ccd2', 0, H + 1.2, -D / 4, 0); add(new THREE.SphereGeometry(.1, 8, 6), '#e5484d', 0, H + 2.45, -D / 4); [-1, 1].forEach(s2 => { const h = add(new THREE.ConeGeometry(.2, .4, 10, 1, true), '#e8eef5', s2 * .3, H + 1.6, -D / 4 + .1); h.rotation.x = Math.PI / 2; h.rotation.z = s2 * .4; }); if (lv >= 3) add(new THREE.BoxGeometry(.6, .4, .05), '#e5484d', -W / 3, 1.3, D / 2 + .03); }
-  if (t === 'health') { const cr = toon('#e5484d'); [[.5, .14], [.14, .5]].forEach(([w, h]) => g.add(mesh(new THREE.BoxGeometry(w, h, .05), cr, W / 3, H - .4, D / 2 + .04, .06))); if (lv >= 3) add(new THREE.BoxGeometry(.8, .5, .5), '#ffffff', -W / 2 - .3, .35, D / 4); }
-  if (t === 'greenhouse') { const glass = toon('#bfe8d0', { transparent: true, opacity: .55 }); const roof = mesh(new THREE.CylinderGeometry(D / 2, D / 2, W, 16, 1, false, -Math.PI / 2, Math.PI), glass, 0, H, 0, .02); roof.rotation.z = Math.PI / 2; roof.scale.y = .6; g.add(roof); for (let i = 0; i < 3; i++) add(new THREE.IcosahedronGeometry(.3, 0), '#5fae4e', -W / 3 + i * W / 3, H + .2, 0, 0); }
   if (t === 'dorm') { const fl = Math.round((H - .25) / .8); for (let f = 1; f < fl; f++) for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(.9, .06, .35), '#c9b8d8', -W / 3 + i * W / 3, .25 + f * .8, D / 2 + .17, .03); if (lv >= 3) add(new THREE.BoxGeometry(.05, .5, .9), '#ffd23f', W / 2 + .03, H * .6, 0); }
   if (t === 'hall') { if (lv >= 2) { const b = add(new THREE.BoxGeometry(2.6, .45, .06), '#e5484d', 0, H * .55, D / 2 + .05, .04); } if (lv >= 4) [-W / 2 + .3, W / 2 - .3].forEach(x => add(new THREE.ConeGeometry(.2, .5, 4), '#ffd23f', x, H + .3, D / 2 - .3)); }
 }
@@ -890,17 +885,6 @@ function fieldModel(d, lv) {
   const ball = mesh(new THREE.SphereGeometry(.16, 12, 8), toon('#ffffff'), 0, .2, 1, .1); g.add(ball); animated.push({ kind: 'ball', obj: ball, t: 0 });
   g.userData.h = 1.2; return g;
 }
-function farmModel(d, lv) {
-  const [sx, sz] = d.size, g = new THREE.Group(), add = (geo, c, x, y, z, line = .05) => { const m = mesh(geo, toon(c), x, y, z, line); g.add(m); return m; };
-  add(new THREE.BoxGeometry(sx - .2, .05, sz - .2), '#a5d27a', 0, .03, 0, 0);
-  const rows = Math.min(5, 1 + lv), crops = ['#6bc36b', '#e5484d', '#ffd23f', '#8a5ad8', '#ff9a3c'];
-  for (let r = 0; r < rows; r++) { const z = -sz / 2 + 1 + r * (sz - 2) / Math.max(1, 4); add(new THREE.BoxGeometry(sx - 1.6, .2, .6), '#7a5233', 0, .1, z, .03); for (let i = 0; i < 6; i++) { const x = -sx / 2 + 1.2 + i * (sx - 2.4) / 5; add(new THREE.SphereGeometry(.17, 8, 6), '#4f9a45', x, .32, z); if (r % 2 === 0 || lv >= 3) add(new THREE.SphereGeometry(.08, 6, 5), crops[(r + i) % crops.length], x + .08, .45, z + .05, .1); } }
-  for (let i = 0; i <= 8; i++) { const x = -sx / 2 + .2 + i * (sx - .4) / 8; add(new THREE.BoxGeometry(.06, .45, .06), '#b07a45', x, .22, sz / 2 - .2, 0); }
-  add(new THREE.BoxGeometry(sx - .4, .05, .04), '#b07a45', 0, .38, sz / 2 - .2, 0);
-  if (lv >= 3) { add(new THREE.CylinderGeometry(.04, .04, 1.4, 6), '#8a6440', sx / 2 - 1, .7, -sz / 2 + .8, 0); add(new THREE.BoxGeometry(.9, .06, .06), '#8a6440', sx / 2 - 1, 1.1, -sz / 2 + .8, 0); add(new THREE.SphereGeometry(.18, 8, 6), '#f2d0a8', sx / 2 - 1, 1.5, -sz / 2 + .8); add(new THREE.ConeGeometry(.3, .25, 8), '#e9c46a', sx / 2 - 1, 1.72, -sz / 2 + .8); }
-  if (lv >= 4) add(new THREE.CylinderGeometry(.4, .4, .9, 12), '#5b8def', -sx / 2 + .7, .45, -sz / 2 + .7, .04);
-  g.userData.h = 1.4; return g;
-}
 function poolModel(d, lv) {
   const [sx, sz] = d.size, g = new THREE.Group(), add = (geo, c, x, y, z, line = .05) => { const m = mesh(geo, toon(c), x, y, z, line); g.add(m); return m; };
   add(new THREE.BoxGeometry(sx - .2, .12, sz - .2), '#e8eef5', 0, .06, 0, .02);
@@ -922,17 +906,86 @@ function pavilionModel(d, lv) {
   if (lv >= 4) [-1, 1].forEach(sx => { add(new THREE.BoxGeometry(.18, .5, .18), '#c9c2b4', sx * .9, .25, 1.7); add(new THREE.BoxGeometry(.14, .14, .14), '#ffe8a0', sx * .9, .55, 1.7, .1); });
   g.userData.h = 2.6; return g;
 }
+// 건물 층수 (본관은 방송실이 4층이라 4층부터)
+function floorsOf(t, lv) { return t === 'main' ? 3 + Math.ceil(lv / 2) : t === 'dorm' ? 2 + Math.ceil(lv / 2) : t === 'gym' || t === 'hall' ? 2 + (lv >= 4 ? 1 : 0) : 1 + Math.floor((lv - 1) / 2) + (t === 'library' || t === 'cafe' || t === 'lab' ? 1 : 0); }
+// 주인 건물 안 방: 컴퓨터실(본관 지하 계단) · 방송실(본관 4층 스피커 · 안테나) · 보건실(1층 초록 십자) · 비닐하우스(별관 옥상 끝) · 천문대(다목적관 옥상 돔)
+function roomModel(t, d, lv) {
+  const o = FAC[d.room], olv = Math.max(1, lvOfFac(d.room)), [osx, osz] = o.size, W = osx - .5, D = osz - .6, fh = .8, top = .25 + floorsOf(d.room, olv) * fh;
+  const ox = d.at[0] + d.size[0] / 2 - (o.at[0] + osx / 2), k = lv ? .85 + lv * .06 : .8;
+  const g = new THREE.Group(), add = (geo, c, x, y, z, line = .05) => { const m = mesh(geo, typeof c === 'string' ? toon(c) : c, x, y, z, line); g.add(m); return m; };
+  const gold = toon('#ffc83a'), glow = new THREE.MeshBasicMaterial({ color: '#fff0b0' });
+  let at, hit, h;
+  if (t === 'comp') {   // 본관 앞 마당의 지하 계단 입구
+    at = new THREE.Vector3(o.at[0] + osx / 2 + ox, 0, o.at[1] + osz / 2 + D / 2 + .75);
+    add(new THREE.BoxGeometry(1.5, .12, 1.1), '#b8ad98', 0, .06, 0, .03);
+    add(new THREE.BoxGeometry(1.1, .02, .8), '#2a2f36', 0, .13, .05, 0);
+    for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(1, .04, .18), '#8a8f98', 0, .1 - i * .02, -.2 + i * .2, 0);
+    [-1, 1].forEach(s => add(new THREE.BoxGeometry(.08, .9, 1), d.wall, s * .62, .5, 0, .03));
+    const roof = add(new THREE.BoxGeometry(1.45, .1, 1.25), d.roof, 0, 1.02, 0, .03); roof.rotation.x = .18;
+    add(new THREE.BoxGeometry(.9, .28, .05), lv ? '#3a4a6a' : '#6a6a6a', 0, 1.25, .45, .03);
+    if (lv >= 2) add(new THREE.BoxGeometry(.9, .03, .6), new THREE.MeshBasicMaterial({ color: lv >= 4 ? '#5fd0ff' : '#3a8ad0' }), 0, .16, .05, 0);   // 아래에서 새어 나오는 모니터 불빛
+    if (lv >= 5) add(new THREE.BoxGeometry(1.5, .06, .06), gold, 0, 1.1, .62, .02);
+    h = 1.4; hit = [1.6, 1.4, 1.3, 0, .7, 0];
+  } else if (t === 'broadcast') {   // 본관 4층 창문 스피커 + 옥상 안테나
+    const fy = .25 + Math.min(3, floorsOf(d.room, olv) - 1) * fh + fh / 2;
+    at = new THREE.Vector3(o.at[0] + osx / 2 + ox, fy, o.at[1] + osz / 2 + D / 2 + .05);
+    add(new THREE.BoxGeometry(.9, .5, .06), '#fbe9e9', 0, 0, .02, .03);
+    [-.22, .22].forEach(x => { const c = add(new THREE.ConeGeometry(.16 * k, .28, 10, 1, true), '#e8eef5', x, 0, .16); c.rotation.x = -Math.PI / 2; });
+    add(new THREE.BoxGeometry(.5, .14, .04), d.roof, 0, .34, .05, .03);
+    const ah = top - fy;
+    add(new THREE.CylinderGeometry(.035, .05, 1.4 + lv * .25, 6), '#c9ccd2', 0, ah + (1.4 + lv * .25) / 2, -D / 2, 0);
+    add(new THREE.SphereGeometry(.09 + lv * .015, 8, 6), lv >= 3 ? new THREE.MeshBasicMaterial({ color: '#ff4a4a' }) : toon('#e5484d'), 0, ah + 1.45 + lv * .25, -D / 2);
+    if (lv >= 4) [-1, 1].forEach(s => { const a = add(new THREE.TorusGeometry(.22, .02, 4, 12, Math.PI), '#e8eef5', 0, ah + 1.1, -D / 2, 0); a.rotation.y = s * Math.PI / 2; });
+    if (lv >= 5) add(new THREE.BoxGeometry(.96, .05, .08), gold, 0, -.28, .06, .02);
+    h = top + 1.6 + lv * .25; hit = [1, .8, .5, 0, 0, .15];
+  } else if (t === 'health') {   // 본관 1층 초록 십자 간판
+    at = new THREE.Vector3(o.at[0] + osx / 2 + ox, .25 + fh * .7, o.at[1] + osz / 2 + D / 2 + .06);
+    const cm = lv >= 3 ? new THREE.MeshBasicMaterial({ color: '#3fd07a' }) : toon('#3fa26a');
+    add(new THREE.BoxGeometry(.7 * k, .7 * k, .06), '#ffffff', 0, 0, .02, .03);
+    [[.5, .15], [.15, .5]].forEach(([w, hh]) => add(new THREE.BoxGeometry(w * k, hh * k, .05), cm, 0, 0, .07, .04));
+    add(new THREE.BoxGeometry(1.2, .06, .4), '#3fa26a', 0, -.42, .2, .03);
+    if (lv >= 4) [-.5, .5].forEach(x => add(new THREE.SphereGeometry(.07, 8, 6), glow, x * k, .38 * k, .1));
+    if (lv >= 5) add(new THREE.BoxGeometry(.8 * k, .05, .07), gold, 0, -.38 * k, .08, .02);
+    h = at.y + .6; hit = [1.1, 1, .5, 0, 0, .15];
+  } else if (t === 'greenhouse') {   // 별관 옥상 끝의 비닐하우스 (실내 비닐하우스가 보이게)
+    const oz = d.at[1] + d.size[1] / 2 - (o.at[1] + osz / 2);
+    at = new THREE.Vector3(o.at[0] + osx / 2, top, o.at[1] + osz / 2 + oz);
+    const vinyl = toon('#d8f3e4', { transparent: true, opacity: .62 }), L = Math.min(1.9, D * .35), R = W / 2 - .05;
+    add(new THREE.BoxGeometry(W - .05, .06, L), '#8a6440', 0, .03, 0, 0);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 14, 1, true, -Math.PI / 2, Math.PI), vinyl); roof.rotation.x = -Math.PI / 2; roof.position.y = .05; g.add(roof);
+    for (let i = 0; i < 3; i++) { const r2 = add(new THREE.TorusGeometry(R, .02, 4, 14, Math.PI), '#e8eef5', 0, .05, -L / 2 + i * L / 2, 0); }
+    const cols = ['#5fae4e', '#e5484d', '#ffd23f', '#3f8f4e'];
+    for (let i = 0; i < 2 + Math.min(4, lv); i++) add(new THREE.IcosahedronGeometry(.12 + (i % 2) * .04, 0), cols[i % 4], (i % 2 ? .2 : -.2), .2, -L / 2 + .25 + i * (L - .5) / 5, .04);
+    if (lv >= 5) add(new THREE.OctahedronGeometry(.14), gold, 0, R + .25, 0, .05);
+    h = top + R + .3; hit = [W, R + .2, L, 0, R / 2, 0];
+  } else {   // farm → 천문대: 다목적관 둥근 지붕 위 돔 + 망원경
+    const archTop = top + (D / 2 + .1) * .42;
+    at = new THREE.Vector3(o.at[0] + osx / 2 + ox, archTop - .15, o.at[1] + osz / 2);
+    add(new THREE.CylinderGeometry(.75, .8, .5, 16), d.wall, 0, .25, 0, .03);
+    const dm = add(new THREE.SphereGeometry(.72 * k, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), lv >= 4 ? '#e8eef5' : '#c9ccd2', 0, .5, 0, .04);
+    add(new THREE.BoxGeometry(.22, .62 * k, .05), '#2a2f36', 0, .5 + .3 * k, .62 * k, 0).rotation.x = -.5;
+    if (lv >= 2) { const tl = add(new THREE.CylinderGeometry(.07, .1, .7, 8), '#3a4a6a', 0, .6 + .55 * k, .55 * k, .04); tl.rotation.x = .9; }
+    if (lv >= 3) add(new THREE.BoxGeometry(1.7, .05, .08), '#8a94a0', 0, .52, .85, 0);
+    if (lv >= 4) for (let i = 0; i < 5; i++) add(new THREE.OctahedronGeometry(.06), glow, Math.cos(i * 1.3) * 1.1, 1.2 + (i % 3) * .3, Math.sin(i * 1.3) * .6, 0);
+    if (lv >= 5) add(new THREE.OctahedronGeometry(.16), gold, 0, .55 + .75 * k, 0, .05);
+    h = at.y + 1.4; hit = [1.7, 1.5, 1.7, 0, .7, 0];
+  }
+  if (!lv) { add(new THREE.ConeGeometry(.12, .3, 8), '#ff8a3c', .45, t === 'comp' ? .15 : .15, .25, .04); }   // 아직 공사 전: 고깔
+  // 누르기 쉽게 보이지 않는 큰 상자 (방은 주인 건물보다 먼저 맞는다)
+  const hb = new THREE.Mesh(new THREE.BoxGeometry(hit[0], hit[1], hit[2]), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  hb.position.set(hit[3], hit[4], hit[5]); hb.castShadow = false; g.add(hb);
+  g.userData.at = at; g.userData.h = h; g.userData.keep = new Set([hb]); return g;
+}
 function makeFacility(t) {
   const d = FAC[t], lv = lvOfFac(t);
   let g;
-  if (d.room) g = new THREE.Group();   // 방: 주인 건물에 붙여 그린다
+  if (d.room) { g = roomModel(t, d, lv); bake(g, g.userData.keep); g.position.copy(g.userData.at); g.userData.fac = t; return g; }
   else if (!lv) g = construction(d);
-  else if (t === 'farm') g = farmModel(d, lv);
   else if (t === 'pool') g = poolModel(d, lv);
   else if (t === 'pavilion') g = pavilionModel(d, lv);
   else if (d.ground) g = fieldModel(d, lv);
   else {
-    const floors = t === 'main' || t === 'dorm' ? 2 + Math.ceil(lv / 2) : t === 'gym' || t === 'hall' ? 2 + (lv >= 4 ? 1 : 0) : t === 'greenhouse' ? 1 : 1 + Math.floor((lv - 1) / 2) + (t === 'library' || t === 'cafe' ? 1 : 0);
+    const floors = floorsOf(t, lv);
     const dd = lv === 1 ? Object.assign({}, d, { wall: '#' + new THREE.Color(d.wall).lerp(new THREE.Color('#a8a296'), .4).getHexString() }) : d;   // Lv.1은 아직 칠이 바랜 임시 복구
     g = building(dd, lv, floors); extrasFor(t, d, lv, g); extrasMore(t, d, lv, g);
   }
@@ -1259,7 +1312,7 @@ function doUpgrade(t) {
   G.fac[t] = lvOfFac(t) + 1; if (!G.facAt[t]) G.facAt[t] = Date.now(); bump('up');
   const old = meshes.get(t); world.remove(old); const s = bubbles.get(t); if (s) { world.remove(s); bubbles.delete(t); }
   animated.splice(0, animated.length, ...animated.filter(a => a.g !== old && (!a.obj || !isChild(a.obj, old))));
-  const m = addFac(t), d0 = FAC[t]; rise(m); dust(m.position.x, m.position.z, d0.size[0], d0.size[1]); setTimeout(() => { KS.fx(G.fac[t] === 1 ? 'build' : 'levelup'); sparkle(m.position.x, (m.userData.h || 2) + .3, m.position.z, G.fac[t] >= 5 ? 40 : 22); }, 520);
+  const m = addFac(t), d0 = FAC[t]; rise(m); FAC_ORDER.filter(r => FAC[r].room === t && meshes.has(r)).forEach(r => { world.remove(meshes.get(r)); addFac(r); }); dust(m.position.x, m.position.z, d0.size[0], d0.size[1]); setTimeout(() => { KS.fx(G.fac[t] === 1 ? 'build' : 'levelup'); sparkle(m.position.x, (m.userData.h || 2) + .3, m.position.z, G.fac[t] >= 5 ? 40 : 22); }, 520);
   floatText(G.fac[t] === 1 ? `${FAC[t].name} 복구!` : `${FAC[t].name} Lv.${G.fac[t]}!`, m.position.clone().add(new THREE.Vector3(0, (m.userData.h || 2) + .8, 0)));
   if (t === 'club' && G.fac[t] === 1) G.freePull = (G.freePull || 0) + 1;   // 첫 뽑기는 무료 (notebook.js가 알려 준다)
   if (G.fac[t] === 1) firstRestore(t);

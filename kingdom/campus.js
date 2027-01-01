@@ -13,7 +13,7 @@ const FAC = {
   gym:     { name: '다목적관', at: [8, 0], size: [13, 3], prod: ['power', 6, 25], w: [1, .7, .5], wall: '#e8e2f5', roof: '#6c4fd1', arch: true, desc: '체육관 겸 강당. 입학식 · 졸업식 · 축제가 열리고 큰 LED 스크린이 있어요' },
   // 넓힐 수 있는 구역의 시설 (방은 주인 건물 안에 보인다. at · size 는 카메라와 친구가 설 자리)
   comp:       { zone: 'east', room: 'main', name: '컴퓨터실', at: [20, 7], size: [2, 1], prod: ['know', 8, 30], w: [1.1, .5, .3], wall: '#e3ecf7', roof: '#3a4a6a', desc: '본관 지하 컴퓨터실. 소나 부원들이 코딩하고 게임을 만드는 곳' },
-  broadcast:  { zone: 'east', room: 'main', name: '방송실', at: [17, 4], size: [2, 3], prod: ['power', 5, 20], w: [.8, .6, .4], wall: '#fbe9e9', roof: '#b8323a', desc: '본관 4층 방송실. 아침마다 방송이 흘러나와요' },
+  broadcast:  { zone: 'east', room: 'main', name: '방송실', at: [19, 4], size: [2, 3], prod: ['power', 5, 20], w: [.8, .6, .4], wall: '#fbe9e9', roof: '#b8323a', desc: '본관 4층 방송실. 아침마다 방송이 흘러나와요' },
   health:     { zone: 'east', room: 'main', name: '보건실', at: [14, 4], size: [2, 3], prod: ['snack', 5, 20], w: [.8, .7, .3], wall: '#f4fbf6', roof: '#3fa26a', desc: '본관 1층 보건실. 메디하트가 지켜요' },
   farm:       { zone: 'back', room: 'gym', name: '천문대', at: [15, 0], size: [3, 3], prod: ['snack', 6, 25], w: [.6, .8, .3], wall: '#ebe2f6', roof: '#6c4fd1', desc: '다목적관 옥상 천문대. 양평의 별 페스티벌 때 군민에게 열려요' },
   greenhouse: { zone: 'back', room: 'lab', name: '비닐하우스', at: [22, 5], size: [2, 2], prod: ['know', 6, 30], w: [.9, .6, .3], wall: '#d8f0e2', roof: '#8fd0a8', desc: '별관 안 실내 비닐하우스. 시드핸즈가 사계절 초록으로 가꿔요' },
