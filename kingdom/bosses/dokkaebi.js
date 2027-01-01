@@ -1,7 +1,7 @@
 // 학교 앞 골목 · 은행 도깨비 (ak 1): 은행나무에 깃든 장난꾸러기 도깨비. 쓰러지면 은행나무가 노랗게 살아난다.
 import * as THREE from 'three';
 import { register } from './registry.js';
-import { toonMat, glow, add, sky, floor, floaters, makeFace, burst, ring, breathe, rise, easeOut } from './kit.js';
+import { toonMat, glow, add, sky, floor, floaters, makeFace, burst, ring, breathe, rise, easeOut, S, mat, smooth, taper, limb, tufts, ruff, hand, foot, keep, weld } from './kit.js';
 
 const AT = [5.2, 0, -.6], H = 9.6, YAW = -.32;
 
@@ -36,49 +36,59 @@ function build(X) {
 
   const boss = new THREE.Group(); boss.position.set(...AT); boss.rotation.y = YAW; X.scene.add(boss);
   const body = new THREE.Group(); boss.add(body); body.userData.base = 1;
-  const skin = toonMat('#d8643a'), skinD = toonMat('#b84a28'), pants = toonMat('#2f3a6a'), belt = toonMat('#e8b83a', { metalness: .3 });
-  const leafM = toonMat('#f6c21e', { emissive: '#a05a00', emissiveIntensity: .35, side: THREE.DoubleSide });
-  const hornM = toonMat('#f2e6c8'), clubM = toonMat('#6a4428'), studM = toonMat('#d8d0c0', { metalness: .4, roughness: .4 });
-  // 다리 · 잠방이
-  [-1, 1].forEach(s => { add(X, body, new THREE.CylinderGeometry(.55, .65, 1.7, 9), skin, [s * .85, .85, 0]); add(X, body, new THREE.BoxGeometry(1.1, .45, 1.5), skinD, [s * .9, .22, .2]); });
-  add(X, body, new THREE.SphereGeometry(1.55, 14, 10), pants, [0, 2.3, 0], [0, 0, 0], [1.25, .75, 1]);
-  // 몸통 · 배 · 허리띠
-  add(X, body, new THREE.SphereGeometry(1.7, 16, 12), skin, [0, 4.1, 0], [0, 0, 0], [1.15, 1.05, .95]);
-  add(X, body, new THREE.SphereGeometry(1.2, 14, 10), toonMat('#f08a5a'), [0, 3.8, .75], [0, 0, 0], [1, 1, .6]);
-  add(X, body, new THREE.TorusGeometry(1.72, .14, 6, 24), belt, [0, 3.0, 0], [Math.PI / 2, 0, 0]);
+  const skin = mat('skin', '#dd5a34'), skinD = mat('skin', '#a83c22'), bellyM = mat('skin', '#f08a5a'), pelt = mat('fur', '#eda036'), stripe = smooth('#2a160c', { roughness: .9 }), rope = mat('cloth', '#e8c070', { rep: [6, 1] });
+  const leafM = smooth('#f6c21e', { emissive: '#a05a00', emissiveIntensity: .35, side: THREE.DoubleSide, roughness: .6 });
+  const hornM = smooth('#f4e6c2', { roughness: .35 }), nailM = smooth('#3a2418', { roughness: .4 }), clubM = mat('wood', '#7a4c2a'), studM = smooth('#e2dccb', { metalness: .55, roughness: .3 }), goldM = smooth('#f0b83a', { metalness: .5, roughness: .3 }), hairM = mat('fur', '#3a1a10');
+  // 다리: 굵은 허벅지 · 종아리 · 맨발
+  [-1, 1].forEach(s => { limb(X, body, skin, [s * .85, 2.2, 0], [s * 1.0, 1.15, .18], .82, .6); limb(X, body, skin, [s * 1.0, 1.15, .18], [s * 1.0, .5, 0], .58, .42); add(X, body, S(.3, 12, 9), skinD, [s * 1.0, 1.2, .62], [0, 0, 0], [1, .9, .5]); const f = new THREE.Group(); f.rotation.y = s * .2; f.position.x = s * 1.0; body.add(f); foot(X, f, skin, nailM, 0, .62, { n: 3 }); });
+  // 호피 잠방이(줄무늬 · 너덜한 밑단) · 새끼줄 허리띠
+  add(X, body, S(1.62, 24, 16), pelt, [0, 2.55, 0], [0, 0, 0], [1.22, .72, 1.02]);
+  tufts(X, body, pelt, Array.from({ length: 20 }, (_, i) => { const a = i / 20 * 6.283; return [[Math.sin(a) * 1.72, 1.95, Math.cos(a) * 1.42], [Math.sin(a) * .35, -1, Math.cos(a) * .35], .85 + (i % 3) * .2, .34]; }), 4);
+  for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, x = Math.sin(a), z = Math.cos(a), y = 2.5 + (i % 3) * .18; add(X, body, taper([[x * 1.98, y + .34, z * 1.64], [x * 2.05 + z * .12, y, z * 1.7], [x * 1.86, y - .42, z * 1.56]], .1, { seg: 6, side: 5, end: .2 }), stripe); }
+  [0, 1].forEach(i => add(X, body, new THREE.TorusGeometry(1.74, .13, 8, 30), rope, [0, 3.14 + i * .2, 0], [Math.PI / 2, 0, 0], [1, .88, 1]));
+  add(X, body, new THREE.CylinderGeometry(.44, .44, .2, 20), goldM, [0, 3.24, 1.62], [Math.PI / 2, 0, 0]); add(X, body, new THREE.TorusGeometry(.27, .05, 6, 18), smooth('#8a5a10'), [0, 3.24, 1.74]);
+  // 몸통: 가슴 근육 · 불룩한 배 · 배꼽 · 등
+  add(X, body, S(1.72, 26, 18), skin, [0, 4.35, -.08], [0, 0, 0], [1.16, 1.0, .92]);
+  add(X, body, S(1.36, 24, 16), bellyM, [0, 3.98, .62], [0, 0, 0], [1.05, .92, .78]); add(X, body, S(.11, 10, 8), skinD, [0, 3.82, 1.7], [0, 0, 0], [1, 1.3, .5]);
+  [-1, 1].forEach(s => { add(X, body, S(.86, 18, 12), skin, [s * .78, 5.12, .84], [0, 0, s * .2], [1.1, .68, .6]); add(X, body, S(.7, 14, 10), skin, [s * 1.0, 5.75, -.1], [0, 0, s * -.5], [1.2, .6, .8]); });
   // 머리
   const head = new THREE.Group(); head.position.set(0, 6.9, .1); body.add(head);
-  add(X, head, new THREE.SphereGeometry(1.45, 18, 14), skin, [0, 0, 0], [0, 0, 0], [1.1, 1, 1]);
-  [-1, 1].forEach(s => add(X, head, new THREE.ConeGeometry(.32, .8, 5), skin, [s * 1.55, .2, 0], [0, 0, -s * 1.2]));
-  const horn = add(X, head, new THREE.ConeGeometry(.38, 1.5, 7), hornM, [0, 1.85, .1], [-.15, 0, 0]);
-  add(X, head, new THREE.SphereGeometry(.35, 10, 8), skinD, [0, -.05, 1.5]);   // 코
-  const face = makeFace(X, { at: [0, .25, 1.25], scale: 1.45, eyeGap: .45, eyeR: .27, brow: '#3a1a08', mouthY: -.78, mouthW: .55 });
+  add(X, head, S(1.42, 28, 20), skin, [0, .05, 0], [0, 0, 0], [1.1, 1, 1]); add(X, head, S(1.02, 22, 14), skin, [0, -.72, .42], [0, 0, 0], [1.22, .72, .95]);
+  add(X, head, S(.46, 18, 14), skinD, [0, -.12, 1.48], [0, 0, 0], [1.15, .92, .95]); [-1, 1].forEach(s => { add(X, head, S(.25, 12, 9), skinD, [s * .4, -.24, 1.36]); add(X, head, S(.5, 16, 12), skin, [s * .82, -.32, 1.0], [0, 0, 0], [1, .8, .7]);
+    add(X, head, taper([[s * 1.3, .1, 0], [s * 1.95, .45, -.15], [s * 2.45, 1.0, -.35]], .36, { seg: 8, side: 8, end: .1 }), skin); add(X, head, S(.16, 10, 8), skinD, [s * 1.62, .28, .14], [0, 0, s * .6], [1.6, .8, .5]); add(X, head, new THREE.TorusGeometry(.2, .045, 6, 16), goldM, [s * 1.62, -.12, .05], [0, .5, 0]); });
+  const horn = add(X, head, taper([[0, 1.15, .35], [0, 1.95, .55], [.04, 2.7, .35], [.1, 3.25, -.05]], .44, { seg: 11, side: 9, end: .06 }), hornM);
+  for (let i = 0; i < 5; i++) add(X, head, new THREE.TorusGeometry(.40 - i * .055, .035, 5, 18), smooth('#c8a870'), [0, 1.42 + i * .3, .42 + [.02, .1, .12, .06, -.03][i]], [Math.PI / 2 - .2 + i * .1, 0, 0]);
+  const face = makeFace(X, { at: [0, .3, 1.2], scale: 1.45, eyeGap: .47, eyeR: .3, iris: '#e8a010', lid: skinD, brow: '#3a1408', browK: 1.5, mouthY: -.74, mouthW: .6, mouthH: .78, tusk: 2.1, fang: .8, inside: '#4a0a0a' });
   head.add(face.group);
-  // 은행잎 갈기
+  tufts(X, head, hairM, ruff(15, { a0: Math.PI * 1.12, a1: Math.PI * 1.88, rx: 1.15, ry: 1.15, y: -.05, z: .55, len: .8, r: .17, back: -.25, lift: -.2 }));   // 턱수염
+  // 은행잎 갈기: 진짜 은행잎 모양 두 겹
+  const LS = new THREE.Shape(); LS.moveTo(-.05, 0); LS.lineTo(-.82, .62); LS.quadraticCurveTo(-.62, 1.2, -.08, 1.22); LS.lineTo(0, .9); LS.lineTo(.08, 1.22); LS.quadraticCurveTo(.62, 1.2, .82, .62); LS.lineTo(.05, 0); LS.lineTo(.04, -.3); LS.lineTo(-.04, -.3);
+  const LG = new THREE.ExtrudeGeometry(LS, { depth: .07, bevelEnabled: false, curveSegments: 2 });
   const leaves = [];
-  for (let i = 0; i < 20; i++) {
-    const a = -Math.PI * .8 + (i / 19) * Math.PI * 1.6, r = 1.6 + (i % 3) * .22;
-    const l = add(X, head, new THREE.CircleGeometry(.85 + (i % 2) * .2, 8, -Math.PI * .32, Math.PI * .64), leafM, [Math.sin(a) * r, .3 + Math.cos(a) * r * .95, -.25 - (i % 2) * .25], [0, 0, -a + Math.PI / 2]);
-    l.userData.r0 = l.rotation.z; leaves.push(l);
+  for (let i = 0; i < 30; i++) {
+    const row = i % 2, a = -Math.PI * .82 + (i / 29) * Math.PI * 1.64, r = 1.28 + row * .5;
+    const l = add(X, head, LG, leafM, [Math.sin(a) * r, .22 + Math.cos(a) * r * .95, -.2 - row * .42], [row * -.25, 0, -a], .88 + (i % 3) * .1);
+    l.userData.r0 = l.rotation.z; keep(l); leaves.push(l);
   }
-  // 팔: 어깨 → 위로 뻗은 팔(lift 안에) → 주먹. 오른팔은 방망이, 왼팔은 은행 열매 한 줌
+  // 팔: 알통 → 팔뚝 → 손가락이 있는 주먹. 오른손은 방망이, 왼손은 은행 열매
   const arms = [];
   let club, clubGlow, nuts;
   [-1, 1].forEach(side => {
     const g = new THREE.Group(); g.userData.side = side; g.position.set(side * 1.95, 5.2, .1); g.rotation.z = side * -1.05; g.rotation.x = -.25; body.add(g); arms.push(g);
     const lift = new THREE.Group(); g.add(lift); g.userData.lift = lift;
-    add(X, lift, new THREE.SphereGeometry(.6, 10, 8), skin, [0, 0, 0]);
-    add(X, lift, new THREE.CylinderGeometry(.42, .55, 2.6, 9), skin, [0, 1.4, 0]);
-    add(X, lift, new THREE.SphereGeometry(.62, 10, 8), skinD, [0, 2.85, 0]);
+    add(X, lift, S(.78, 18, 14), skin, [0, .1, 0]); limb(X, lift, skin, [0, .2, 0], [0, 1.35, -.1], .64, .46); add(X, lift, S(.48, 14, 10), skin, [0, .85, .3], [0, 0, 0], [.95, 1.2, .8]);
+    limb(X, lift, skin, [0, 1.35, -.1], [0, 2.65, .1], .56, .4); add(X, lift, new THREE.TorusGeometry(.47, .11, 8, 20), goldM, [0, 2.35, .06], [Math.PI / 2, 0, 0]);
+    hand(X, lift, skin, nailM, 3.0, .55, { side, n: 4 });
     if (side > 0) {
-      club = new THREE.Group(); club.position.set(0, 3.0, 0); lift.add(club);
-      add(X, club, new THREE.CylinderGeometry(.6, .26, 3.0, 9), clubM, [0, 1.3, 0]);
-      for (let i = 0; i < 10; i++) add(X, club, new THREE.ConeGeometry(.13, .38, 5), studM, [Math.cos(i * 1.9) * .52, 1.2 + (i % 4) * .4, Math.sin(i * 1.9) * .52], [Math.sin(i * 1.9) * 1.5, 0, -Math.cos(i * 1.9) * 1.5]);
-      clubGlow = add(X, club, new THREE.CylinderGeometry(.66, .3, 3.05, 9), new THREE.MeshBasicMaterial({ color: '#ff5a1a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), [0, 1.3, 0]);
+      club = new THREE.Group(); club.position.set(0, 3.0, .28); lift.add(club);
+      add(X, club, new THREE.LatheGeometry([[0, -.55], [.24, -.5], [.2, .0], [.26, .9], [.52, 1.9], [.72, 2.8], [.66, 3.25], [0, 3.42]].map(p => new THREE.Vector2(...p)), 18), clubM);
+      [1.15, 1.95, 2.9].forEach((y, i) => add(X, club, new THREE.TorusGeometry([.36, .57, .73][i], .07, 6, 20), goldM, [0, y, 0], [Math.PI / 2, 0, 0]));
+      tufts(X, club, studM, Array.from({ length: 22 }, (_, i) => { const y = 1.45 + (i % 6) * .31, a = i * 2.4, r = .3 + (y - 1) * .2; return [[Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(a), .15, Math.sin(a)], .42, .14]; }), 6);
+      clubGlow = keep(add(X, club, new THREE.CylinderGeometry(.82, .36, 3.3, 14), new THREE.MeshBasicMaterial({ color: '#ff5a1a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), [0, 1.9, 0])); clubGlow.castShadow = false;
     } else {
-      nuts = new THREE.Group(); nuts.position.set(0, 3.2, 0); lift.add(nuts);
-      const nutM = toonMat('#f4d36a', { emissive: '#8a6a00', emissiveIntensity: .3, flatShading: false });
-      for (let i = 0; i < 6; i++) add(X, nuts, new THREE.SphereGeometry(.22, 8, 6), nutM, [Math.cos(i) * .3, (i % 3) * .14, Math.sin(i) * .3]);
+      nuts = new THREE.Group(); nuts.position.set(0, 3.55, .3); lift.add(nuts);
+      const nutM = smooth('#f6cf52', { emissive: '#8a5a00', emissiveIntensity: .35, roughness: .3 });
+      for (let i = 0; i < 8; i++) add(X, nuts, S(.25, 14, 10), nutM, [Math.cos(i * 2.4) * .34, .1 + (i % 3) * .2, Math.sin(i * 2.4) * .34]);
     }
   });
   const aura = new THREE.Mesh(new THREE.RingGeometry(2.4, 3.6, 48), new THREE.MeshBasicMaterial({ color: '#ff9a2a', transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -86,6 +96,7 @@ function build(X) {
   const eyeLight = new THREE.PointLight('#ffb040', 0, 7, 1.6); eyeLight.position.set(0, 7.2, 2.2); boss.add(eyeLight);
 
   const LEAF = ['#f6c21e', '#ff8a1e', '#ff3a1a'];
+  weld(boss);
   let layer = 0, hurtT = 0, angryT = 0, low = X.low, dying = false;
   const world = (o, y = 0) => { const v = new THREE.Vector3(0, y, 0); o.localToWorld(v); return v; };
   const center = [AT[0], H * .48, .4];

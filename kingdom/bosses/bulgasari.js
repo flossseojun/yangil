@@ -1,7 +1,7 @@
 // 양평역 앞 · 불가사리 (ak 6): 쇠를 먹고 자라는 괴물. 곰 몸통 · 코끼리 코 · 쇠 비늘 · 범 다리 · 소 꼬리.
 import * as THREE from 'three';
 import { register } from './registry.js';
-import { toonMat, glow, add, sky, floor, floaters, makeFace, burst, ring, shatter, breathe, rise, easeOut } from './kit.js';
+import { toonMat, glow, add, sky, floor, floaters, makeFace, burst, ring, shatter, breathe, rise, easeOut, S, mat, smooth, taper, limb, tufts, hand, foot, keep, weld } from './kit.js';
 
 const AT = [5.2, 0, -.6], H = 9.4, YAW = -.38;
 
@@ -32,54 +32,53 @@ function build(X) {
   const meta = X.meta; stage(X);
   const boss = new THREE.Group(); boss.position.set(...AT); boss.rotation.y = YAW; X.scene.add(boss);
   const body = new THREE.Group(); boss.add(body); body.userData.base = 1;
-  const iron = toonMat('#7d8a98', { metalness: .15, roughness: .55 }), plate = toonMat('#a4b0bc', { metalness: .2, roughness: .45 });
-  const rust = toonMat('#b0603a'), tiger = toonMat('#e08a2a'), stripe = toonMat('#2a1a12'), horn = toonMat('#e8e0cc'), belly = toonMat('#b8c2ca', { metalness: .1 });
+  const iron = mat('iron', '#8493a4', { rep: [2, 1] }), plate = smooth('#b8c4d0', { metalness: .45, roughness: .32 }), rust = mat('stone', '#b4623a'), tiger = mat('fur', '#e28c2e'), stripe = mat('fur', '#2a1610'), horn = smooth('#f4ead0', { roughness: .3 }), belly = mat('scale', '#a8b6c4', { rep: [2, 1.4], metalness: .2 }), railM = smooth('#d4dae2', { metalness: .6, roughness: .22 });
   const hot = [iron, plate, belly];
-  // 범 다리 (줄무늬)
-  [-1, 1].forEach(s => {
-    add(X, body, new THREE.CylinderGeometry(.75, .9, 2.4, 10), tiger, [s * 1.3, 1.2, .1]);
-    for (let i = 0; i < 3; i++) add(X, body, new THREE.TorusGeometry(.82 - i * .03, .08, 5, 14), stripe, [s * 1.3, .6 + i * .65, .1], [Math.PI / 2, 0, 0]);
-    add(X, body, new THREE.BoxGeometry(1.4, .5, 1.8), iron, [s * 1.3, .25, .35]);
-    [-.4, 0, .4].forEach(dx => add(X, body, new THREE.ConeGeometry(.16, .4, 5), horn, [s * 1.3 + dx, .25, 1.3], [Math.PI / 2, 0, 0]));
-  });
-  // 곰 몸통 · 쇠 비늘
-  add(X, body, new THREE.SphereGeometry(2.3, 16, 12), iron, [0, 4.3, -.1], [0, 0, 0], [1.05, 1.15, .95]);
-  add(X, body, new THREE.SphereGeometry(1.6, 14, 10), belly, [0, 3.9, 1.0], [0, 0, 0], [1, 1.1, .55]);
-  const plates = [];
-  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, y = 3.4 + (i % 3) * 1.1; plates.push(add(X, body, new THREE.BoxGeometry(.9, .7, .18), plate, [Math.sin(a) * 2.25, y, Math.cos(a) * 2.05 - .1], [0, a, (i % 2 - .5) * .3])); }
-  // 등 가시 (쇠바늘 털)
+  const mark = (p, m, r = .1) => add(X, p, taper(m, r, { seg: 7, side: 5, fn: k => .2 + .9 * Math.sin(Math.PI * Math.min(1, k * .95 + .05)) }), stripe);
+  const bands = (p, y0, n, dy, r) => { for (let i = 0; i < n; i++) [-1, 1].forEach(s => { const y = y0 + i * dy, a = k => [Math.sin(k) * r * s, y - k * .05, Math.cos(k) * r]; mark(p, [a(.4), a(1.1), a(1.9), a(2.7)]); }); };
+  // 범 다리 · 쇠발굽
+  [-1, 1].forEach(s => { const g = new THREE.Group(); g.position.set(s * 1.35, 0, .1); g.rotation.y = s * .15; body.add(g); limb(X, g, tiger, [0, 2.5, 0], [0, 1.1, .1], 1.1, .8); limb(X, g, tiger, [0, 1.1, .1], [0, .55, 0], .78, .66); bands(g, 1.0, 3, .5, .96); foot(X, g, iron, horn, 0, .82, { n: 3 }); add(X, g, new THREE.TorusGeometry(.76, .13, 6, 20), plate, [0, .72, .04], [Math.PI / 2, 0, 0]); });
+  // 몸통: 쇠판을 두른 곰 몸 · 비늘 배
+  add(X, body, S(2.25, 30, 20), iron, [0, 4.35, -.15], [0, 0, 0], [1.08, 1.12, .96]); add(X, body, S(1.72, 24, 16), belly, [0, 3.95, .9], [0, 0, 0], [1, 1.1, .66]);
+  // 어깨 · 등 쇠비늘(쓰러질 때 떨어진다)
+  const plateG = new THREE.Group(), plates = [plateG]; body.add(plateG);
+  const PS = new THREE.Shape(); PS.moveTo(-.55, .45); PS.lineTo(.55, .45); PS.lineTo(.5, -.25); PS.lineTo(0, -.68); PS.lineTo(-.5, -.25); const PG = new THREE.ExtrudeGeometry(PS, { depth: .13, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 1 });
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const a = .95 + (i / 8) * (Math.PI * 2 - 1.9) + (r % 2) * .16, y = 3.3 + r * 1.05, R = [2.42, 2.52, 2.2][r]; add(X, plateG, PG, r % 2 ? iron : plate, [Math.sin(a) * R, y, Math.cos(a) * R * .9 - .15], [-.22, a, 0], .92); }
+  // 등에 난 쇠바늘 털
   const spines = [];
-  for (let i = 0; i < 9; i++) spines.push(add(X, body, new THREE.ConeGeometry(.22, 1.1 + (i % 3) * .3, 5), plate, [(i - 4) * .45, 5.6 + Math.sin(i) * .3, -1.7], [-.8, 0, (i - 4) * .12]));
-  // 소 꼬리
+  for (let i = 0; i < 17; i++) { const a = (i - 8) * .19, k = i % 3; spines.push(keep(add(X, body, new THREE.ConeGeometry(.2, 1.7 + k * .5, 6), plate, [Math.sin(a) * 2.0, 5.3 + Math.cos(a) * .95 - k * .2, -1.0 - k * .32], [-.75 - k * .18, 0, -a * .9]))); }
+  // 꼬리: 쇠사슬 + 쇠공
   const tail = new THREE.Group(); tail.position.set(0, 2.6, -2.1); body.add(tail);
-  add(X, tail, new THREE.CylinderGeometry(.12, .18, 2.4, 6), iron, [0, -.6, -.9], [-1.1, 0, 0]);
-  add(X, tail, new THREE.SphereGeometry(.35, 8, 6), stripe, [0, -1.1, -1.9]);
-  // 머리 · 코끼리 코 · 코뿔소 눈
+  for (let i = 0; i < 6; i++) add(X, tail, new THREE.TorusGeometry(.24, .075, 6, 14), plate, [0, -.15 - i * .12, -.25 - i * .34], [.35, i % 2 ? Math.PI / 2 : 0, 0], [1, 1.25, 1]); add(X, tail, S(.5, 16, 12), iron, [0, -.95, -2.5]); tufts(X, tail, plate, [...Array(10)].map((_, i) => { const y = 1 - 2 * (i + .5) / 10, r = Math.sqrt(1 - y * y), a = i * 2.4; return [[Math.cos(a) * r * .46, -.95 + y * .46, -2.5 + Math.sin(a) * r * .46], [Math.cos(a) * r, y, Math.sin(a) * r], .42, .12]; }));
+  // 머리: 코끼리 귀 · 상아 · 뿔
   const head = new THREE.Group(); head.position.set(0, 7.1, .5); body.add(head);
-  add(X, head, new THREE.SphereGeometry(1.55, 16, 12), iron, [0, 0, 0], [0, 0, 0], [1.15, .95, 1.05]);
-  [-1, 1].forEach(s => { add(X, head, new THREE.SphereGeometry(.6, 10, 8), plate, [s * 1.45, .55, -.2], [0, 0, 0], [.5, 1, .9]); add(X, head, new THREE.ConeGeometry(.22, .9, 6), horn, [s * .65, 1.35, .4], [-.3, 0, -s * .4]); });
-  const face = makeFace(X, { at: [0, .4, 1.35], scale: 1.5, eyeGap: .5, eyeR: .25, pupilGlow: '#ffb040', brow: '#2a3038', mouthY: -1.05, mouthW: .5 });
+  add(X, head, S(1.5, 28, 20), iron, [0, .05, 0], [0, 0, 0], [1.14, .98, 1.04]); add(X, head, S(.95, 20, 14), plate, [0, .82, .35], [0, 0, 0], [1.25, .55, .95]);
+  const ES = new THREE.Shape(); ES.moveTo(0, -.3); ES.bezierCurveTo(.1, .9, .9, 1.5, 1.55, 1.1); ES.bezierCurveTo(2.0, .6, 1.75, -.6, 1.15, -1.15); ES.bezierCurveTo(.7, -1.3, .3, -.9, 0, -.3); const EG = new THREE.ExtrudeGeometry(ES, { depth: .12, bevelEnabled: true, bevelSize: .07, bevelThickness: .06, bevelSegments: 1, curveSegments: 7 }), EI = new THREE.ShapeGeometry(ES, 7);
+  [-1, 1].forEach(s => { const e = new THREE.Group(); e.position.set(s * 1.35, .25, -.15); e.rotation.y = s > 0 ? -.45 : Math.PI + .45; head.add(e); add(X, e, EG, iron, [0, 0, -.06]); add(X, e, EI, rust, [.12, 0, s > 0 ? .15 : -.13], [0, s > 0 ? 0 : 0, 0], [.82, .82, 1]); rust.side = THREE.DoubleSide;
+    add(X, head, taper([[s * .78, -.72, 1.05], [s * 1.0, -1.25, 1.75], [s * .95, -1.15, 2.5], [s * .8, -.62, 2.95]], .24, { seg: 12, side: 9, end: .08 }), horn); add(X, head, new THREE.TorusGeometry(.26, .06, 6, 16), railM, [s * .84, -.9, 1.3], [.9, 0, 0]);
+    add(X, head, taper([[s * .62, 1.1, .35], [s * .95, 1.75, .35], [s * .85, 2.35, .6]], .27, { seg: 10, side: 8, end: .05 }), horn); });
+  const face = makeFace(X, { at: [0, .38, 1.22], scale: 1.5, eyeGap: .58, eyeR: .27, pupilGlow: '#ff9a1e', slit: true, white: '#3a1a08', lid: iron, brow: '#4a5664', browK: 2.2, browHair: 0, mouthY: -1.02, mouthW: .5, mouthH: .7, tusk: .6, inside: '#5a1406', insideGlow: '#6a1a04' });
   head.add(face.group);
-  const trunk = new THREE.Group(); trunk.position.set(0, -.25, 1.45); head.add(trunk);
+  const trunk = new THREE.Group(); trunk.position.set(0, -.2, 1.42); head.add(trunk);
   const trunkSegs = [];
-  for (let i = 0; i < 6; i++) { const seg = new THREE.Group(); (i ? trunkSegs[i - 1] : trunk).add(seg); seg.position.set(0, i ? -.45 : 0, i ? .05 : 0); add(X, seg, new THREE.CylinderGeometry(.42 - i * .045, .46 - i * .045, .5, 9), i % 2 ? plate : iron, [0, -.2, 0]); trunkSegs.push(seg); }
-  // 입에 문 휘어진 선로
-  const railBite = add(X, head, new THREE.TorusGeometry(1.2, .1, 5, 12, Math.PI * .7), toonMat('#c8ccd2', { metalness: .25, roughness: .35 }), [.3, -.85, 1.1], [0, .3, .4]);
-  // 팔(앞발): 어깨 → 위로 → 쇠 발톱
+  for (let i = 0; i < 6; i++) { const seg = new THREE.Group(); (i ? trunkSegs[i - 1] : trunk).add(seg); seg.position.set(0, i ? -.43 : 0, i ? .1 : 0); const R = .46 - i * .042; add(X, seg, new THREE.CylinderGeometry(R, R * .93, .46, 14), i % 2 ? plate : iron, [0, -.2, 0], [-.14, 0, 0]); add(X, seg, new THREE.TorusGeometry(R * .97, .055, 5, 16), plate, [0, -.42, .03], [Math.PI / 2 - .14, 0, 0]); if (i === 5) [-1, 1].forEach(s => add(X, seg, S(.075, 8, 6), stripe, [s * .11, -.46, .12])); trunkSegs.push(seg); }
+  // 입에 문 휘어진 선로(레일 두 줄 + 침목)
+  const railBite = new THREE.Group(); railBite.position.set(.1, -1.15, 1.2); railBite.rotation.set(0, .3, .4); head.add(railBite);
+  [-.16, .16].forEach(y => add(X, railBite, taper([[-2.0, y + .55, -.1], [-.9, y + .05, .35], [0, y, .45], [.9, y + .05, .35], [2.0, y + .55, -.1]], .075, { seg: 14, side: 5, end: 1 }), railM)); [-1.5, -.9, .9, 1.5].forEach(x => add(X, railBite, new THREE.BoxGeometry(.14, .62, .12), mat('wood', '#7a5232'), [x, .04 + Math.abs(x) ** 2 * .13, .3 - Math.abs(x) * .1], [0, 0, x * -.1]));
+  // 팔: 범 팔 + 쇠 장갑 + 강철 발톱
   const arms = [];
   [-1, 1].forEach(side => {
     const g = new THREE.Group(); g.userData.side = side; g.position.set(side * 2.2, 5.4, .3); g.rotation.z = side * -1.05; g.rotation.x = -.25; body.add(g); arms.push(g);
     const lift = new THREE.Group(); g.add(lift); g.userData.lift = lift;
-    add(X, lift, new THREE.SphereGeometry(.85, 10, 8), plate, [0, 0, 0]);
-    add(X, lift, new THREE.CylinderGeometry(.6, .75, 2.8, 10), tiger, [0, 1.5, 0]);
-    [1.0, 1.8].forEach(y => add(X, lift, new THREE.TorusGeometry(.66, .07, 5, 12), stripe, [0, y, 0], [Math.PI / 2, 0, 0]));
-    add(X, lift, new THREE.SphereGeometry(.85, 10, 8), iron, [0, 3.1, 0]);
-    [-.4, 0, .4].forEach(dx => add(X, lift, new THREE.ConeGeometry(.17, .75, 5), horn, [dx, 3.85, .2]));
+    add(X, lift, S(1.05, 20, 14), plate, [0, .05, 0], [0, 0, 0], [1, .85, 1]); tufts(X, lift, horn, [0, 1, 2].map(i => [[(i - 1) * .5, .55, .55], [(i - 1) * .4, .5, 1], .6, .16]), 6);
+    limb(X, lift, tiger, [0, .5, 0], [0, 1.6, -.08], .78, .64); limb(X, lift, tiger, [0, 1.6, -.08], [0, 2.4, 0], .66, .6); bands(lift, .95, 3, .45, .82); add(X, lift, new THREE.CylinderGeometry(.84, .68, .95, 16), iron, [0, 2.45, 0]); [2.0, 2.9].forEach((y, i) => add(X, lift, new THREE.TorusGeometry([.7, .85][i], .09, 6, 20), plate, [0, y, 0], [Math.PI / 2, 0, 0]));
+    hand(X, lift, iron, horn, 3.3, .78, { side, n: 3, claw: .95 });
   });
   const aura = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.8, 48), new THREE.MeshBasicMaterial({ color: '#ff7a3a', transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
   aura.rotation.x = -Math.PI / 2; aura.position.y = .03; boss.add(aura);
   const heatLight = new THREE.PointLight('#ff6a2a', 0, 9, 1.6); heatLight.position.set(0, 5, 2.4); boss.add(heatLight);
 
+  weld(boss);
   let layer = 0, hurtT = 0, angryT = 0, dying = false, grow = 1;
   const world = (o, y = 0) => { const v = new THREE.Vector3(0, y, 0); o.localToWorld(v); return v; };
   const center = [AT[0], H * .48, .4];

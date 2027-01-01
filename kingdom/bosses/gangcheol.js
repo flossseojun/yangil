@@ -1,7 +1,7 @@
 // 공흥리 · 강철이 (ak 10): 지나가는 곳마다 가뭄이 든다는 쇠 비늘 용. 똬리를 틀고 솟은 몸 · 뿔 · 수염. 겹 2 날개, 겹 3 불길 갈기.
 import * as THREE from 'three';
 import { register } from './registry.js';
-import { toonMat, glow, add, sky, floor, floaters, makeFace, burst, ring, rise, easeOut, easeOutBack } from './kit.js';
+import { toonMat, glow, add, sky, floor, floaters, makeFace, burst, ring, rise, easeOut, easeOutBack, S, mat, smooth, taper, tufts, dragonHead, weld, hand, limb, flameTex } from './kit.js';
 
 const AT = [5.2, 0, -.6], H = 9.6, YAW = -.34;
 
@@ -22,39 +22,35 @@ function build(X) {
   const meta = X.meta; stage(X);
   const boss = new THREE.Group(); boss.position.set(...AT); boss.rotation.y = YAW; X.scene.add(boss);
   const body = new THREE.Group(); boss.add(body);
-  const scale = toonMat('#4a7a8a', { metalness: .1, roughness: .5 }), scaleL = toonMat('#7aa8b0', { metalness: .1 }), belly = toonMat('#c8a870'), hornM = toonMat('#f2e6c8'), whisk = toonMat('#ffcf6a');
+  const scale = mat('scale', '#4f7f92', { rep: [3, 2], metalness: .45, roughness: .35 }), scaleL = mat('scale', '#86b2bc', { rep: [2, 1.4], metalness: .45, roughness: .35 }), belly = mat('cloth', '#e0b878', { rep: [1, 2] }), hornM = smooth('#f6e6bc', { roughness: .3 }), whisk = smooth('#ffae2a', { emissive: '#a03a00', emissiveIntensity: .5 }), iron2 = smooth('#33404c', { metalness: .6, roughness: .35 });
   const hot = [scale, scaleL];
-  // 똬리(바닥) + 솟은 몸통
-  const segs = [];
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; segs.push(add(X, body, new THREE.SphereGeometry(1.05, 12, 8), i % 2 ? scale : scaleL, [Math.cos(a) * 2.2, .9, Math.sin(a) * 1.8 - .4])); }
+  // 똬리: 이어진 몸통 한 줄 + 등지느러미
+  const segs = [], CO = []; for (let i = 0; i <= 26; i++) { const k = i / 26, a = k * 9.2 + .6, r = 2.5 - k * .95; CO.push([Math.cos(a) * r, .8 + k * 1.15, Math.sin(a) * r * .82 - .3]); }
+  CO.unshift([3.6, .35, 1.6], [3.1, .5, 2.0]); const CC = new THREE.CatmullRomCurve3(CO.map(p => new THREE.Vector3(...p))); segs.push(add(X, body, taper(CO, 1.0, { seg: 52, side: 12, fn: k => Math.min(1, .12 + k * 3.2) }), scale));
+  tufts(X, body, whisk, [...Array(22)].map((_, i) => { const p = CC.getPoint(.12 + i * .037), d = new THREE.Vector3(p.x, 1.1, p.z + .3).normalize(); return [p.clone().addScaledVector(d, .9), [d.x, d.y + .5, d.z], .85, .22]; }), 4);
   const neck = [];
-  for (let i = 0; i < 7; i++) { const g = new THREE.Group(); g.position.set(0, 1.4 + i * .85, .4 + Math.sin(i * .6) * .5); body.add(g); add(X, g, new THREE.SphereGeometry(1.15 - i * .05, 12, 10), i % 2 ? scale : scaleL, [0, 0, 0]); add(X, g, new THREE.SphereGeometry(.75 - i * .03, 10, 8), belly, [0, 0, .62], [0, 0, 0], [1, .8, .6]); add(X, g, new THREE.ConeGeometry(.25, .7, 4), scaleL, [0, .3, -.95], [-.6, 0, 0]); neck.push(g); }
-  // 머리: 뿔 · 수염 · 긴 주둥이
-  const head = new THREE.Group(); head.position.set(0, 7.6, 1.0); body.add(head);
-  add(X, head, new THREE.SphereGeometry(1.3, 14, 10), scale, [0, 0, 0], [0, 0, 0], [1.05, .95, 1.1]);
-  add(X, head, new THREE.BoxGeometry(1.3, .55, 1.5), scaleL, [0, -.62, 1.25]);
-  add(X, head, new THREE.BoxGeometry(1.15, .22, 1.3), belly, [0, -.98, 1.2]);
-  [-1, 1].forEach(s => { add(X, head, new THREE.ConeGeometry(.22, 1.7, 6), hornM, [s * .6, 1.3, -.4], [-.6, 0, -s * .35]); const w = add(X, head, new THREE.CylinderGeometry(.04, .02, 2.2, 4), whisk, [s * .9, -.4, 1.6], [0, 0, s * 1.2]); w.userData.s = s; });
-  const face = makeFace(X, { at: [0, .35, 1.2], scale: 1.3, eyeGap: .5, eyeR: .27, white: '#ffe680', pupil: '#2a1010', brow: '#2a3038', mouthY: -1.25, mouthW: .45 });
-  head.add(face.group);
-  // 겹 2 날개
-  const wings = [-1, 1].map(s => { const w = new THREE.Group(); w.position.set(s * 1.1, 5.8, -.4); body.add(w); const m = new THREE.Mesh(new THREE.CircleGeometry(2.6, 6, 0, Math.PI * .6), new THREE.MeshStandardMaterial({ color: '#7a3a2a', side: THREE.DoubleSide, flatShading: true })); m.rotation.set(0, s > 0 ? 0 : Math.PI, .2); w.add(m); w.scale.setScalar(.001); w.userData.s = s; return w; });
+  for (let i = 0; i < 13; i++) { const k = i / 12, g = new THREE.Group(); g.position.set(0, 1.5 + k * 5.5, .3 + Math.sin(k * 3.6) * .62 + k * .2); body.add(g); const R = 1.12 - k * .2; add(X, g, S(R, 20, 12), i % 2 ? scale : scaleL, [0, 0, 0], [0, 0, 0], [1, .72, 1]); add(X, g, S(R * .82, 16, 9), belly, [0, -.02, R * .42], [0, 0, 0], [.92, .42, .78]); add(X, g, new THREE.ConeGeometry(.26, 1.15, 4), whisk, [0, .28, -R * .95], [-.75, 0, 0], [.55, 1, 1.3]); [-1, 1].forEach(s => { if (i % 2) add(X, g, new THREE.ConeGeometry(.12, .5, 5), iron2, [s * R * .95, .05, -.1], [0, 0, -s * 1.3]); }); neck.push(g); }
+  // 머리: 쇠 비늘 용
+  const head = new THREE.Group(); head.position.set(0, 7.6, 1.0); head.scale.setScalar(1.12); body.add(head);
+  const face = dragonHead(X, head, { skin: scale, sk2: scaleL, cream: smooth('#dcb478'), gold: whisk, gold2: smooth('#ff6a1e', { emissive: '#a02000', emissiveIntensity: .6 }), horn: iron2, iris: '#ff5a1a', brow: '#ffae2a', throat: '#ff5a10', throatK: 1.1 });
+  // 겹 2 날개: 뼈대가 드러난 불에 그을린 날개
+  const WM = mat('fur', '#a83a1e', { side: THREE.DoubleSide, emissive: '#4a1000', emissiveIntensity: .5 });
+  const wings = [-1, 1].map(s => { const w = new THREE.Group(); w.position.set(s * .9, 5.8, -.5); body.add(w); const T = [[1.5, 2.5], [3.3, 2.7], [4.1, 1.1], [3.7, -.6], [2.4, -1.6]], V = [0, 0, 0], I = []; T.forEach(([x, y], i) => { V.push(s * x, y, -.3 - i * .12); if (i < 4) { const n = T[i + 1]; V.push(s * (x + n[0]) * .41, (y + n[1]) * .41, -.1); } }); for (let i = 1; i < V.length / 3 - 1; i++) I.push(0, i, i + 1); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(V.filter((_, i) => i % 3 < 2).map(v => v * .3), 2)); g.setIndex(I); g.computeVertexNormals(); add(X, w, g, WM); T.forEach(([x, y], i) => { add(X, w, taper([[0, 0, 0], [s * x * .5, y * .55, .02], [s * x, y, -.3 - i * .12]], .15, { seg: 7, side: 5, end: .25 }), iron2); add(X, w, new THREE.ConeGeometry(.1, .45, 5), hornM, [s * x * 1.04, y * 1.04, -.3 - i * .12], [0, 0, -Math.atan2(s * x, y)]); }); w.scale.setScalar(.001); w.userData.s = s; return w; });
   // 겹 3 불길 갈기
-  const maneM = new THREE.SpriteMaterial({ map: X.glowT, color: '#ff6a1a', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
+  const maneM = new THREE.SpriteMaterial({ map: flameTex(), color: '#ff7a22', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
   const mane = []; for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(maneM); s.scale.setScalar(1.3); boss.add(s); mane.push(s); }
   // 팔(작은 앞발)
   const arms = [];
   [-1, 1].forEach(side => {
     const g = new THREE.Group(); g.userData.side = side; g.position.set(side * 1.15, 5.0, .9); g.rotation.z = side * -1.05; g.rotation.x = -.25; body.add(g); arms.push(g);
     const lift = new THREE.Group(); g.add(lift); g.userData.lift = lift;
-    add(X, lift, new THREE.CylinderGeometry(.35, .5, 2.8, 8), scale, [0, 1.4, 0]);
-    add(X, lift, new THREE.SphereGeometry(.55, 10, 8), scaleL, [0, 2.9, 0]);
-    [-.3, 0, .3].forEach(dx => add(X, lift, new THREE.ConeGeometry(.12, .6, 5), hornM, [dx, 3.4, .15]));
+    add(X, lift, S(.62, 16, 12), scaleL); limb(X, lift, scale, [0, .1, 0], [0, 1.4, -.1], .52, .4); limb(X, lift, scale, [0, 1.4, -.1], [0, 2.55, .05], .44, .34); tufts(X, lift, whisk, [0, 1, 2].map(i => [[0, .7 + i * .5, -.4], [0, .5, -1], .6, .14])); hand(X, lift, scaleL, iron2, 2.9, .5, { side, n: 3, claw: 1.0 });
   });
   const fireLight = new THREE.PointLight('#ff6a1a', 0, 9, 1.6); fireLight.position.set(0, 7, 2.5); boss.add(fireLight);
   const aura = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.8, 48), new THREE.MeshBasicMaterial({ color: '#ff8a2a', transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false }));
   aura.rotation.x = -Math.PI / 2; aura.position.y = .03; boss.add(aura);
 
+  weld(boss);
   let layer = 0, hurtT = 0, angryT = 0, dying = false;
   const world = (o, y = 0) => { const v = new THREE.Vector3(0, y, 0); o.localToWorld(v); return v; };
   const center = [AT[0], H * .48, .4];
@@ -99,7 +95,7 @@ function build(X) {
     if (B.flashT > 0) hurtT = .22; hurtT -= real; angryT -= real;
     const ex = B.stun > 0 || B.broken > 0 ? 'dizzy' : hurtT > 0 ? 'hurt' : layer === 2 || angryT > 0 ? 'angry' : 'idle'; if (ex !== face.expr) face.set(ex);
     face.blink(now);
-    neck.forEach((g, i) => { g.position.x = Math.sin(now * 1.2 + i * .5) * .25 * (i / 6); });
+    neck.forEach((g, i) => { g.position.x = Math.sin(now * 1.2 + i * .25) * .25 * (i / (neck.length - 1)); });
     head.position.x = Math.sin(now * 1.2 + 3.5) * .3; head.rotation.z = Math.sin(now * .9) * .06;
     head.children.forEach(c => { if (c.userData.s) c.rotation.z = c.userData.s * (1.2 + Math.sin(now * 2) * .15); });
     wings.forEach(w => { w.rotation.y = w.userData.s * Math.sin(now * 3) * .15; });

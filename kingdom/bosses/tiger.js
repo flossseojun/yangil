@@ -1,7 +1,7 @@
 // 중앙로 병원길 · 호랑이 (ak 12): "떡 하나 주면 안 잡아먹지" 민화 속 산군. 동그란 눈 · 줄무늬 · 긴 꼬리. 떡을 먹고 회복한다.
 import * as THREE from 'three';
 import { register } from './registry.js';
-import { toonMat, glow, add, sky, floor, floaters, makeFace, burst, ring, easeOut, easeOutBack } from './kit.js';
+import { toonMat, glow, add, sky, floor, floaters, makeFace, burst, ring, easeOut, easeOutBack, S, mat, smooth, taper, limb, tufts, ruff, hand, foot, flameTex, keep, weld } from './kit.js';
 
 const AT = [5.2, 0, -.6], H = 9.6, YAW = -.34;
 
@@ -22,44 +22,53 @@ function build(X) {
   const meta = X.meta; stage(X);
   const boss = new THREE.Group(); boss.position.set(...AT); boss.rotation.y = YAW; X.scene.add(boss);
   const body = new THREE.Group(); boss.add(body); body.userData.base = 1;
-  const fur = toonMat('#f08a2a'), stripe = toonMat('#2a1a12'), white = toonMat('#fbf4e6'), pink = toonMat('#f2a0a0');
-  const tigerStripes = (parent, n, y0, dy, r, z = 0) => { for (let i = 0; i < n; i++) add(X, parent, new THREE.TorusGeometry(r, .09, 4, 16, Math.PI * .9), stripe, [0, y0 + i * dy, z], [Math.PI / 2, 0, Math.PI * .55 + (i % 2) * .2]); };
-  // 다리 · 발
-  [-1, 1].forEach(s => { const g = new THREE.Group(); g.position.x = s * 1.0; body.add(g); add(X, g, new THREE.CylinderGeometry(.6, .7, 2.2, 10), fur, [0, 1.1, 0]); tigerStripes(g, 3, .5, .55, .66); add(X, g, new THREE.SphereGeometry(.7, 10, 8), white, [0, .3, .35], [0, 0, 0], [1, .55, 1.4]); });
-  // 몸통 · 흰 배
-  add(X, body, new THREE.SphereGeometry(1.9, 16, 12), fur, [0, 4.0, 0], [0, 0, 0], [1, 1.2, .9]);
-  add(X, body, new THREE.SphereGeometry(1.35, 14, 10), white, [0, 3.8, .85], [0, 0, 0], [1, 1.25, .6]);
-  [[-1.5, 4.8, .3], [1.5, 4.8, .3], [-1.6, 3.6, .1], [1.6, 3.6, .1]].forEach(([x, y, z]) => add(X, body, new THREE.BoxGeometry(.7, .14, .1), stripe, [x, y, z + .9], [0, x > 0 ? .5 : -.5, x > 0 ? -.3 : .3]));
-  // 꼬리
+  const fur = mat('fur', '#f08c2c'), stripe = mat('fur', '#2a1610'), white = mat('fur', '#fffaf0'), pink = smooth('#f0958c'), nail = smooth('#fff6e0', { roughness: .2 }), noseM = smooth('#3a1216', { roughness: .2 });
+  // 몸에 붙는 줄무늬: 중심에서 바깥으로 살짝 띄운 휜 선
+  const mark = (p, m, r = .11) => add(X, p, taper(m, r, { seg: 8, side: 5, fn: k => .18 + .95 * Math.sin(Math.PI * Math.min(1, k * .95 + .05)) }), stripe);
+  const bands = (p, y0, n, dy, r, z = 0) => { for (let i = 0; i < n; i++) [-1, 1].forEach(s => { const y = y0 + i * dy, a = k => [Math.sin(k) * r * s, y + Math.sin(k * 2) * .05 - k * .05, Math.cos(k) * r + z]; mark(p, [a(.5), a(1.15), a(1.9), a(2.6)], .1); }); };
+  // 뒷다리
+  [-1, 1].forEach(s => { const g = new THREE.Group(); g.position.x = s * 1.05; g.rotation.y = s * .18; body.add(g); limb(X, g, fur, [0, 2.3, -.1], [0, 1.1, .12], .95, .62); limb(X, g, fur, [0, 1.1, .12], [0, .5, 0], .6, .5); bands(g, 1.0, 3, .5, .74, 0); foot(X, g, white, nail, 0, .68, { n: 3 }); });
+  // 몸통: 딱 벌어진 가슴 · 흰 배 · 줄무늬
+  add(X, body, S(1.85, 28, 20), fur, [0, 4.35, -.05], [0, 0, 0], [1.1, 1.12, .95]); add(X, body, S(1.45, 22, 16), fur, [0, 3.1, 0], [0, 0, 0], [1.1, .95, .98]);
+  add(X, body, S(1.34, 22, 16), white, [0, 3.9, .78], [0, 0, 0], [.92, 1.28, .76]);
+  [0, 1, 2, 3].forEach(i => [-1, 1].forEach(s => { const y = 5.1 - i * .62, w = [1.94, 2.02, 1.9, 1.66][i]; mark(body, [[s * w * .62, y - .16, 1.28], [s * w * .9, y, .72], [s * w * 1.03, y + .1, -.1], [s * w * .78, y + .18, -1.05]], .15); }));
+  tufts(X, body, white, [...Array(21)].map((_, i) => { const r = Math.floor(i / 7), x = ((i % 7) - 3) * .34; return [[x, 5.7 - r * .42, 1.2 + r * .12 - Math.abs(x) * .3], [x * .45, -1, .7], .85, .24]; }));
+  // 꼬리(마디가 따로 흔들린다)
   const tail = new THREE.Group(); tail.position.set(0, 2.6, -1.6); body.add(tail);
-  const tailSegs = []; for (let i = 0; i < 7; i++) { const g = new THREE.Group(); (i ? tailSegs[i - 1] : tail).add(g); g.position.set(0, i ? .5 : 0, i ? -.15 : 0); add(X, g, new THREE.SphereGeometry(.3, 8, 6), i % 2 ? stripe : fur, [0, 0, 0]); tailSegs.push(g); }
-  // 머리: 민화 호랑이(동그란 눈 · 넓은 입 · 흰 볼)
+  const tailSegs = []; for (let i = 0; i < 7; i++) { const g = new THREE.Group(); (i ? tailSegs[i - 1] : tail).add(g); g.position.set(0, i ? .5 : 0, i ? -.15 : 0); add(X, g, S(.33 - (i === 6 ? -.05 : 0), 14, 10), i % 2 || i === 6 ? stripe : fur, [0, .1, 0], [0, 0, 0], [1, 1.25, 1]); tailSegs.push(g); }
+  // 머리: 넓은 이마 · 두툼한 주둥이 · 볼 갈기 · 이마의 임금 왕(王)
   const head = new THREE.Group(); head.position.set(0, 7.0, .4); body.add(head);
-  add(X, head, new THREE.SphereGeometry(1.55, 18, 14), fur, [0, 0, 0], [0, 0, 0], [1.15, 1, 1]);
-  [-1, 1].forEach(s => { add(X, head, new THREE.SphereGeometry(.7, 12, 10), white, [s * .65, -.55, 1.0], [0, 0, 0], [1, .8, .7]); add(X, head, new THREE.SphereGeometry(.5, 10, 8), fur, [s * 1.2, 1.25, -.1], [0, 0, 0], [1, 1, .5]); add(X, head, new THREE.SphereGeometry(.28, 8, 6), pink, [s * 1.2, 1.25, .1], [0, 0, 0], [1, 1, .4]); });
-  [[0, 1.0, .25], [-.45, .9, .3], [.45, .9, .3]].forEach(([x, y, r]) => add(X, head, new THREE.BoxGeometry(.12, .55, .1), stripe, [x, y, 1.25], [0, 0, x * .6]));
-  add(X, head, new THREE.SphereGeometry(.24, 8, 6), toonMat('#3a1a1a'), [0, -.25, 1.55]);
-  const face = makeFace(X, { at: [0, .3, 1.15], scale: 1.4, eyeGap: .5, eyeR: .3, white: '#fff6d0', pupil: '#2a1408', brow: '#2a1a12', mouthY: -.88, mouthW: .58 });
-  head.add(face.group);
-  // 겹 2 곤두선 털 · 겹 3 산군 기운
-  const spikes = []; for (let i = 0; i < 8; i++) { const sp = add(X, body, new THREE.ConeGeometry(.2, .9, 4), fur, [(i - 3.5) * .4, 5.6 + Math.sin(i) * .2, -1.4], [-.7, 0, (i - 3.5) * .15]); sp.scale.setScalar(.001); spikes.push(sp); }
-  const spiritM = new THREE.SpriteMaterial({ map: X.glowT, color: '#7ad8ff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
-  const spirits = []; for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(spiritM); s.scale.setScalar(1.5); boss.add(s); spirits.push(s); }
+  tufts(X, head, white, ruff(24, { a0: -Math.PI * .28, a1: Math.PI * .1, rx: 1.45, ry: 1.3, y: -.25, z: -.1, len: 1.0, r: .25, back: .35, lift: -.35 }).concat(ruff(24, { a0: Math.PI * .9, a1: Math.PI * 1.28, rx: 1.45, ry: 1.3, y: -.25, z: -.1, len: 1.0, r: .25, back: .35, lift: -.35 })));
+  tufts(X, head, fur, ruff(34, { a0: -Math.PI * .22, a1: Math.PI * 1.22, rx: 1.35, ry: 1.2, y: .05, z: -.45, len: 1.05, r: .28, back: .55 }));
+  add(X, head, S(1.5, 30, 20), fur, [0, .08, 0], [0, 0, 0], [1.14, .98, .98]); add(X, head, S(.52, 18, 12), fur, [0, .12, 1.18], [.2, 0, 0], [1.05, .9, .95]);
+  [-1, 1].forEach(s => {
+    add(X, head, S(.62, 20, 14), white, [s * .46, -.48, 1.32], [0, 0, 0], [1, .78, .82]); [0, 1, 2].forEach(i => add(X, head, S(.035, 6, 5), stripe, [s * (.42 + i * .17), -.42 - (i % 2) * .12, 1.82 - i * .07]));
+    for (let i = 0; i < 3; i++) add(X, head, taper([[s * .7, -.42 - i * .1, 1.72], [s * 1.5, -.3 - i * .2, 1.75], [s * 2.3, -.35 - i * .38, 1.35]], .022, { seg: 7, side: 4, end: .15 }), white);
+    add(X, head, S(.44, 16, 12), white, [s * .64, .78, 1.02], [0, 0, 0], [1, .6, .5]);   // 눈 위 흰 털
+    add(X, head, S(.56, 18, 12), fur, [s * 1.2, 1.28, -.15], [0, 0, 0], [1, 1, .55]); add(X, head, S(.36, 14, 10), pink, [s * 1.2, 1.28, .08], [0, 0, 0], [1, 1, .4]); add(X, head, S(.5, 14, 8), stripe, [s * 1.24, 1.38, -.3], [0, 0, 0], [1.05, 1, .5]); tufts(X, head, white, [0, 1, 2].map(i => [[s * (1.05 + i * .12), 1.12, .2], [(1 - i) * -.15 * s, 1, .3], .45, .08]));
+    mark(head, [[s * .95, .15, 1.28], [s * 1.35, .05, .95], [s * 1.66, .1, .35]], .1); mark(head, [[s * 1.05, -.2, 1.15], [s * 1.42, -.35, .8], [s * 1.68, -.35, .2]], .1); mark(head, [[s * .5, 1.38, .72], [s * .85, 1.42, .35], [s * 1.0, 1.35, -.2]], .09); });
+  [[1.30, .42], [1.06, .36], [.80, .3]].forEach(([y, w]) => mark(head, [[-w, y + .03, 1.52 - y * .52 + .1], [0, y - .03, 1.66 - y * .52 + .1], [w, y + .03, 1.52 - y * .52 + .1]], .085)); mark(head, [[0, 1.38, 1.02], [0, 1.05, 1.24], [0, .7, 1.4]], .08);
+  add(X, head, S(.3, 18, 12), noseM, [0, -.1, 1.82], [0, 0, 0], [1.25, .8, .7]); add(X, head, new THREE.BoxGeometry(.045, .3, .06), noseM, [0, -.42, 1.86]);
+  const face = makeFace(X, { at: [0, .36, 1.18], scale: 1.4, eyeGap: .5, eyeR: .29, iris: '#f2b21a', irisGlow: .4, white: '#fff6d0', lid: fur, brow: '#1e0e08', browK: 1.7, mouthY: -.98, mouthW: .6, mouthH: .9, fang: 1.25, tusk: 1.5 });
+  face.mouth.position.z = .2; head.add(face.group);
+  // 겹 2 곤두선 털 · 겹 3 산군 기운(도깨비불)
+  const spikes = []; for (let i = 0; i < 12; i++) { const sp = keep(add(X, body, new THREE.ConeGeometry(.24, 1.5, 6), i % 3 === 1 ? stripe : fur, [(i - 5.5) * .34, 5.9 + Math.sin(i * 2) * .25, -1.3], [-.6, 0, (i - 5.5) * -.13])); sp.scale.setScalar(.001); spikes.push(sp); }
+  const spiritM = new THREE.SpriteMaterial({ map: flameTex(), color: '#6ad0ff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
+  const spirits = []; for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(spiritM); s.scale.setScalar(1.3); boss.add(s); spirits.push(s); }
   // 팔(앞발) · 떡
   const arms = [];
   let rice;
   [-1, 1].forEach(side => {
     const g = new THREE.Group(); g.userData.side = side; g.position.set(side * 1.85, 5.2, .3); g.rotation.z = side * -1.05; g.rotation.x = -.25; body.add(g); arms.push(g);
     const lift = new THREE.Group(); g.add(lift); g.userData.lift = lift;
-    add(X, lift, new THREE.SphereGeometry(.7, 10, 8), fur, [0, 0, 0]);
-    add(X, lift, new THREE.CylinderGeometry(.5, .62, 2.6, 10), fur, [0, 1.4, 0]); tigerStripes(lift, 3, .8, .6, .58);
-    add(X, lift, new THREE.SphereGeometry(.72, 10, 8), white, [0, 2.95, 0]);
-    [-.32, 0, .32].forEach(dx => add(X, lift, new THREE.ConeGeometry(.11, .45, 5), toonMat('#fffaf0'), [dx, 3.6, .25]));
-    if (side < 0) { rice = new THREE.Group(); rice.position.set(0, 3.3, .6); lift.add(rice); add(X, rice, new THREE.CylinderGeometry(.55, .55, .35, 16), toonMat('#fffaf2', { flatShading: false }), [0, 0, 0]); add(X, rice, new THREE.CylinderGeometry(.5, .5, .2, 16), toonMat('#e8a0b8', { flatShading: false }), [0, .26, 0]); rice.visible = false; }
+    add(X, lift, S(.92, 20, 14), fur, [0, .05, 0]); limb(X, lift, fur, [0, .2, 0], [0, 1.4, -.08], .78, .6); limb(X, lift, fur, [0, 1.4, -.08], [0, 2.6, .08], .64, .56); bands(lift, .75, 4, .48, .74, 0); tufts(X, lift, white, ruff(12, { a0: 0, a1: 5.8, rx: .5, ry: .5, len: .01, r: .01 }).map((_, i) => { const a = i / 12 * 6.283; return [[Math.cos(a) * .5, 2.55, .08 + Math.sin(a) * .5], [Math.cos(a) * .5, -1, Math.sin(a) * .5], .55, .17]; }));
+    hand(X, lift, white, nail, 3.05, .74, { side, n: 3, claw: .75 }); add(X, lift, S(.26, 12, 9), pink, [0, 3.05, .66], [0, 0, 0], [1.2, 1, .5]);
+    if (side < 0) { rice = new THREE.Group(); rice.position.set(0, 3.5, 1.0); lift.add(rice); add(X, rice, new THREE.CylinderGeometry(.62, .66, .36, 24), smooth('#fffaf2'), [0, 0, 0]); add(X, rice, new THREE.CylinderGeometry(.5, .58, .24, 24), smooth('#f0a0bc'), [0, .28, 0]); tufts(X, rice, smooth('#7ab84a'), [[[0, .4, 0], [.5, .5, 0], .35, .1], [[0, .4, 0], [-.5, .5, .2], .35, .1]], 5); rice.visible = false; }
   });
   const aura = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.8, 48), new THREE.MeshBasicMaterial({ color: '#ffb03a', transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
   aura.rotation.x = -Math.PI / 2; aura.position.y = .03; boss.add(aura);
 
+  weld(boss);
   let layer = 0, hurtT = 0, angryT = 0, dying = false;
   const world = (o, y = 0) => { const v = new THREE.Vector3(0, y, 0); o.localToWorld(v); return v; };
   const center = [AT[0], H * .48, .4];

@@ -2,7 +2,7 @@
 // 겹 1 이무기가 본관 시계탑을 감고 있다 · 겹 2 여의주를 물고 용으로 승천 · 겹 3 용 위에 염서준 등장(X.reveal).
 import * as THREE from 'three';
 import { register } from './registry.js';
-import { toonMat, glow, add, sky, floor, makeFace, burst, ring, easeOut, easeOutBack } from './kit.js';
+import { toonMat, glow, add, sky, floor, makeFace, burst, ring, easeOut, easeOutBack, S, mat, smooth, taper, limb, tufts, hand, keep, dragonHead, weld } from './kit.js';
 
 const AT = [5.2, 0, -.6], H = 9.8;
 
@@ -43,51 +43,45 @@ function seojunSprite() {
 }
 
 function build(X) {
-  const meta = X.meta; const S = stage(X);
+  const meta = X.meta; const ST = stage(X);
   const boss = new THREE.Group(); boss.position.set(...AT); X.scene.add(boss);
   // 이무기가 감고 있는 본관 시계탑
   const tower = new THREE.Group(); tower.position.set(.4, 0, -1.2); boss.add(tower);
-  const wallM = toonMat('#d8cdb8');
-  add(X, tower, new THREE.BoxGeometry(2.2, 6.4, 2.2), wallM, [0, 3.2, 0]);
-  add(X, tower, new THREE.BoxGeometry(2.6, .3, 2.6), toonMat('#5a6a5e'), [0, 6.5, 0]);
-  const clockT = X.tex(128, 128, (g) => { g.fillStyle = '#f6eed6'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.strokeStyle = '#2a2420'; g.lineWidth = 6; g.stroke(); g.fillStyle = '#2a2420'; g.fillRect(61, 24, 6, 44); g.fillRect(61, 61, 30, 6); });
-  add(X, tower, new THREE.CircleGeometry(.7, 28), new THREE.MeshStandardMaterial({ map: clockT, emissive: '#ffffff', emissiveMap: clockT, emissiveIntensity: .4 }), [0, 5.4, 1.11]);
-  for (let j = 0; j < 3; j++) add(X, tower, new THREE.PlaneGeometry(1.4, .5), glow('#ffd27a', 1.2), [0, 1.2 + j * 1.3, 1.11]);
+  const wallM = mat('stone', '#d8c8ac', { rep: [2, 2] }), brickM = mat('stone', '#a8553c', { rep: [2, 1] }), roofM = mat('scale', '#4a5e66', { rep: [2, 1] }), trim = smooth('#f0e6d0', { roughness: .6 });
+  add(X, tower, new THREE.BoxGeometry(2.2, 6.4, 2.2), wallM, [0, 3.2, 0]); [-1, 1].forEach(x => [-1, 1].forEach(z => { for (let i = 0; i < 9; i++) add(X, tower, new THREE.BoxGeometry(.42 + (i % 2) * .16, .52, .42 + (i % 2) * .16), brickM, [x * 1.02, .4 + i * .68, z * 1.02]); }));
+  [[2.9, .5, .25], [2.6, .22, 4.55], [2.75, .28, 6.45]].forEach(([w, h, y]) => add(X, tower, new THREE.BoxGeometry(w, h, w), trim, [0, y, 0])); add(X, tower, new THREE.ConeGeometry(2.05, 1.5, 4), roofM, [0, 7.3, 0], [0, Math.PI / 4, 0]); add(X, tower, taper([[0, 7.9, 0], [0, 8.6, 0], [0, 9.2, 0]], .1, { seg: 4, side: 6 }), trim);
+  const clockT = X.tex(256, 256, (g) => { const k = g.createRadialGradient(128, 110, 10, 128, 128, 124); k.addColorStop(0, '#fffbe8'); k.addColorStop(1, '#f0d490'); g.fillStyle = k; g.beginPath(); g.arc(128, 128, 122, 0, 7); g.fill(); g.fillStyle = '#2a1e18'; for (let i = 0; i < 12; i++) { g.save(); g.translate(128, 128); g.rotate(i * Math.PI / 6); g.fillRect(i % 3 ? -3 : -6, -112, i % 3 ? 6 : 12, i % 3 ? 16 : 26); g.restore(); } [[-.6, 72, 11], [1.9, 98, 7]].forEach(([a, l, w]) => { g.save(); g.translate(128, 128); g.rotate(a); g.fillRect(-w / 2, -l, w, l + 14); g.restore(); }); g.beginPath(); g.arc(128, 128, 11, 0, 7); g.fill(); g.strokeStyle = '#5a3a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(190, 40); g.lineTo(168, 84); g.lineTo(182, 104); g.lineTo(150, 140); g.stroke(); });
+  add(X, tower, new THREE.CircleGeometry(.78, 28), new THREE.MeshStandardMaterial({ map: clockT, emissive: '#ffffff', emissiveMap: clockT, emissiveIntensity: .55 }), [0, 5.45, 1.16]); add(X, tower, new THREE.TorusGeometry(.82, .1, 6, 30), trim, [0, 5.45, 1.14]);
+  for (let j = 0; j < 3; j++) { [-.42, .42].forEach(x => add(X, tower, new THREE.PlaneGeometry(.55, .78), glow(j === 1 && x > 0 ? '#3a4a5a' : '#ffd27a', j === 1 && x > 0 ? .5 : 1.3), [x, 1.2 + j * 1.25, 1.12])); add(X, tower, new THREE.BoxGeometry(1.7, .1, .2), trim, [0, .76 + j * 1.25, 1.14]); }
   // 몸통: 관(tube) — 겹 1 은 탑을 감은 나선, 겹 2 부터 하늘로 솟은 S자
-  const scaleM = toonMat('#2a6a6a', { emissive: '#0a2a2a', emissiveIntensity: .4 }), bellyM = toonMat('#e8c870');
-  const coil = () => { const P = []; for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * Math.PI * 5; P.push(new THREE.Vector3(.4 + Math.cos(a) * 1.9, .5 + t * 6.2, -1.2 + Math.sin(a) * 1.9)); } P.push(new THREE.Vector3(.2, 7.2, .2), new THREE.Vector3(0, 7.5, .9)); return new THREE.CatmullRomCurve3(P); };
-  const fly = () => new THREE.CatmullRomCurve3([[3.8, .6, -4.5], [3, 2.6, -3.5], [-.8, 3.4, -3.8], [-1.6, 5.4, -2.2], [1.4, 6.6, -2.6], [1, 7.4, -1], [0, 7.5, .6]].map(p => new THREE.Vector3(...p)));
-  const bodyMesh = new THREE.Mesh(new THREE.TubeGeometry(coil(), 140, .72, 10), scaleM); X.cast && X.cast(bodyMesh); boss.add(bodyMesh);
-  const finM = toonMat('#e8a03a');
-  // 머리
-  const head = new THREE.Group(); head.position.set(0, 7.5, 1.0); boss.add(head);
-  add(X, head, new THREE.SphereGeometry(1.15, 14, 10), scaleM, [0, 0, 0], [0, 0, 0], [1.1, .9, 1.2]);
-  add(X, head, new THREE.BoxGeometry(1.2, .55, 1.4), scaleM, [0, -.35, 1.1]);
-  add(X, head, new THREE.BoxGeometry(1.05, .2, 1.25), bellyM, [0, -.7, 1.05]);
-  const face = makeFace(X, { at: [0, .3, 1.05], scale: 1.2, eyeGap: .5, eyeR: .26, white: '#ffe680', pupil: '#1a0a0a', brow: '#0a2a2a', mouthY: -1.1, mouthW: .45 });
-  head.add(face.group);
-  // 용이 되면 생기는 것: 뿔 · 수염 · 갈기 · 여의주
-  const dragonBits = new THREE.Group(); head.add(dragonBits); dragonBits.visible = false;
-  const hornM = toonMat('#f2e6c8');
-  [-1, 1].forEach(s => { add(X, dragonBits, new THREE.ConeGeometry(.18, 1.6, 6), hornM, [s * .5, 1.2, -.3], [-.7, 0, -s * .3]); add(X, dragonBits, new THREE.CylinderGeometry(.04, .02, 2.4, 4), toonMat('#ffcf6a'), [s * .8, -.5, 1.6], [0, 0, s * 1.2]); });
-  for (let i = 0; i < 7; i++) add(X, dragonBits, new THREE.ConeGeometry(.22, .9, 4), finM, [0, .7 - i * .05, -.6 - i * .35], [-1.2, 0, 0]);
-  const pearl = add(X, dragonBits, new THREE.SphereGeometry(.42, 16, 12), glow('#bff8ff', 2.4), [0, -.75, 1.75]);
+  const scaleM = mat('scale', '#56b8ab', { rep: [2, 1.5], emissive: '#1e6a64', emissiveIntensity: .4, roughness: .3 }), scaleB = mat('scale', '#56b8ab', { rep: [26, 2], emissive: '#1e6a64', emissiveIntensity: .4, roughness: .3, vertexColors: true }), scales = [scaleM, scaleB], sk2 = mat('scale', '#6ec0ac', { rep: [2, 1.2], roughness: .3 }), bellyM = smooth('#f0dca0', { roughness: .4 });
+  const finM = smooth('#f0a83a', { emissive: '#7a3a04', emissiveIntensity: .35, side: THREE.DoubleSide }), hornM = smooth('#f6e8c8', { roughness: .3 });
+  const coil = () => { const P = [[3.9, .3, 1.6], [3.3, .4, .9]].map(p => new THREE.Vector3(...p)); for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * Math.PI * 5, R = 2.3 - t * .2; P.push(new THREE.Vector3(.4 + Math.cos(a) * R, .5 + t * 5.7, -1.2 + Math.sin(a) * R)); } P.push(new THREE.Vector3(-1.5, 6.9, .1), new THREE.Vector3(-.5, 7.4, .5), new THREE.Vector3(0, 7.5, .9)); return new THREE.CatmullRomCurve3(P); };
+  const fly = () => new THREE.CatmullRomCurve3([[6.2, 1.2, -5.5], [4.6, .9, -5], [3.2, 2.4, -3.8], [.2, 3.0, -4], [-2.6, 4.2, -3.2], [-2.2, 6, -2.4], [.8, 6.5, -2.8], [1.5, 7.2, -1.5], [.3, 7.4, -.2], [0, 7.5, .6]].map(p => new THREE.Vector3(...p)));
+  // 비늘 몸통: 꼬리로 갈수록 가늘고, 아래쪽은 크림색 배
+  const bodyGeo = (cv, r, seg) => { const side = 12, g = new THREE.TubeGeometry(cv, seg, r, side), p = g.attributes.position, nn = g.attributes.normal, C = new Float32Array(p.count * 3), c = new THREE.Vector3(), q = new THREE.Vector3(); for (let i = 0; i <= seg; i++) { const k = i / seg, s = Math.min(1, .08 + k * 4.2); cv.getPointAt(k, c); for (let j = 0; j <= side; j++) { const n = i * (side + 1) + j; q.fromBufferAttribute(p, n).sub(c).multiplyScalar(s).add(c); p.setXYZ(n, q.x, q.y, q.z); const b = Math.max(0, Math.min(1, (-nn.getY(n) - .25) * 3)); C.set([1 + b * 2.4, 1 + b * .45, 1 - b * .1], n * 3); } } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g; };
+  const fins = (cv, r, n, out) => { const g = new THREE.Group(); boss.add(g); const L = []; for (let i = 0; i < n; i++) { const k = .06 + .9 * i / n, p = cv.getPointAt(k), d = out ? new THREE.Vector3(p.x - .4, 0, p.z + 1.2).normalize().multiplyScalar(.75).add(new THREE.Vector3(0, .65, 0)).normalize() : new THREE.Vector3(0, 1, 0), t = cv.getTangentAt(k), s = Math.min(1, .2 + k * 3); L.push([p.addScaledVector(d, r * s * .9), d.clone().addScaledVector(t, -.7), .85 * s, .2 * s]); } tufts(X, g, finM, L, 4); return g; };
+  const cv1 = coil(), cv2 = fly(), bodyMesh = keep(new THREE.Mesh(bodyGeo(cv1, .78, 170), scaleB)); X.cast && X.cast(bodyMesh); boss.add(bodyMesh); const finC = fins(cv1, .78, 54, true), finF = fins(cv2, .9, 34, false); finF.visible = false;
+  // 머리: 이무기는 뿔 없는 용 — 겹 2 에서 뿔 · 수염 · 갈기가 돋는다
+  const head = new THREE.Group(); head.position.set(0, 7.5, 1.0); boss.add(head); const skull = new THREE.Group(); skull.scale.setScalar(1.28); head.add(skull);
+  const face = dragonHead(X, skull, { skin: scaleM, sk2, cream: bellyM, gold: finM, gold2: smooth('#ffd66a', { emissive: '#8a4a04', emissiveIntensity: .4 }), horn: hornM, iris: '#ffb01a', brow: '#f0a83a', throat: '#0a4a5a', throatK: .8 });
+  const dragonBits = face.bits; dragonBits.visible = false;
+  const pearl = keep(add(X, dragonBits, S(.42, 20, 14), smooth('#8ff0ff', { emissive: '#1a9ad8', emissiveIntensity: .8, roughness: .05 }), [0, -.75, 2.0], [0, 0, 0], .8)); add(X, pearl, S(.6, 16, 12), new THREE.MeshBasicMaterial({ color: '#7ae8ff', transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false }));
   const pearlLight = new THREE.PointLight('#9ff0ff', 0, 8, 1.6); pearl.add(pearlLight);
-  // 팔(작은 앞발)
+  // 앞발: 비늘 팔 · 갈기 · 매 발톱
   const arms = [];
   [-1, 1].forEach(side => {
     const g = new THREE.Group(); g.userData.side = side; g.position.set(side * 1.3, 5.6, .9); g.rotation.z = side * -1.05; g.rotation.x = -.25; boss.add(g); arms.push(g);
     const lift = new THREE.Group(); g.add(lift); g.userData.lift = lift;
-    add(X, lift, new THREE.CylinderGeometry(.32, .45, 2.6, 8), scaleM, [0, 1.3, 0]);
-    add(X, lift, new THREE.SphereGeometry(.5, 10, 8), bellyM, [0, 2.7, 0]);
-    [-.28, 0, .28].forEach(dx => add(X, lift, new THREE.ConeGeometry(.11, .55, 5), hornM, [dx, 3.15, .15]));
+    add(X, lift, S(.66, 16, 12), scaleM); limb(X, lift, scaleM, [0, .1, 0], [0, 1.4, -.12], .54, .42); limb(X, lift, scaleM, [0, 1.4, -.12], [0, 2.5, .05], .45, .36); tufts(X, lift, finM, [0, 1, 2, 3].map(i => [[0, .6 + i * .45, -.42], [0, .6, -1], .75, .16]), 4); add(X, lift, S(.44, 14, 10), sk2, [0, 2.5, .05]); hand(X, lift, sk2, hornM, 2.95, .55, { side, n: 3, claw: 1.1 });
   });
   // 염서준(겹 3)
-  const { seo, sMat } = seojunSprite(); seo.position.set(-.4, 2.6, 2.2); boss.add(seo);
-  const codeRing = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.35, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color('#5dff8a').multiplyScalar(2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); codeRing.position.set(-.4, 5, 2.0); boss.add(codeRing);
+  const { seo, sMat } = seojunSprite(); seo.position.set(-.4, 1.9, 2.4); boss.add(seo);
+  const codeRing = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.35, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color('#5dff8a').multiplyScalar(2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); codeRing.position.set(-.4, 4.2, 2.2); boss.add(codeRing);
   const aura = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.8, 48), new THREE.MeshBasicMaterial({ color: '#5ad8c8', transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
   aura.rotation.x = -Math.PI / 2; aura.position.y = .03; boss.add(aura);
 
+  weld(boss);
   let layer = 0, hurtT = 0, angryT = 0, dying = false, revealed = false, boltT = 3;
   const world = (o, y = 0) => { const v = new THREE.Vector3(0, y, 0); o.localToWorld(v); return v; };
   const center = [AT[0], H * .5, .4];
@@ -96,9 +90,9 @@ function build(X) {
   function phase(l) {
     layer = l;
     if (l === 1) {   // 여의주를 물고 용으로 승천
-      X.scene.background = S.bolt; setTimeout(() => { X.scene.background = S.night; }, 160);
-      bodyMesh.geometry.dispose(); bodyMesh.geometry = new THREE.TubeGeometry(fly(), 140, .82, 10);
-      scaleM.color.set('#2a8a7a'); scaleM.emissive.set('#0a4a3a'); dragonBits.visible = true; if (!X.low) pearlLight.intensity = 6;
+      X.scene.background = ST.bolt; setTimeout(() => { X.scene.background = ST.night; }, 160);
+      bodyMesh.geometry.dispose(); bodyMesh.geometry = bodyGeo(cv2, .9, 130); finC.visible = false; finF.visible = true;
+      scales.forEach(m => { m.color.set('#35b596'); m.emissive.set('#0a5a44'); }); dragonBits.visible = true; if (!X.low) pearlLight.intensity = 6;
       const p0 = head.position.clone(); X.tween(.8, k => { head.position.lerpVectors(p0, new THREE.Vector3(0, 7.6, .9), easeOutBack(k)); tower.position.z = -1.2 - 2.4 * k; tower.scale.setScalar(1 - .25 * k); });
       burst(X, { color: '#9ff0ff', n: 50, at: world(head), speed: 6, size: .7, life: 1.3 }); ring(X, new THREE.Vector3(AT[0], 0, AT[2]), '#9ff0ff', 8, .8);
     }
@@ -120,38 +114,38 @@ function build(X) {
     fx.pull(new THREE.Vector3(AT[0], 6.5, AT[2]), .45, .4);
     // 탑을 감고 아래에서 위로 올라온다
     const r0 = bodyMesh.geometry.drawRange; bodyMesh.geometry.setDrawRange(0, 0); const total = bodyMesh.geometry.index.count;
-    head.visible = false; arms.forEach(a => { a.visible = false; });
+    head.visible = false; finC.visible = false; arms.forEach(a => { a.visible = false; });
     X.tween(fx.short ? .5 : 1.6, k => { bodyMesh.geometry.setDrawRange(0, Math.floor(total * k / 6) * 6); }, () => {
-      bodyMesh.geometry.setDrawRange(0, Infinity); head.visible = true; arms.forEach(a => { a.visible = true; });
+      bodyMesh.geometry.setDrawRange(0, Infinity); head.visible = true; finC.visible = layer === 0; arms.forEach(a => { a.visible = true; });
       X.tween(.4, k => head.scale.setScalar(easeOutBack(k))); fx.shake(.4, .6); fx.sfx('boom'); angryT = 1.5;
-      X.scene.background = S.bolt; setTimeout(() => { X.scene.background = S.night; }, 140); burst(X, { color: '#5ad8c8', n: 40, at: world(head), speed: 6, size: .6, life: 1.1 });
+      X.scene.background = ST.bolt; setTimeout(() => { X.scene.background = ST.night; }, 140); burst(X, { color: '#5ad8c8', n: 40, at: world(head), speed: 6, size: .6, life: 1.1 });
     });
     return d;
   }
-  function introEnd() { bodyMesh.geometry.setDrawRange(0, Infinity); head.visible = true; head.scale.setScalar(1); arms.forEach(a => { a.visible = true; }); }
+  function introEnd() { bodyMesh.geometry.setDrawRange(0, Infinity); head.visible = true; finC.visible = layer === 0; head.scale.setScalar(1); arms.forEach(a => { a.visible = true; }); }
   function die(fx) {
     dying = true; face.set('dizzy');
     fx.pull(new THREE.Vector3(AT[0], 6, AT[2]), .45, .3);
-    if (revealed) setTimeout(() => { fx.say('다음 업데이트 기대해!', 2.4); X.tween(.6, k => { seo.position.y = 2.6 - Math.sin(k * Math.PI) * .5; }); }, 500);
+    if (revealed) setTimeout(() => { fx.say('다음 업데이트 기대해!', 2.4); X.tween(.6, k => { seo.position.y = 1.9 - Math.sin(k * Math.PI) * .5; }); }, 500);
     // 용이 하늘로 날아간다
     setTimeout(() => X.tween(1.3, k => { boss.position.y = k * k * 14; boss.rotation.y = k * 1.5; codeRing.material.opacity = .8 * (1 - k); sMat.opacity = 1 - Math.max(0, k - .5) * 2; }, () => { boss.visible = false; }), 1100);
     setTimeout(() => { fx.flash('#9ff0ff', 18, new THREE.Vector3(AT[0], 12, AT[2]), 1); fx.sfx('reveal'); }, 1900);
     return 2.6;
   }
   function idle(now, B, real = 1 / 60) {
-    const p = S.rg.attributes.position.array;
-    for (let i = 0; i < S.RN; i++) { let y = p[i * 6 + 1] - real * 16; if (y < 0) y += 12; p[i * 6 + 1] = y; p[i * 6 + 4] = y - .5; }
-    S.rg.attributes.position.needsUpdate = true;
-    boltT -= real; if (boltT <= 0) { boltT = (revealed ? 2.5 : 4) + Math.random() * 4; const h0 = X.hemi.intensity; X.hemi.intensity = 2.4; X.scene.background = S.bolt; setTimeout(() => { X.hemi.intensity = h0; X.scene.background = S.night; }, 110); }
+    const p = ST.rg.attributes.position.array;
+    for (let i = 0; i < ST.RN; i++) { let y = p[i * 6 + 1] - real * 16; if (y < 0) y += 12; p[i * 6 + 1] = y; p[i * 6 + 4] = y - .5; }
+    ST.rg.attributes.position.needsUpdate = true;
+    boltT -= real; if (boltT <= 0) { boltT = (revealed ? 2.5 : 4) + Math.random() * 4; const h0 = X.hemi.intensity; X.hemi.intensity = 2.4; X.scene.background = ST.bolt; setTimeout(() => { X.hemi.intensity = h0; X.scene.background = ST.night; }, 110); }
     if (dying) return;
     if (B.flashT > 0) hurtT = .22; hurtT -= real; angryT -= real;
     const ex = B.stun > 0 || B.broken > 0 ? 'dizzy' : hurtT > 0 ? 'hurt' : layer >= 1 || angryT > 0 ? 'angry' : 'idle'; if (ex !== face.expr) face.set(ex);
     face.blink(now);
     head.rotation.z = Math.sin(now * .9) * .08; head.position.x = Math.sin(now * .7) * .25;
     boss.rotation.y = Math.sin(now * .5) * .05;
-    if (revealed) { seo.position.y = 2.8 + Math.sin(now * 1.8) * .12; codeRing.rotation.z = now * .8; sMat.color.setRGB(1, B.flashT > 0 ? .7 : 1, B.flashT > 0 ? .7 : 1); }
+    if (revealed) { seo.position.y = 1.9 + Math.sin(now * 1.8) * .12; codeRing.rotation.z = now * .8; sMat.color.setRGB(1, B.flashT > 0 ? .7 : 1, B.flashT > 0 ? .7 : 1); }
     pearl.position.y = -.75 + Math.sin(now * 2) * .05;
-    scaleM.emissiveIntensity = B.flashT > 0 ? 1.2 : .4;
+    scaleM.emissiveIntensity = scaleB.emissiveIntensity = B.flashT > 0 ? 1.2 : .4;
     aura.material.opacity = .2 + Math.sin(now * 3) * .06 + layer * .07;
   }
   return {
