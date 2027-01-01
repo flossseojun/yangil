@@ -745,7 +745,7 @@ function shadeHex(hex, k) { const c = new THREE.Color(hex); c.offsetHSL(0, 0, k)
 // 레벨에 따라 겉모습이 바뀐다: Lv.1 비계 · 가림막 → Lv.2 창가 화분 → Lv.3 옥상 물탱크 · 실외기 → Lv.4 옥상 정원 · 외등 → Lv.5 금빛 테두리 · 깃발 · 별
 function levelLook(t, d, lv, g) {
   const [sx, sz] = d.size, W = sx - .5, D = sz - .6, top = (g.userData.h || 2) - .1, gold = toon('#ffc83a'), glow = new THREE.MeshBasicMaterial({ color: '#fff0b0' });
-  if (d.ground || t === 'pavilion') {
+  if (d.ground) {
     if (lv === 1) [-1, 1].forEach(s => g.add(mesh(new THREE.ConeGeometry(.16, .4, 8), toon('#ff8a3c'), s * (sx / 2 - .6), .2, sz / 2 - .5, .04)));   // 공사 고깔
     if (lv >= 3) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { g.add(mesh(new THREE.CylinderGeometry(.05, .07, 2.4, 6), toon('#8a94a0'), a * (sx / 2 - .3), 1.2, b * (sz / 2 - .3), .03)); g.add(mesh(new THREE.BoxGeometry(.4, .22, .12), lv >= 4 ? glow : toon('#d9d2c2'), a * (sx / 2 - .3), 2.45, b * (sz / 2 - .3), .03)); });
     if (lv >= 5) [-1, 1].forEach(a => { g.add(mesh(new THREE.CylinderGeometry(.03, .03, 1.8, 6), gold, a * (sx / 2 - .9), .9, -(sz / 2 - .3), 0)); g.add(mesh(new THREE.BoxGeometry(.6, .36, .03), toon('#e5484d'), a * (sx / 2 - .9) + .3, 1.6, -(sz / 2 - .3), .03)); });
@@ -870,17 +870,6 @@ function fieldModel(d, lv) {
   const ball = mesh(new THREE.SphereGeometry(.16, 12, 8), toon('#ffffff'), 0, .2, 1, .1); g.add(ball); animated.push({ kind: 'ball', obj: ball, t: 0 });
   g.userData.h = 1.2; return g;
 }
-function pavilionModel(d, lv) {
-  const g = new THREE.Group(), add = (geo, c, x, y, z, line = .05) => { const m = mesh(geo, toon(c), x, y, z, line); g.add(m); return m; };
-  add(new THREE.CylinderGeometry(1.25, 1.35, .3, 6), '#c9b48a', 0, .15, 0);
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(new THREE.CylinderGeometry(.07, .08, 1.4, 6), '#a5402a', Math.cos(a) * 1.05, 1, Math.sin(a) * 1.05); }
-  add(new THREE.ConeGeometry(1.7, .9, 6), lv >= 3 ? '#2f8f6b' : '#3a5a4a', 0, 2.1, 0);
-  add(new THREE.SphereGeometry(.12, 8, 6), '#ffd23f', 0, 2.6, 0);
-  if (lv >= 2) [[-.5, 0], [.5, 0]].forEach(([x]) => add(new THREE.BoxGeometry(.6, .1, .3), '#b07a45', x, .5, .5));
-  if (lv >= 3) for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(.18, .2, .06, 8), '#c9c2b4', 0, .03, 1.6 + i * .5, 0);
-  if (lv >= 4) [-1, 1].forEach(sx => { add(new THREE.BoxGeometry(.18, .5, .18), '#c9c2b4', sx * .9, .25, 1.7); add(new THREE.BoxGeometry(.14, .14, .14), '#ffe8a0', sx * .9, .55, 1.7, .1); });
-  g.userData.h = 2.6; return g;
-}
 // 건물 층수 (본관은 방송실이 4층이라 4층부터)
 function floorsOf(t, lv) { return t === 'main' ? 3 + Math.ceil(lv / 2) : t === 'gym' ? 2 + (lv >= 4 ? 1 : 0) : 1 + Math.floor((lv - 1) / 2) + (t === 'library' || t === 'cafe' || t === 'lab' ? 1 : 0); }
 // 주인 건물 안 방: 컴퓨터실(본관 지하 계단) · 방송실(본관 4층 스피커 · 안테나) · 보건실(1층 초록 십자) · 비닐하우스(별관 옥상 끝) · 천문대(다목적관 옥상 돔)
@@ -956,7 +945,6 @@ function makeFacility(t) {
   let g;
   if (d.room) { g = roomModel(t, d, lv); bake(g, g.userData.keep); g.position.copy(g.userData.at); g.userData.fac = t; return g; }
   else if (!lv) g = construction(d);
-  else if (t === 'pavilion') g = pavilionModel(d, lv);
   else if (d.ground) g = fieldModel(d, lv);
   else {
     const floors = floorsOf(t, lv);
@@ -1046,9 +1034,9 @@ function buildZone(k) {
     bake(forest); g.add(forest); g.userData.forest = forest;
     const lk = new THREE.Sprite(new THREE.SpriteMaterial({ map: lockTex(Z.name), depthTest: false })); lk.scale.set(4.8, 2.4, 1); lk.renderOrder = 12; lk.position.set(Z.x0 + w / 2, 3.8, Z.z0 + h / 2); lk.userData.zone = k; g.add(lk); g.userData.lock = lk;
   }
-  if (open && k === 'back') {   // 학교공원: 나무 · 산책로 (정자 자리는 비운다)
-    const park = new THREE.Group(); let sd = 41; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280, P = FAC.pavilion;
-    for (let i = 0; i < 26; i++) { const x = Z.x0 + 1 + R() * (w - 2), z = Z.z0 + 1 + R() * (h - 2.5); if (x > P.at[0] - 1.5 && x < P.at[0] + P.size[0] + 1.5 && z > P.at[1] - 1.5 && z < P.at[1] + P.size[1] + 3) continue; if (R() < .3) { park.add(ginkgoTree(x, z, .8 + R() * .3)); continue; } const sc = .7 + R() * .5; park.add(mesh(new THREE.CylinderGeometry(.1 * sc, .14 * sc, .8 * sc, 5), toon('#6a4a30'), x, .4 * sc, z)); park.add(mesh(new THREE.IcosahedronGeometry(.6 * sc, 0), toon(R() < .5 ? '#4f9a45' : '#62ad4e'), x, 1.1 * sc, z, .05)); }
+  if (open && k === 'back') {   // 학교공원: 나무 · 산책로
+    const park = new THREE.Group(); let sd = 41; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 26; i++) { const x = Z.x0 + 1 + R() * (w - 2), z = Z.z0 + 1 + R() * (h - 2.5); if (R() < .3) { park.add(ginkgoTree(x, z, .8 + R() * .3)); continue; } const sc = .7 + R() * .5; park.add(mesh(new THREE.CylinderGeometry(.1 * sc, .14 * sc, .8 * sc, 5), toon('#6a4a30'), x, .4 * sc, z)); park.add(mesh(new THREE.IcosahedronGeometry(.6 * sc, 0), toon(R() < .5 ? '#4f9a45' : '#62ad4e'), x, 1.1 * sc, z, .05)); }
     for (let i = 0; i < 12; i++) park.add(mesh(new THREE.CylinderGeometry(.28, .3, .04, 8), toon('#d9cdb0'), 4 + i * 1.2, .03, -2 - Math.sin(i * .6) * 1.5, 0));   // 산책로 돌
     bake(park); g.add(park);
   }
@@ -1532,4 +1520,4 @@ if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() =
 checkMilestone();
 save();
 window.__kingdom = { LANDMARK, DIST_LM, lmLot, lmReveal, viewAll, lotsOf, spotOf, HOME, popOf, SLOTS, dropShop, distShown, stageSum, fogs, playUnlocks, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, DIST_LM, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
-if (window.__opening) import('./opening.js?v=1798790703').then(m => m.runOpening(window.__kingdom));
+if (window.__opening) import('./opening.js?v=1798790704').then(m => m.runOpening(window.__kingdom));

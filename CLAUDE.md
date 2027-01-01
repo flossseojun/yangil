@@ -24,7 +24,7 @@
 - **화면 3개:** index.html+kingdom.js(캠퍼스) · team.html+team.js(팀 편성) · battle.html+battle.js(전투).
 - **공용 일반 스크립트:** roster.js(친구 58명) · kits.js(역할 · 스킬 · 레벨 · 챕터 · 캠퍼스 보너스) · profiles.js(대사 · 추억) · ui.js(손그림 아이콘 `drawIcon`, 전체화면) · audio.js(`KS` 소리) · yangpyeong.js(`YP_MAP`, OpenStreetMap에서 받아 게임 좌표로 바꾼 양평읍 지도, 한 칸 ≈ 4.5m).
 - **모듈:** chibi3d.js(`makeChibi` 3D 친구 · 표정 · 버릇) · chibishot.js(3D 친구 사진 찍기 · 프로필 3D 보기) · bosses.js(보스 입구) · bosses/(한국 요괴 보스 13종: meta.js 이름·필살기 데이터, kit.js 공용 도구, <id>.js 보스마다 무대·모델·등장·변신·예고·쓰러짐, registry.js·all.js 등록).
-- **캠퍼스 배치(campus.js, 클래식 스크립트):** 진짜 양일고 배치도대로 `FAC`(at · size, `room`이면 주인 건물 안 방: 컴퓨터실 · 방송실 · 보건실=본관, 비닐하우스=별관, 천문대(id farm)=다목적관 옥상) · `ZONES`(본교 + 학교공원 back만) · 길 `campusPath`(정문 · 후문) · 양일중 건물 · 교무실 동 · 스탠드 `CAMPUS_SCENERY`. 동아리실 · 합숙소 · 테니스장 · 중학교 도서관은 서준이 없앰(저장 레벨은 남지만 안 씀). 친구 모집(`recruit`)은 정경관(library). 시험: tests/campus.
+- **캠퍼스 배치(campus.js, 클래식 스크립트):** 진짜 양일고 배치도대로 `FAC`(at · size, `room`이면 주인 건물 안 방: 컴퓨터실 · 방송실 · 보건실=본관, 비닐하우스=별관, 천문대(id farm)=다목적관 옥상) · `ZONES`(본교 + 학교공원 back만) · 길 `campusPath`(정문 · 후문) · 양일중 건물 · 교무실 동 · 스탠드 `CAMPUS_SCENERY`. 동아리실 · 합숙소 · 테니스장 · 중학교 도서관 · 정자는 서준이 없앰(저장 레벨은 남지만 안 씀). 친구 모집(`recruit`)은 정경관(library). 시험: tests/campus.
 - **동네 데이터(town.js):** `DISTRICTS` · 진짜 양평 가게 `SHOPS` · 랜드마크 `DIST_LM`(이름만, 로고 없음).
 - **오프닝(opening.js):** 처음 온 친구는 index.html 머리 스크립트가 `?opening=1`로 보냄 → 다 복구된 가짜 기록(`demoSave`, 저장 안 함 `__noSave`, notebook.js 안 불러옴)으로 양평 → 양일고 → 무너짐 → `./?seen=1`에서 이야기 카드. 설정 "오프닝 다시 보기". 본 적 있음: localStorage `yangil.kingdom.openingSeen`.
 - **캠퍼스(kingdom.js):** 시설 `FAC`(레벨 0~5, 0 = 폐허, campus.js) · 구역 `ZONES`(core/east/back/west, 재건 % · 전투 챕터로 열림) · 꾸미기 `DECO` · 친구 의뢰 · 선물 · 이야기(`showStory`, `MILES`).

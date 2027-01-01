@@ -16,9 +16,8 @@ const FAC = {
   health:     { room: 'main', name: '보건실', at: [13, 4], size: [2, 3], prod: ['snack', 5, 20], w: [.8, .7, .3], wall: '#f4fbf6', roof: '#3fa26a', desc: '본관 1층 보건실. 메디하트가 지켜요' },
   farm:       { zone: 'back', room: 'gym', name: '천문대', at: [21, 0], size: [3, 3], prod: ['snack', 6, 25], w: [.6, .8, .3], wall: '#ebe2f6', roof: '#6c4fd1', desc: '다목적관 옥상 천문대. 양평의 별 페스티벌 때 군민에게 열려요' },
   greenhouse: { zone: 'back', room: 'lab', name: '비닐하우스', at: [21, 11], size: [3, 2], prod: ['know', 6, 30], w: [.9, .6, .3], wall: '#d8f0e2', roof: '#8fd0a8', desc: '별관 안 실내 비닐하우스. 시드핸즈가 사계절 초록으로 가꿔요' },
-  pavilion:   { zone: 'back', name: '정자', at: [18, -9], size: [3, 3], prod: ['power', 4, 20], w: [.7, .5, .4], desc: '학교공원 산책로 끝 쉼터' },
 };
-const FAC_ORDER = ['main', 'store', 'field', 'lab', 'library', 'cafe', 'gym', 'comp', 'broadcast', 'health', 'farm', 'greenhouse', 'pavilion'];
+const FAC_ORDER = ['main', 'store', 'field', 'lab', 'library', 'cafe', 'gym', 'comp', 'broadcast', 'health', 'farm', 'greenhouse'];
 // 구역: 재건 정도 · 보스 진행 · 자원으로 연다 (저장 키는 예전 그대로)
 const ZONES = {
   core: { name: '본교', x0: 0, z0: 0, x1: 24, z1: 24 },
@@ -30,8 +29,8 @@ const CAMPUS_GATE = { x0: 19, x1: 23 };
 const CAMPUS_BACKGATE = { z0: 15, z1: 17 };
 // 길: 정문에서 운동장 오른쪽을 따라 본관 앞 마당까지 + 후문에서 들어오는 길
 const campusPath = (x, z) => (x === 20 && z >= 7 && z <= 23) || (z === 7 && x >= 13 && x <= 20) || (z === 16 && x >= 0 && x <= 6);
-// 나무: 본관 앞 숲 + 별관 아래 줄
-const CAMPUS_TREES = ['16,10', '18,10', '22,14', '22,16', '22,18', '22,20', '22,22'];
+// 나무: 본관 앞 숲
+const CAMPUS_TREES = ['16,10', '18,10'];
 // 누를 수 없는 배경 건물 (레벨 없음)
 const CAMPUS_SCENERY = [
   { id: 'msTop', name: '양일중학교', at: [5, 0], size: [5, 3], h: 3, wall: '#e9e4da', roof: '#5a6a7a' },

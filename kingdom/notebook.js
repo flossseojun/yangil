@@ -483,7 +483,7 @@ $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.f
   }
 }
 /* ───────── 6½. 자원 설명 · 모자랄 때 길 안내 ───────── */
-const SRC_FAC = { know: ['main', 'lab', 'library', 'comp', 'greenhouse'], snack: ['store', 'cafe', 'health', 'farm'], power: ['field', 'gym', 'broadcast', 'pavilion'] };
+const SRC_FAC = { know: ['main', 'lab', 'library', 'comp', 'greenhouse'], snack: ['store', 'cafe', 'health', 'farm'], power: ['field', 'gym', 'broadcast'] };
 const tip = document.createElement('div'); tip.className = 'res-tip'; tip.hidden = true; document.body.appendChild(tip);
 function bestFac(k) { const list = (SRC_FAC[k] || []).filter(t => K.facOpen(t)); return list.filter(t => K.lvOfFac(t)).sort((a, b) => K.lvOfFac(b) - K.lvOfFac(a))[0] || list[0] || null; }
 function showTip(html, anchor) {
@@ -644,12 +644,12 @@ let frT = 0; K.HOOK.tick.push(dt => { if ((frT += dt) < 1.5) return; frT = 0; co
 const FAC_FRIEND = {
   main: {}, lab: { tag: 'chem', role: 'blaster' }, library: { role: 'mage' }, store: { role: 'support' }, cafe: { role: 'healer' },
   field: { tag: 'sport' }, gym: { tag: 'sport' }, comp: { tag: 'sona', role: 'mage' }, broadcast: { tag: 'zec', role: 'support' },
-  health: { tag: 'medi', role: 'healer' }, farm: { tag: 'squid', role: 'tank' }, greenhouse: { role: 'mage' }, pavilion: { role: 'support' },
+  health: { tag: 'medi', role: 'healer' }, farm: { tag: 'squid', role: 'tank' }, greenhouse: { role: 'mage' }, _pv: { role: 'support' },
   dorm: { tag: 'zec', role: 'tank' }, pool: { tag: 'sport', role: 'striker' }, hall: { role: 'blaster' },
 };
 const FAC_LINE = { main: '본관에 불이 켜진 걸 보고 왔어!', lab: '별관 과학실 다시 열렸다며? 실험하러 왔어!', library: '정경관 자습실 자리 맡으러 왔어.', store: '매점 열었다길래 바로 왔지!', cafe: '급식 냄새 맡고 왔어.',
   field: '운동장에서 공 찰 사람!', gym: '다목적관 다시 쓸 수 있대서 왔어!', comp: '컴퓨터실 생겼다며? 코딩하러 왔어.', broadcast: '아침 방송은 내가 맡을게!', health: '보건실은 내가 지킬게.',
-  farm: '천문대에서 별 보자!', greenhouse: '비닐하우스 식물 구경하러 왔어.', pavilion: '정자에서 쉬다 가도 돼?', dorm: '합숙소에서 같이 훈련하자!', pool: '테니스장 열었다며? 한 게임 하자!', hall: '중학교 도서관에서 책 빌려 왔어.' };
+  farm: '천문대에서 별 보자!', greenhouse: '비닐하우스 식물 구경하러 왔어.', dorm: '합숙소에서 같이 훈련하자!', pool: '테니스장 열었다며? 한 게임 하자!', hall: '중학교 도서관에서 책 빌려 왔어.' };
 G.joinFac = G.joinFac || null;
 if (!G.joinFac) { G.joinFac = {}; K.FAC_ORDER.forEach(t => { if (K.lvOfFac(t)) G.joinFac[t] = 1; }); }   // 이미 복구한 시설은 지난 일로 친다
 function pickFor(t) {
