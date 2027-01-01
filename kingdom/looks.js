@@ -5,7 +5,7 @@
     shape: P('얼굴형', 'round:동글 long:갸름 wide:넓적 vline:V라인 square:각진'),
     hair: P('머리', 'short:짧은 twoblock:투블럭 bob:단발 long:장발 ponytail:묶은 curly:곱슬 buzz:삭발 side:가르마 center:5대5 wolf:울프 spiky:삐죽 bun:똥머리 twintail:양갈래 halfup:반묶음'),
     bangs: P('앞머리', 'round:동글 straight:일자 up:올림 part:갈라짐 seethrough:시스루 cover:눈썹_덮음'),
-    hairColor: P('머리색', '#1e1b1a:검정 #4a2f22:흑갈색 #7a4b2a:갈색 #b5813f:밝은_갈색 #e3c068:금발 #8e6fd6:보라'),
+    hairColor: P('머리색', '#1e1b1a:검정 #2a2420:자연_흑발 #4a2f22:흑갈색 #7a4b2a:갈색 #8a5a34:밤색 #b5813f:밝은_갈색 #e3c068:금발 #e9e2d0:백금발 #8f949c:회색 #b8452f:빨강 #e58fb0:분홍 #3f6fb5:파랑 #8e6fd6:보라'),
     skin: P('피부', '#fcebdf:하얀_톤 #f6dcc6:밝은_톤 #efc6a2:중간_톤 #dba67b:웜_톤 #b97f55:태닝_톤 #8a5a3b:진한_톤'),
     eyes: P('눈', 'normal:보통 round:동그란 small:작은 sharp:날카로운 droop:처진 crescent:반달 thin:가는'),
     brows: P('눈썹', 'normal:보통 thin:얇은 bold:진한 flat:일자 arch:아치'),

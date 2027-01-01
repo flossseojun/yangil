@@ -18,27 +18,49 @@ await p.route('**/*', r => {
 });
 const res = await p.goto('http://yangil.local/kingdom/look.html');
 assert.equal(res.status(), 200, 'look.html 있음');
-await p.waitForSelector('#who option[value=ryun]', { state: 'attached' });
-assert.equal(await p.locator('#who option[value=seojun]').count(), 0);
-await p.selectOption('#who', 'ryun');
+// 1) 이름 고르기: 두 쪽을 넘기면 친구 57명이 다 있고, 만든 사람은 없다
+await p.waitForSelector('#names [data-id]');
+const shown = () => p.$$eval('#names [data-id]', l => l.map(e => e.dataset.id));
+const all = new Set(await shown());
+await p.click('#next'); (await shown()).forEach(x => all.add(x));
+assert.equal(all.size, 57); assert.ok(!all.has('seojun'));
+const fits = () => p.evaluate(() => document.documentElement.scrollHeight <= innerHeight && [...document.querySelectorAll('button, textarea, input')].every(e => { const r = e.getBoundingClientRect(); return !r.height || (r.bottom <= innerHeight + .5 && r.right <= innerWidth + .5 && r.left >= 0 && r.top >= 0); }));
+assert.ok(await fits(), '이름 화면');
+await p.goto('http://yangil.local/kingdom/look.html?id=ryun');
 await p.waitForSelector('#view canvas');
-const fits = () => p.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('button:not([hidden]), #code')].every(e => { const r = e.getBoundingClientRect(); return !r.height || (r.bottom <= innerHeight && r.right <= innerWidth); }));
-await p.click('#tab-body');
-const before = await p.textContent('[data-val=bangs]');
-await p.click('[data-step="bangs|1"]');
-assert.notEqual(await p.textContent('[data-val=bangs]'), before);
-await p.click('#tab-etc'); await p.click('[data-step="tall|1"]');
-for (const t of ['face', 'eyes', 'body', 'etc']) { await p.click('#tab-' + t); assert.ok(await fits(), t + ' 탭 한 화면'); }
-await p.click('#tab-eyes'); await p.click('[data-step="nose|1"]');
-assert.ok(await fits(), '한 화면');
-await p.click('#copy');
-const code = await p.inputValue('#code');
-const r = await p.evaluate(c => LOOKS.parse(c), code);
-assert.equal(r.name, '신륜');
-assert.ok(r.av.bangs && r.av.tall !== '0' && r.av.acc === 'glasses');
-assert.ok(await fits(), '코드가 보여도 한 화면');
+const on = () => p.getAttribute('[data-opt][aria-pressed=true]', 'data-opt');
+// 2) 모든 칸이 두 가지 휴대폰 크기에서 한 화면, 그림도 다 나온다
+for (const size of [{ width: 667, height: 375 }, { width: 844, height: 390 }]) {
+  await p.setViewportSize(size);
+  for (const c of await p.$$eval('[data-cat]', l => l.map(e => e.dataset.cat))) {
+    await p.click(`[data-cat=${c}]`);
+    for (const k of await p.$$eval('[data-sub]', l => l.map(e => e.dataset.sub))) {
+      await p.click(`[data-sub=${k}]`);
+      assert.ok(await fits(), `${size.width} ${c} ${k}`);
+      assert.ok(await on(), `${k} 지금 값이 표시됨`);
+    }
+  }
+}
+await p.click('[data-cat=hair]'); await p.click('[data-sub=hair]');
+await p.waitForFunction(() => [...document.querySelectorAll('[data-opt] img')].length === 14 && [...document.querySelectorAll('[data-opt] img')].every(i => i.src.startsWith('data:')));
+// 3) 고르기 · 되돌리기
+await p.click('[data-opt=wolf]'); assert.equal(await on(), 'wolf');
+await p.click('#undo'); assert.equal(await on(), 'short');
+await p.click('[data-opt=curly]'); assert.equal(await p.locator('[data-sub=bangs]').count(), 0, '곱슬은 앞머리 칸 없음');
+await p.click('[data-opt=wolf]');
+if (process.argv[2]) { await p.waitForTimeout(1500); await p.screenshot({ path: process.argv[2] }); }
+await p.click('[data-cat=glasses]'); await p.click('[data-opt=none]'); assert.equal(await p.locator('[data-sub=frameColor]').count(), 0);
+await p.click('[data-opt=half]');
+// 4) 새로 고쳐도 고르던 모습이 남는다
+await p.reload(); await p.waitForSelector('#view canvas');
+await p.click('#done'); await p.fill('#memo', '늘 | 웃음'); await p.click('#copy');
+assert.ok(await fits(), '보내기 화면');
+const r = await p.evaluate(c => LOOKS.parse(c), await p.inputValue('#code'));
+assert.equal(r.name, '신륜'); assert.equal(r.av.hair, 'wolf'); assert.equal(r.av.acc, 'glasses'); assert.equal(r.av.frame, 'half');
+await p.click('#again'); await p.click('#reset'); await p.click('[data-cat=hair]'); assert.equal(await on(), 'short');
+// 5) 빠르게 여러 번 눌러도 3D 화면은 하나
+for (let i = 0; i < 25; i++) await p.click('#rand');
 assert.equal(await p.locator('#view canvas').count(), 1);
-if (process.argv[2]) await p.screenshot({ path: process.argv[2] });
 // 메인 게임의 「내 외모 보내기」가 이 화면으로 온다
 await p.goto('http://yangil.local/index.html');
 await p.click('[data-act=looks]');

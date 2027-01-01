@@ -205,7 +205,7 @@ export const defaultBangs = id => ['round', 'straight', 'seethrough'][Math.floor
 export function makeChibi(id, opts = {}) {
   CAST.on = opts.castShadow !== false;
   const lookUp = opts.lookUp || 0;   // 카메라가 높을수록 고개를 살짝 든다
-  const look = (typeof lookOf === 'function' ? lookOf(id) : { av: {} }).av || {};
+  const look = opts.look || (typeof lookOf === 'function' ? lookOf(id) : { av: {} }).av || {};   // opts.look: 고르기 화면에서 입혀 보는 모습
   const kit = typeof kitOf === 'function' ? kitOf(id) : {};
   const r = rngOf(id), pick = a => a[Math.floor(r() * a.length)];
   const v = {
@@ -289,6 +289,7 @@ export function makeChibi(id, opts = {}) {
     play(name, dur) { st.act = name; st.actT = 0; st.actDur = dur || { attack: .38, throw: .4, cast: 1.1, hit: .4, stagger: .65 }[name] || (name.startsWith('cast') ? 1.1 : .5); st.habit = null; if (name.startsWith('cast')) api.face('fight', 1.2); if (name === 'stagger') api.face('hurt', .8); if (name === 'hit') api.face('hurt', .5); },
     face(e, dur = 0) { st.expr = e; st.exprT = dur; },
     habitNow(h) { st.act = null; st.base = 'idle'; st.habit = h || myHabit; st.habitT = 0; },
+    dispose() { Object.values(faces).forEach(t => t.dispose()); faceM.dispose(); },
     get mode() { return st.act || st.base; },
     update(dt) {
       st.t += dt; const t = st.t, P = { lean: 0, y: 0, rx: [0, 0], rz: [-.18, .18], ry: [0, 0], leg: [0, 0], hx: 0, hy: 0, hz: Math.sin(t * 1.2 + v.side) * .05, lie: 0, crouch: 0, gearY: 0 };
