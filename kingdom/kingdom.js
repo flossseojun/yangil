@@ -731,7 +731,7 @@ function windowTex(wall, cols, rows, door) {
     }
   });
 }
-const signTex = (text, lv, bg = '#2b4a3c') => canvasTex(256, 64, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#fffaf0'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#fffaf0'; g.font = '30px Maple, sans-serif'; g.textAlign = 'center'; g.fillText(text, w / 2 - (lv ? 22 : 0), 42); for (let i = 0; i < lv; i++) { g.fillStyle = '#ffd23f'; star(g, w - 52 + (i % 3) * 16, 22 + Math.floor(i / 3) * 18, 7); } });
+const signTex = (text, lv, bg = '#2b4a3c') => canvasTex(256, 64, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#fffaf0'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#fffaf0'; const fs = Math.min(30, Math.floor((lv ? 186 : 236) / Math.max(1, text.length))); g.font = fs + 'px Maple, sans-serif'; g.textAlign = 'center'; g.fillText(text, w / 2 - (lv ? 22 : 0), 32 + fs * .33); for (let i = 0; i < lv; i++) { g.fillStyle = '#ffd23f'; star(g, w - 52 + (i % 3) * 16, 22 + Math.floor(i / 3) * 18, 7); } });
 function star(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * .45 : r, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
 const animated = [];   // 연기 · 깃발 · 공처럼 움직이는 것 { obj, kind, t }
 function building(d, lv, floors, door = true) {
@@ -861,8 +861,10 @@ function extrasFor(t, d, lv, g) {
 }
 function extrasMore(t, d, lv, g) {
   const [sx, sz] = d.size, W = sx - .5, D = sz - .6, H = g.userData.h, add = (geo, c, x, y, z, line = .05) => { const m = mesh(geo, toon(c), x, y, z, line); g.add(m); return m; };
+  if (t === 'dorm') { const ball = add(new THREE.SphereGeometry(.32, 14, 10), '#fffaf0', W / 2 + .05, H * .62, D / 4, .05); [-.5, .5].forEach(a => { const st = add(new THREE.TorusGeometry(.26, .018, 4, 12, Math.PI * .7), '#e5484d', W / 2 + .05, H * .62, D / 4 + a * .12, 0); st.rotation.y = Math.PI / 2; }); const bat = add(new THREE.CylinderGeometry(.05, .1, 1.1, 8), '#c9955a', W / 2 + .08, H * .62 - .1, D / 4 - .6, .04); bat.rotation.x = .5; }
   if (t === 'dorm') { const fl = Math.round((H - .25) / .8); for (let f = 1; f < fl; f++) for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(.9, .06, .35), '#c9b8d8', -W / 3 + i * W / 3, .25 + f * .8, D / 2 + .17, .03); if (lv >= 3) add(new THREE.BoxGeometry(.05, .5, .9), '#ffd23f', W / 2 + .03, H * .6, 0); }
-  if (t === 'hall') { if (lv >= 2) { const b = add(new THREE.BoxGeometry(2.6, .45, .06), '#e5484d', 0, H * .55, D / 2 + .05, .04); } if (lv >= 4) [-W / 2 + .3, W / 2 - .3].forEach(x => add(new THREE.ConeGeometry(.2, .5, 4), '#ffd23f', x, H + .3, D / 2 - .3)); }
+  if (t === 'hall') { ['#e5484d', '#5b8def', '#ffd23f', '#3fa26a', '#c86bff'].forEach((c, i) => add(new THREE.BoxGeometry(.2, .6 + (i % 2) * .15, .08), c, -W / 2 + .6 + i * .24, .25 + .45, D / 2 + .06, .03)); }
+  if (t === 'hall' && false) { if (lv >= 2) { const b = add(new THREE.BoxGeometry(2.6, .45, .06), '#e5484d', 0, H * .55, D / 2 + .05, .04); } if (lv >= 4) [-W / 2 + .3, W / 2 - .3].forEach(x => add(new THREE.ConeGeometry(.2, .5, 4), '#ffd23f', x, H + .3, D / 2 - .3)); }
 }
 function fieldModel(d, lv) {
   const [sx, sz] = d.size, g = new THREE.Group();
@@ -878,22 +880,24 @@ function fieldModel(d, lv) {
   f.position.y = .03; f.receiveShadow = true; g.add(f);
   // 골대
   [-1, 1].forEach(s => { const z = s * (sz / 2 - 1.6), gm = toon('#ffffff'); [-.7, .7].forEach(x => g.add(mesh(new THREE.CylinderGeometry(.04, .04, .7, 6), gm, x, .35, z, .15))); const bar = mesh(new THREE.CylinderGeometry(.04, .04, 1.4, 6), gm, 0, .7, z, .15); bar.rotation.z = Math.PI / 2; g.add(bar); });
-  if (lv >= 2) for (let r = 0; r < 3; r++) g.add(mesh(new THREE.BoxGeometry(.6, .3 + r * .3, sz - 3), toon(r % 2 ? '#5b8def' : '#7aa8f0'), sx / 2 - .2 + r * .55 - .1, (.3 + r * .3) / 2, 0, .02));
   if (lv >= 3) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { g.add(mesh(new THREE.CylinderGeometry(.06, .08, 3.4, 6), toon('#9aa2aa'), a * (sx / 2 - .3), 1.7, b * (sz / 2 - .3))); g.add(mesh(new THREE.BoxGeometry(.6, .35, .15), toon('#ffe8a0'), a * (sx / 2 - .3), 3.45, b * (sz / 2 - .3), .06)); });
   if (lv >= 4) { const sb = mesh(new THREE.BoxGeometry(2, 1, .15), toon('#2a2f36'), 0, 2.4, -sz / 2 + .3, .04); g.add(sb); g.add(mesh(new THREE.CylinderGeometry(.06, .06, 1.9, 6), toon('#9aa2aa'), 0, .95, -sz / 2 + .3)); const sc = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .7), new THREE.MeshBasicMaterial({ map: canvasTex(170, 70, c => { c.fillStyle = '#0a0a14'; c.fillRect(0, 0, 170, 70); c.fillStyle = '#ffd23f'; c.font = '30px Maple, sans-serif'; c.textAlign = 'center'; c.fillText('양일 3 : 0', 85, 46); }) })); sc.position.set(0, 2.4, -sz / 2 + .38); g.add(sc); }
   // 공 하나 (튀어 다님)
   const ball = mesh(new THREE.SphereGeometry(.16, 12, 8), toon('#ffffff'), 0, .2, 1, .1); g.add(ball); animated.push({ kind: 'ball', obj: ball, t: 0 });
   g.userData.h = 1.2; return g;
 }
-function poolModel(d, lv) {
+function poolModel(d, lv) {   // 테니스장 (id는 예전 수영장 pool 그대로)
   const [sx, sz] = d.size, g = new THREE.Group(), add = (geo, c, x, y, z, line = .05) => { const m = mesh(geo, toon(c), x, y, z, line); g.add(m); return m; };
-  add(new THREE.BoxGeometry(sx - .2, .12, sz - .2), '#e8eef5', 0, .06, 0, .02);
-  const water = new THREE.Mesh(new THREE.BoxGeometry(sx - 1.6, .06, sz - 1.8), new THREE.MeshToonMaterial({ color: '#4fb8e8', gradientMap: gradMap() })); water.position.y = .1; g.add(water);
-  if (lv >= 2) for (let i = 1; i < 4; i++) add(new THREE.BoxGeometry(sx - 1.6, .04, .05), i % 2 ? '#e5484d' : '#ffffff', 0, .15, -(sz - 1.8) / 2 + i * (sz - 1.8) / 4, 0);
-  [-1, 1].forEach(s2 => { add(new THREE.TorusGeometry(.15, .025, 4, 10, Math.PI), '#c9ccd2', s2 * (sx / 2 - 1), .3, -(sz - 1.8) / 2, 0); });
-  if (lv >= 3) [-1.6, 0, 1.6].forEach((x, i) => { add(new THREE.BoxGeometry(.5, .08, 1), ['#ffd23f', '#ff6b8b', '#5b8def'][i], x, .2, sz / 2 - .45); });
-  if (lv >= 4) { add(new THREE.BoxGeometry(.4, .05, 1.2), '#5b8def', sx / 2 - 1.2, .45, 0, .04); add(new THREE.BoxGeometry(.4, .4, .3), '#c9ccd2', sx / 2 - 1.2, .25, .5, 0); }
-  g.userData.h = 1; return g;
+  add(new THREE.BoxGeometry(sx - .2, .08, sz - .2), '#6a9a5a', 0, .04, 0, .02);
+  const T = canvasTex(256, 128, (c, w, h) => { c.fillStyle = lv >= 3 ? '#2f7d5b' : '#3f8a63'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.strokeRect(12, 12, w - 24, h - 24); c.beginPath(); c.moveTo(12, 30); c.lineTo(w - 12, 30); c.moveTo(12, h - 30); c.lineTo(w - 12, h - 30); c.moveTo(60, 30); c.lineTo(60, h - 30); c.moveTo(w - 60, 30); c.lineTo(w - 60, h - 30); c.moveTo(60, h / 2); c.lineTo(w - 60, h / 2); c.stroke(); });
+  const court = new THREE.Mesh(new THREE.BoxGeometry(sx - 1, .04, sz - 1), [toon('#2f7d5b'), toon('#2f7d5b'), new THREE.MeshToonMaterial({ map: T, gradientMap: gradMap() }), toon('#2f7d5b'), toon('#2f7d5b'), toon('#2f7d5b')]); court.position.y = .1; g.add(court);
+  [-1, 1].forEach(s2 => add(new THREE.CylinderGeometry(.04, .04, .6, 6), '#c9ccd2', 0, .4, s2 * (sz / 2 - .6), 0));
+  const net = new THREE.Mesh(new THREE.BoxGeometry(.03, .35, sz - 1.2), toon('#f4f4f0', { transparent: true, opacity: .8 })); net.position.set(0, .3, 0); g.add(net); add(new THREE.BoxGeometry(.05, .05, sz - 1.2), '#ffffff', 0, .5, 0, 0);
+  if (lv >= 2) for (let i = 0; i <= 8; i++) { const x = -sx / 2 + .2 + i * (sx - .4) / 8; add(new THREE.CylinderGeometry(.03, .03, 1.3, 5), '#5a6470', x, .65, -sz / 2 + .15, 0); }
+  if (lv >= 2) { const f = new THREE.Mesh(new THREE.BoxGeometry(sx - .4, 1.2, .02), toon('#6a8a9a', { transparent: true, opacity: .35 })); f.position.set(0, .65, -sz / 2 + .15); g.add(f); }
+  if (lv >= 3) [-1, 1].forEach(s2 => { add(new THREE.BoxGeometry(1, .08, .3), '#b07a45', s2 * (sx / 2 - 1.3), .32, sz / 2 - .35); add(new THREE.BoxGeometry(1, .25, .05), '#b07a45', s2 * (sx / 2 - 1.3), .5, sz / 2 - .22); });
+  if (lv >= 4) [[-1.2, .4], [1.5, -.6], [.6, .9]].forEach(([x, z]) => add(new THREE.SphereGeometry(.07, 8, 6), '#e6f04a', x, .17, z, .1));
+  g.userData.h = 1.3; return g;
 }
 function pavilionModel(d, lv) {
   const g = new THREE.Group(), add = (geo, c, x, y, z, line = .05) => { const m = mesh(geo, toon(c), x, y, z, line); g.add(m); return m; };
@@ -987,7 +991,12 @@ function makeFacility(t) {
   else {
     const floors = floorsOf(t, lv);
     const dd = lv === 1 ? Object.assign({}, d, { wall: '#' + new THREE.Color(d.wall).lerp(new THREE.Color('#a8a296'), .4).getHexString() }) : d;   // Lv.1은 아직 칠이 바랜 임시 복구
-    g = building(dd, lv, floors); extrasFor(t, d, lv, g); extrasMore(t, d, lv, g);
+    if (t === 'cafe') {   // ㄱ자 학생식당: 위쪽 가로 동 + 왼쪽 세로 동
+      const [sx, sz] = d.size; g = new THREE.Group();
+      const a = building(Object.assign({}, dd, { size: [sx, 3] }), lv, floors); a.position.z = -(sz - 3) / 2; g.add(a);
+      const b = building(Object.assign({}, dd, { size: [2.4, sz - 2.2], name: '급식실' }), lv, floors, false); b.position.set(-(sx - 2.4) / 2, 0, 1.1); g.add(b);
+      g.userData.h = a.userData.h; extrasFor(t, Object.assign({}, d, { size: [sx, 3] }), lv, a); a.userData.h = g.userData.h;
+    } else { g = building(dd, lv, floors); extrasFor(t, d, lv, g); extrasMore(t, d, lv, g); }
   }
   if (lv) levelLook(t, d, lv, g);
   bake(g, new Set(animated.filter(a => a.obj && isChild(a.obj, g)).map(a => a.obj)));
@@ -1030,6 +1039,19 @@ function addFac(t) { const m = makeFacility(t); world.add(m); meshes.set(t, m); 
 function setDecoPos(b, m) { const [w, d] = footprint(b); m.position.set(b.x + w / 2, 0, b.z + d / 2); m.rotation.y = -b.r * Math.PI / 2; }
 function addDeco(b) { const m = makeDeco(b.t); setDecoPos(b, m); m.userData.b = b; world.add(m); meshes.set(b, m); return m; }
 FAC_ORDER.forEach(t => { if (facOpen(t)) addFac(t); });
+// 누를 수 없는 배경: 양일중 건물들 · 스탠드 (campus.js CAMPUS_SCENERY)
+const scenery = new THREE.Group(); scene.add(scenery);
+CAMPUS_SCENERY.forEach(sc => {
+  const [sx, sz] = sc.size; let g;
+  if (sc.stand) {   // 계단식 스탠드 (긴 쪽을 따라 세 줄)
+    g = new THREE.Group(); const along = sx >= sz, L = (along ? sx : sz) - .2;
+    for (let r = 0; r < 3; r++) { const m = mesh(along ? new THREE.BoxGeometry(L, .22 + r * .22, .3) : new THREE.BoxGeometry(.3, .22 + r * .22, L), toon(r % 2 ? '#c9ccd2' : '#d9d2c2'), along ? 0 : .3 - r * .3, (.22 + r * .22) / 2, along ? .3 - r * .3 : 0, .02); g.add(m); }
+    for (let i = 0; i < Math.floor(L / 1.2); i++) { const c = ['#5b8def', '#e5484d', '#ffd23f'][i % 3], p = -L / 2 + .6 + i * 1.2; g.add(mesh(new THREE.BoxGeometry(along ? .5 : .24, .06, along ? .24 : .5), toon(c), along ? p : -.3, .7, along ? -.3 : p, 0)); }   // 낮은 줄이 운동장 쪽
+  } else {
+    g = building({ name: sc.name, size: sc.size, wall: sc.wall, roof: sc.roof }, 0, sc.h, sc.h > 1);
+  }
+  bake(g); g.position.set(sc.at[0] + sx / 2, 0, sc.at[1] + sz / 2); scenery.add(g);
+});
 
 /* ───────── 구역: 열린 곳은 잔디 · 담장, 잠긴 곳은 숲 · 자물쇠 ───────── */
 const zoneG = {};
@@ -1049,6 +1071,20 @@ function buildZone(k) {
     bake(forest); g.add(forest); g.userData.forest = forest;
     const lk = new THREE.Sprite(new THREE.SpriteMaterial({ map: lockTex(Z.name), depthTest: false })); lk.scale.set(4.8, 2.4, 1); lk.renderOrder = 12; lk.position.set(Z.x0 + w / 2, 3.8, Z.z0 + h / 2); lk.userData.zone = k; g.add(lk); g.userData.lock = lk;
   }
+  if (open && k === 'east') {   // 도로변: 학교 옆 15m 도로 + 건너편 인도
+    const road = new THREE.Group(), x0 = Z.x0 + .6, rw = 4.2;
+    road.add(mesh(new THREE.BoxGeometry(rw, .04, h), toon('#5a5f66'), x0 + rw / 2, .02, Z.z0 + h / 2, 0));
+    for (let z = Z.z0 + .5; z < Z.z1; z += 1.6) road.add(mesh(new THREE.BoxGeometry(.12, .05, .8), toon('#ffd23f'), x0 + rw / 2, .03, z, 0));
+    [x0 - .15, x0 + rw + .5].forEach((x, i) => road.add(mesh(new THREE.BoxGeometry(i ? 1 : .3, .1, h), toon('#d9d2c2'), x, .05, Z.z0 + h / 2, .02)));
+    for (let z = Z.z0 + 2; z < Z.z1; z += 5) { road.add(mesh(new THREE.CylinderGeometry(.04, .05, 1.8, 6), toon('#6b7078'), x0 + rw + .5, .9, z, 0)); road.add(mesh(new THREE.BoxGeometry(.5, .1, .2), toon('#fff0b0'), x0 + rw + .3, 1.8, z, 0)); }
+    bake(road); g.add(road);
+  }
+  if (open && k === 'back') {   // 학교공원: 나무 · 산책로 (정자 자리는 비운다)
+    const park = new THREE.Group(); let sd = 41; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280, P = FAC.pavilion;
+    for (let i = 0; i < 26; i++) { const x = Z.x0 + 1 + R() * (w - 2), z = Z.z0 + 1 + R() * (h - 2.5); if (x > P.at[0] - 1.5 && x < P.at[0] + P.size[0] + 1.5 && z > P.at[1] - 1.5 && z < P.at[1] + P.size[1] + 3) continue; if (R() < .3) { park.add(ginkgoTree(x, z, .8 + R() * .3)); continue; } const sc = .7 + R() * .5; park.add(mesh(new THREE.CylinderGeometry(.1 * sc, .14 * sc, .8 * sc, 5), toon('#6a4a30'), x, .4 * sc, z)); park.add(mesh(new THREE.IcosahedronGeometry(.6 * sc, 0), toon(R() < .5 ? '#4f9a45' : '#62ad4e'), x, 1.1 * sc, z, .05)); }
+    for (let i = 0; i < 12; i++) park.add(mesh(new THREE.CylinderGeometry(.28, .3, .04, 8), toon('#d9cdb0'), 4 + i * 1.2, .03, -2 - Math.sin(i * .6) * 1.5, 0));   // 산책로 돌
+    bake(park); g.add(park);
+  }
   scene.add(g); zoneG[k] = g;
 }
 ZONE_ORDER.forEach(buildZone);
@@ -1057,7 +1093,7 @@ const fenceG = new THREE.Group(); scene.add(fenceG);
 function buildFence() {
   fenceG.clear(); const fm = toon('#e7e1d2'), segs = [];
   ZONE_ORDER.filter(zoneOpen).forEach(k => { const Z = ZONES[k];
-    for (let x = Z.x0; x < Z.x1; x++) { if (!allowedCell(x, Z.z0 - 1)) segs.push(['h', x, Z.z0]); if (!allowedCell(x, Z.z1) && !(Z.z1 === N && x >= 10 && x <= 13)) segs.push(['h', x, Z.z1]); }
+    for (let x = Z.x0; x < Z.x1; x++) { const road = k === 'east' && x < Z.x0 + 5; if (!allowedCell(x, Z.z0 - 1) && !road) segs.push(['h', x, Z.z0]); if (!allowedCell(x, Z.z1) && !road && !(Z.z1 === N && x >= CAMPUS_GATE.x0 && x <= CAMPUS_GATE.x1)) segs.push(['h', x, Z.z1]); }
     for (let z = Z.z0; z < Z.z1; z++) { if (!allowedCell(Z.x0 - 1, z)) segs.push(['v', Z.x0, z]); if (!allowedCell(Z.x1, z)) segs.push(['v', Z.x1, z]); }
   });
   segs.forEach(([o, a, b]) => fenceG.add(mesh(new THREE.BoxGeometry(o === 'h' ? 1.02 : .25, .5, o === 'h' ? .25 : 1.02), fm, o === 'h' ? a + .5 : a, .25, o === 'h' ? b : b + .5)));
