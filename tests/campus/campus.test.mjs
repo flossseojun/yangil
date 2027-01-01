@@ -7,8 +7,9 @@ const { FAC, FAC_ORDER, ZONES, ZONE_ORDER, CAMPUS_GATE, campusPath, CAMPUS_TREES
 const rectCells = (at, size) => { const out = []; for (let i = 0; i < size[0]; i++) for (let j = 0; j < size[1]; j++) out.push((at[0] + i) + ',' + (at[1] + j)); return out; };
 
 test('ids kept', () => {
-  assert.deepEqual(FAC_ORDER, ['main', 'store', 'field', 'lab', 'library', 'club', 'cafe', 'gym', 'comp', 'broadcast', 'health', 'farm', 'greenhouse', 'pavilion', 'dorm', 'pool', 'hall']);
-  assert.deepEqual(ZONE_ORDER, ['core', 'east', 'back', 'west']);
+  assert.deepEqual(FAC_ORDER, ['main', 'store', 'field', 'lab', 'library', 'cafe', 'gym', 'comp', 'broadcast', 'health', 'farm', 'greenhouse', 'pavilion']);
+  assert.deepEqual(ZONE_ORDER, ['core', 'back']);
+  assert.ok(FAC.library.recruit, '친구 모집은 정경관');
   FAC_ORDER.forEach(t => assert.ok(FAC[t], t));
 });
 
@@ -28,7 +29,7 @@ test('inside zones · rooms have owners', () => {
   });
   ['comp', 'broadcast', 'health'].forEach(t => assert.equal(FAC[t].room, 'main'));
   assert.equal(FAC.greenhouse.room, 'lab'); assert.equal(FAC.farm.room, 'gym');
-  ['comp', 'broadcast', 'health'].forEach(t => assert.equal(FAC[t].zone, 'east'));
+  ['comp', 'broadcast', 'health'].forEach(t => assert.equal(FAC[t].zone, undefined));
   ['farm', 'greenhouse', 'pavilion'].forEach(t => assert.equal(FAC[t].zone, 'back'));
 });
 
@@ -49,9 +50,10 @@ test('path/trees avoid buildings', () => {
 
 test('real names', () => {
   assert.equal(FAC.cafe.name, '학생식당'); assert.equal(FAC.library.name, '정경관'); assert.equal(FAC.lab.name, '별관');
-  assert.equal(FAC.greenhouse.name, '비닐하우스'); assert.equal(FAC.farm.name, '천문대'); assert.equal(FAC.pool.name, '테니스장');
-  assert.equal(FAC.dorm.name, '소프트볼 합숙소'); assert.equal(FAC.hall.name, '중학교 도서관');
-  assert.equal(ZONES.east.name, '도로변'); assert.equal(ZONES.back.name, '학교공원'); assert.equal(ZONES.west.name, '중학교 옆');
+  assert.equal(FAC.greenhouse.name, '비닐하우스'); assert.equal(FAC.farm.name, '천문대');
+  assert.equal(ZONES.back.name, '학교공원');
+  ['club', 'dorm', 'pool', 'hall'].forEach(t => assert.ok(!FAC[t], t + ' 없앰'));
+  assert.equal(FAC.gym.at[0] + FAC.gym.size[0], 24, '다목적관은 오른쪽 위 모서리'); assert.deepEqual(FAC.gym.at.slice(1), [0]);
   assert.ok(CAMPUS_SCENERY.filter(s => /중학교/.test(s.name)).length >= 3, '양일중 건물 여러 동');
 });
 

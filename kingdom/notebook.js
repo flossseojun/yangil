@@ -114,7 +114,7 @@ function claimAtt() {
 }
 
 /* ───────── 4. 업적 ───────── */
-const ZK = ['east', 'back', 'west'];
+const ZK = ['back'];
 const ACH = [
   ['first', '첫 삽', '시설 하나를 복구했다', () => K.FAC_ORDER.filter(t => K.lvOfFac(t)).length ? 1 : 0, 1, { know: 20, snack: 10 }],
   ['main3', '본관 3층', '본관을 Lv.3으로', () => K.lvOfFac('main'), 3, { know: 60, snack: 30 }],
@@ -122,7 +122,7 @@ const ACH = [
   ['r25', '양평이 깨어난다', '양평 재건 25%', () => Math.round(K.restore() * 100), 25, { know: 40, snack: 20 }],
   ['r50', '절반이 돌아왔다', '양평 재건 50%', () => Math.round(K.restore() * 100), 50, { know: 80, snack: 50 }],
   ['r100', '다시 우리 동네', '양평 재건 100%', () => Math.round(K.restore() * 100), 100, { know: 300, snack: 200, power: 100 }],
-  ['zones', '캠퍼스 넓히기', '도로변 · 학교공원 · 중학교 옆을 모두 열기', () => ZK.filter(z => G.zones[z]).length, 3, { know: 120, snack: 80, power: 40 }],
+  ['zones', '캠퍼스 넓히기', '학교공원 열기', () => ZK.filter(z => G.zones[z]).length, 1, { know: 120, snack: 80, power: 40 }],
   ['f10', '친구 10명', '캠퍼스 친구 10명 모으기', () => G.friends.length, 10, { know: 40, snack: 30 }],
   ['f30', '친구 30명', '캠퍼스 친구 30명 모으기', () => G.friends.length, 30, { know: 120, snack: 80, power: 30 }],
   ['fall', '모두 모였다', `친구 ${ROSTER.length}명 모두 모으기`, () => G.friends.length, ROSTER.length, { know: 300, snack: 200, power: 100 }],
@@ -174,7 +174,7 @@ function tabDex() {
     const f = K.rosterOf(pick), pf = (typeof PROFILES !== 'undefined' && PROFILES[pick]) || { desc: '', lines: [], story: [] }, b = Math.min(5, (G.bond || {})[pick] || 0), st = pf.story || [];
     det = `<div class="dex-d"><img src="${faceSVG(pick)}" alt=""><div><b>${f.name}</b><small>${f.role || ''}</small><p>${pf.desc || ''}</p><div class="hearts">친밀도 ${hearts(b)}</div><small>추억 ${Math.min(st.length, b)} / ${st.length}개 열림 · 함께 전투에서 이기면 친밀도가 올라요</small>${st.slice(0, b).map(x => `<p class="mem"><b>${x.title}</b> ${x.text}</p>`).join('')}</div></div>`;
   }
-  return `<h3>친구 도감 <small>${own.size} / ${ROSTER.length}명 · 동아리실에서 모집해요</small></h3>${bar(own.size, ROSTER.length)}${det}
+  return `<h3>친구 도감 <small>${own.size} / ${ROSTER.length}명 · 정경관 카페에서 모집해요</small></h3>${bar(own.size, ROSTER.length)}${det}
     <div class="dex pg" data-pg="dex">${ROSTER.map(f => { const cl = clubsOf(f.id)[0], bg = CLUB_BG[cl] || '#eef2f7'; return own.has(f.id) ? `<button class="dx${pick === f.id ? ' on' : ''}" data-dx="${f.id}" style="--cb:${bg}"><span class="dx-face"><img src="${faceSVG(f.id)}" alt="" loading="lazy"></span><span>${f.name}</span>${cl ? `<small>${CLUB_NAME[cl]}</small>` : ''}</button>` : `<div class="dx no"><span class="dx-face"><img src="${faceSVG(f.id)}" alt="" loading="lazy"></span><span>???</span></div>`; }).join('')}</div>`;
 }
 window.cardToast = m => K.toast(m);
@@ -483,7 +483,7 @@ $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.f
   }
 }
 /* ───────── 6½. 자원 설명 · 모자랄 때 길 안내 ───────── */
-const SRC_FAC = { know: ['main', 'lab', 'library', 'comp', 'greenhouse', 'hall'], snack: ['store', 'cafe', 'health', 'farm', 'dorm'], power: ['field', 'gym', 'broadcast', 'pavilion', 'pool'] };
+const SRC_FAC = { know: ['main', 'lab', 'library', 'comp', 'greenhouse'], snack: ['store', 'cafe', 'health', 'farm'], power: ['field', 'gym', 'broadcast', 'pavilion'] };
 const tip = document.createElement('div'); tip.className = 'res-tip'; tip.hidden = true; document.body.appendChild(tip);
 function bestFac(k) { const list = (SRC_FAC[k] || []).filter(t => K.facOpen(t)); return list.filter(t => K.lvOfFac(t)).sort((a, b) => K.lvOfFac(b) - K.lvOfFac(a))[0] || list[0] || null; }
 function showTip(html, anchor) {
@@ -639,7 +639,7 @@ const canGrow = id => { const lv = lvOf(G, id); return lv < MAX_LV ? canPay(upCo
 let frT = 0; K.HOOK.tick.push(dt => { if ((frT += dt) < 1.5) return; frT = 0; const n = teamIds().filter(id => G.friends.includes(id) && canGrow(id)).length, el = $('fr-n'); if (el) { el.textContent = n; el.hidden = !n; } });
 { const q = new URLSearchParams(location.search).get('friend'); if (q && G.friends.includes(q)) setTimeout(() => { if (G.tut < 99) return; document.querySelectorAll('.modal').forEach(m => { m.hidden = true; }); frTab = 'list'; frRole = 'all'; frOpen = q; openFR(); }, 1200); }
 
-/* ───────── 8. 친구 얻기: 시설 복구 합류 · 동아리실 뽑기 ───────── */
+/* ───────── 8. 친구 얻기: 시설 복구 합류 · 정경관 친구 모집 ───────── */
 // 시설을 처음 복구하면 그 시설과 어울리는 친구가 합류한다 (tag: 동아리, role: 역할)
 const FAC_FRIEND = {
   main: {}, lab: { tag: 'chem', role: 'blaster' }, library: { role: 'mage' }, store: { role: 'support' }, cafe: { role: 'healer' },
@@ -660,7 +660,7 @@ function pickFor(t) {
 let joinT = 0;
 K.HOOK.tick.push(dt => {
   if ((joinT += dt) < 1) return; joinT = 0;
-  const t = K.FAC_ORDER.find(x => x !== 'club' && K.lvOfFac(x) && !G.joinFac[x]); if (!t) return;
+  const t = K.FAC_ORDER.find(x => x !== 'library' && K.lvOfFac(x) && !G.joinFac[x]); if (!t) return;
   G.joinFac[t] = 1; const pool = pickFor(t); if (!pool.length) { K.save(); return; }
   const f = pool[Math.floor(Math.random() * pool.length)];
   setTimeout(() => { const got = K.recruit(f.id, t, `${K.FAC[t].name} 복구`); if (!got) return; K.save(); K.hud(); showJoin(got.id, `${K.FAC[t].name} 복구`, FAC_LINE[t]); }, 1400);
@@ -692,13 +692,13 @@ const costN = n => { let c = 0; const f0 = G.friends.length; for (let i = 0; i <
 const CHEER_COST = { coin: 60 };
 const cheerMode = () => !leftList().length;
 const cheerPool = () => G.friends.filter(id => lvOf(G, id) < MAX_LV);
-const gaBlock = () => { if (cheerMode()) return !cheerPool().length ? '모두 최고 레벨이에요' : G.ticket || canPay(CHEER_COST) ? '' : '자원이 모자라요'; if (!roomOf()) return `동아리실 Lv.${K.lvOfFac('club') + 1}이 필요해요`; return G.freePull || G.ticket ? '' : canPay(K.recruitCost()) ? '' : '자원이 모자라요'; };
+const gaBlock = () => { if (cheerMode()) return !cheerPool().length ? '모두 최고 레벨이에요' : G.ticket || canPay(CHEER_COST) ? '' : '자원이 모자라요'; if (!roomOf()) return `정경관 Lv.${K.lvOfFac('library') + 1}이 필요해요`; return G.freePull || G.ticket ? '' : canPay(K.recruitCost()) ? '' : '자원이 모자라요'; };
 function openGacha() {
   const left = leftList(), why = gaBlock(), free = G.freePull > 0, mn = multiN();
   const byRole = ROLE_ORDER.map(r => [r, left.filter(f => kitOf(f.id).role === r).length]).filter(x => x[1]);
   const one = why || (cheerMode() ? (G.ticket ? `응원 뽑기 <span>${drawIcon('star', 14)}×1</span>` : `응원 뽑기 <span>${resText(CHEER_COST, 13)}</span>`) : free ? '무료로 뽑기!' : G.ticket ? `뽑기권으로 뽑기 <span>${drawIcon('star', 14)}×1</span>` : `1번 뽑기 <span>${resText(K.recruitCost(), 13)}</span>`);
   ga.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="친구 뽑기"><div class="sh-top"><b>친구 뽑기</b><span class="nbres">${resText(G.res, 14)}<span class="rs">${drawIcon('star', 14)}${G.ticket}</span></span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
-    <p class="fr-sum">동아리실 Lv.${K.lvOfFac('club')} · 친구 <b>${G.friends.length}</b> / ${Math.min(K.recruitCap(), ROSTER.length)}명까지 · 뽑기권 <b>${G.ticket}</b>장<br><small><b class="gold-t">반짝 캡슐</b>이 나오면 친구가 Lv.2로 오고 보너스 자원도 받아요. 뽑기권은 출석 · 오늘의 미션에서 받아요.</small></p>
+    <p class="fr-sum">정경관 Lv.${K.lvOfFac('library')} · 친구 <b>${G.friends.length}</b> / ${Math.min(K.recruitCap(), ROSTER.length)}명까지 · 뽑기권 <b>${G.ticket}</b>장<br><small><b class="gold-t">반짝 캡슐</b>이 나오면 친구가 Lv.2로 오고 보너스 자원도 받아요. 뽑기권은 출석 · 오늘의 미션에서 받아요.</small></p>
     <div class="ga-stage">${gaLast ? joinCard(gaLast.id, gaLast.gold ? '반짝 등장!' : '방금 뽑은 친구', gaLast.line) : `<div class="ga-machine"><div class="gm-glass">${[0, 1, 2, 3, 4, 5, 6].map(i => `<i style="--i:${i}"></i>`).join('')}</div><div class="gm-body"><span>양일 뽑기</span><b></b></div></div>`}</div>
     <div class="ga-btns"><button class="claim ga-go${why === '자원이 모자라요' ? ' lack' : ''}" data-pull="1" ${why && why !== '자원이 모자라요' ? 'disabled' : ''}>${why === '자원이 모자라요' ? `1번 뽑기 <span>${resText(cheerMode() ? CHEER_COST : K.recruitCost(), 13)}</span>` : one}</button>
       ${mn >= 2 && !why && !cheerMode() ? `<button class="claim ga-go multi" data-pull="${mn}">${mn}번 뽑기${mn >= 5 ? ' <em>10% 할인</em>' : ''} <span>${resText(costN(mn), 12)}</span></button>` : ''}</div>
@@ -719,7 +719,7 @@ function doPull(n) {
   else { n = Math.min(n, multiN()); const c = costN(n); if (n < 2 || !canPay(c)) return; Object.entries(c).forEach(([k, v]) => { G.res[k] -= v; }); }
   const firstEver = !G.stat.pulls, out = [];
   for (let i = 0; i < n; i++) {
-    const f = K.recruit(null, 'club', '동아리실 뽑기', true); if (!f) break;
+    const f = K.recruit(null, 'library', '정경관 친구 모집', true); if (!f) break;
     const gold = (firstEver && i === 0) || Math.random() < .12, pf = typeof PROFILES !== 'undefined' && PROFILES[f.id];
     if (gold) { G.lv[f.id] = Math.max(2, G.lv[f.id] || 1); const bonus = { know: 20 + L() * 2, snack: 15 + L() }; Object.entries(bonus).forEach(([k, v]) => { G.res[k] += v; }); out.push({ id: f.id, gold, bonus, line: pf && pf.lines && pf.lines[0] }); }
     else out.push({ id: f.id, gold: false, line: pf && pf.lines && pf.lines[0] });
@@ -810,20 +810,20 @@ sm.addEventListener('click', e => {
 const gaBtn = document.createElement('button'); gaBtn.className = 'rbtn'; gaBtn.id = 'b-gacha'; gaBtn.setAttribute('aria-label', '친구 뽑기');
 gaBtn.innerHTML = drawIcon('capsule', 24) + '<i class="badge" id="ga-n" hidden>!</i>'; frBtn.after(gaBtn);
 gaBtn.onclick = () => { KS.fx('click'); G.gachaSeen = 1; openGacha(); };
-// 동아리실이 생기면 뽑기 버튼이 나타나고 알려 준다
+// 정경관이 생기면 뽑기 버튼이 나타나고 알려 준다
 let gaT = 0;
 function syncGacha() {
-  const on = K.lvOfFac('club') > 0; gaBtn.hidden = !on;
+  const on = K.lvOfFac('library') > 0; gaBtn.hidden = !on;
   const n = $('ga-n'); if (n) n.hidden = !(on && (G.freePull > 0 || G.ticket > 0 || !G.gachaSeen)); if (n) n.textContent = G.freePull > 0 || !G.gachaSeen ? '!' : G.ticket;
   if (on && !G.gachaTold) {
     if (storyOpen() || !jn.hidden) return; G.gachaTold = 1; K.save();
-    showQ([{ t: '뽑기 버튼이 생겼어요!', p: '동아리실이 다시 열려서 <b>친구 뽑기</b>를 할 수 있어요.<br>오른쪽 <b>별 버튼</b>을 눌러 보세요. 첫 뽑기는 <b>무료</b>예요!', art: 'mile', btn: '뽑으러 가기' }], () => { G.gachaSeen = 1; openGacha(); });
+    showQ([{ t: '뽑기 버튼이 생겼어요!', p: '정경관이 다시 열려서 <b>친구 뽑기</b>를 할 수 있어요.<br>오른쪽 <b>별 버튼</b>을 눌러 보세요. 첫 뽑기는 <b>무료</b>예요!', art: 'mile', btn: '뽑으러 가기' }], () => { G.gachaSeen = 1; openGacha(); });
   }
 }
 K.HOOK.tick.push(dt => { if ((gaT += dt) > .8) { gaT = 0; syncGacha(); } });
 syncGacha();
-if (K.lvOfFac('club') && G.gachaTold == null && G.friends.length > 5) G.gachaTold = 1;   // 이미 동아리실이 있던 친구는 짧게 알려 준다
-if (G.gachaTold === 1 && !G.gachaSeen && K.lvOfFac('club')) setTimeout(() => K.toast('동아리실 친구 모집이 별 버튼(뽑기)으로 바뀌었어요'), 2500);
+if (K.lvOfFac('library') && G.gachaTold == null && G.friends.length > 5) G.gachaTold = 1;   // 이미 동아리실이 있던 친구는 짧게 알려 준다
+if (G.gachaTold === 1 && !G.gachaSeen && K.lvOfFac('library')) setTimeout(() => K.toast('정경관 친구 모집이 별 버튼(뽑기)으로 바뀌었어요'), 2500);
 
 /* ───────── 8¼. 모험: 기차 원정 · 요일 훈련 · 소탕 · 학교 보물 ───────── */
 G.exped = G.exped || [];

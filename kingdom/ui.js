@@ -134,9 +134,9 @@ function drawIcon(name, size = 18, cls = '') {
 const RES_ORDER = ['know', 'snack', 'power', 'coin'];
 // 자원마다 하는 일 (자원 칸을 누르면 보여 준다)
 const RES_INFO = {
-  know:  { name: '지식', use: '시설 복구 · 레벨업, 구역 넓히기', from: '본관 · 별관 · 정경관 · 컴퓨터실 · 비닐하우스 · 중학교 도서관' },
-  snack: { name: '간식', use: '친구 레벨업 (빨리 키우기)', from: '매점 · 학생식당 · 보건실 · 천문대 · 합숙소' },
-  power: { name: '체력', use: '꾸미기 놓기, 친구 각성', from: '운동장 · 다목적관 · 방송실 · 정자 · 테니스장' },
+  know:  { name: '지식', use: '시설 복구 · 레벨업, 구역 넓히기', from: '본관 · 별관 · 정경관 · 컴퓨터실 · 비닐하우스' },
+  snack: { name: '간식', use: '친구 레벨업 (빨리 키우기)', from: '매점 · 학생식당 · 보건실 · 천문대' },
+  power: { name: '체력', use: '꾸미기 놓기, 친구 각성', from: '운동장 · 다목적관 · 방송실 · 정자' },
   coin:  { name: '용돈', use: '친구 뽑기, 문구점 장비', from: '전투 승리 · 친구 의뢰 · 출석 · 오늘의 미션 · 시장 교환' },
 };
 const resText = (cost, size = 13) => RES_ORDER.filter(k => cost && cost[k]).map(k => `<span class="rs">${drawIcon(k, size)}${cost[k]}</span>`).join('');

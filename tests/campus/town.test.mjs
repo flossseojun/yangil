@@ -14,7 +14,7 @@ test('동네 순서 · 자리 그대로', () => {
 
 test('가게 5개 · 랜드마크 1개 (진짜 이름)', () => {
   DISTRICTS.forEach(d => { assert.equal(SHOPS[d.id].length, 5, d.id); assert.equal(DIST_LM[d.id].length, 4, d.id); SHOPS[d.id].forEach(s => assert.ok(s[0] && s[1] && s[2] && s[3], d.id + ' ' + s[0])); });
-  assert.equal(SHOPS.gate[0][0], '현대장칼국수'); assert.equal(SHOPS.gate[4][0], '한빛체육관');
+  assert.deepEqual(SHOPS.gate.map(s => s[0]), ['떡신', '작심스터디카페', '이르다 영어교습소', '신강학원', 'HK수학학원']);
   assert.equal(SHOPS.station[4][0], '양평시네마'); assert.equal(SHOPS.market[4][0], '양평물맑은시장');
   assert.equal(SHOPS.east[4][0], '양평병원'); assert.equal(SHOPS.river[1][0], '양강섬 공원');
   assert.equal(DIST_LM.gate[0], '양일고 정문'); assert.equal(DIST_LM.hall[0], '양평군청'); assert.equal(DIST_LM.river[0], '양평교');
