@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { load } from '../arena/load.mjs';
 load('town.js');
-const { DISTRICTS, DIST_MAX, SHOPS, DIST_LM } = globalThis;
+import { RAW, place, inWater, onRail } from '../../tools/shopspots.mjs';
+const { DISTRICTS, DIST_MAX, SHOPS, DIST_LM, SHOP_AT } = globalThis;
 
 test('동네 순서 · 자리 그대로', () => {
   assert.deepEqual(DISTRICTS.map(d => d.id), ['gate', 'station', 'yanggeun', 'market', 'hall', 'middle', 'west', 'gongheung', 'high', 'east', 'river']);
@@ -14,12 +15,20 @@ test('동네 순서 · 자리 그대로', () => {
 
 test('가게 5개 · 랜드마크 1개 (진짜 이름)', () => {
   DISTRICTS.forEach(d => { assert.equal(SHOPS[d.id].length, 5, d.id); assert.equal(DIST_LM[d.id].length, 4, d.id); SHOPS[d.id].forEach(s => assert.ok(s[0] && s[1] && s[2] && s[3], d.id + ' ' + s[0])); });
-  assert.deepEqual(SHOPS.gate.map(s => s[0]), ['떡신', '작심스터디카페', '이르다 영어교습소', '신강학원', 'HK수학학원']);
-  assert.equal(SHOPS.station[4][0], '양평시네마'); assert.equal(SHOPS.market[4][0], '양평물맑은시장');
-  assert.equal(SHOPS.east[4][0], '양평병원'); assert.equal(SHOPS.river[1][0], '양강섬 공원');
-  assert.equal(DIST_LM.gate[0], '양일고 정문'); assert.equal(DIST_LM.hall[0], '양평군청'); assert.equal(DIST_LM.river[0], '양평교');
+  assert.deepEqual(SHOPS.gate.map(s => s[0]), ['떡신', '작심스터디카페', '양평제일수학', 'BOM학원', 'HK수학학원']);
+  assert.equal(SHOPS.hall[4][0], '양평시네마'); assert.equal(SHOPS.market[4][0], '양평물맑은시장');
+  assert.equal(SHOPS.east[4][0], '양평병원'); assert.equal(SHOPS.river[3][0], '양강섬 공원');
+  assert.equal(DIST_LM.gate[0], '양일고 정문'); assert.equal(DIST_LM.hall[0], '양평군청'); assert.equal(DIST_LM.river[0], '양근대교');
   assert.equal(DIST_LM.high[0], '갈산공원 벚꽃길'); assert.equal(DIST_LM.market[0], '3·8 오일장 장터');
   assert.equal(DISTRICTS.find(d => d.id === 'market').name, '양평물맑은시장');
+});
+
+test('가게 · 랜드마크가 진짜 자리에 있다', () => {
+  const near = { '양평역 택시 승강장': 9, '물소리길 출발점': 11, '3·8 오일장 장터': 5 }, all = [];   // 좌표가 따로 없는 곳은 역 · 시장 옆
+  DISTRICTS.forEach(d => { assert.equal(SHOP_AT[d.id].length, 6, d.id); assert.deepEqual(RAW[d.id].map(r => r[0]), [...SHOPS[d.id].map(s => s[0]), DIST_LM[d.id][0]]);
+    SHOP_AT[d.id].forEach(([x, z, s], q) => { const [name, rx, rz, o = {}] = RAW[d.id][q]; assert.ok(Math.hypot(x - rx, z - rz) <= (near[name] || 4), name); if (!o.wet) { assert.ok(!inWater(x, z), name + ' 강'); assert.ok(!onRail(x, z, 1), name + ' 철길'); } all.push([name, x, z, (q === 5 ? 1.8 : 1.05) * s]); }); });
+  all.forEach(([a, x, z, h], i) => all.slice(i + 1).forEach(([b, u, v, k]) => assert.ok(Math.max(Math.abs(x - u), Math.abs(z - v)) >= h + k, a + ' ↔ ' + b)));
+  assert.deepEqual(SHOP_AT, place().out);
 });
 
 test('예전 지어낸 이름 없음', () => {
