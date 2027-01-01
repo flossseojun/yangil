@@ -159,7 +159,7 @@ const FRIEND_LOOKS = {
   taejeong:  { av: { hair: 'short', hairColor: '#4a2f22', skin: '#efc6a2', face: 'wink', acc: 'none' }, prop: 'phone' },
   // 사용자가 알려 준 외모
   ryun:      { av: { hair: 'short', hairColor: '#1e1b1a', skin: '#f6dcc6', face: 'smile', acc: 'glasses', build: 'chubby' } },
-  seojun:    { av: { hair: 'curly', hairColor: '#2a2420', skin: '#8a5a3b', face: 'smile', acc: 'glasses', build: 'slim' } },
+  seojun:    { av: { hair: 'curly', hairColor: '#2a2420', skin: '#b97f55', face: 'smile', acc: 'glasses', frame: 'half', eyes: 'round', build: 'slim', tall: '-1' } },
   yejun:     { av: { hair: 'short', hairColor: '#1e1b1a', skin: '#fcebdf', face: 'smile', acc: 'none', build: 'chubby' } },
   mingyeol:  { av: { hair: 'short', hairColor: '#1e1b1a', skin: '#efc6a2', face: 'proud', acc: 'glasses', build: 'muscle' } },
   jiyong:    { av: { hair: 'curly', hairColor: '#2a2420', skin: '#f6dcc6', face: 'smile', acc: 'none' } },
