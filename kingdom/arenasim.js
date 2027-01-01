@@ -185,7 +185,7 @@ export function createSim({ left, right, seed = 1, startGauge = 0 }) {
 let ARENA_HOOKS = (...a) => installUq(...a);
 export function setHooks(f) { ARENA_HOOKS = f; }
 
-/* ───────── ★ 고유 효과 58개: 우리 편(S) · 상대 편(E) 기준 ─────────
+/* ───────── ★ 고유 효과 59개: 우리 편(S) · 상대 편(E) 기준 ─────────
    각 함수는 (sim, u, s) → 이번 스킬 피해 배율. s는 이번 스킬 복사본이라 바꿔도 된다.
    지속 효과는 sim.U[편]의 남은 초 타이머로 두고, installUq의 훅이 읽는다. */
 const lowest = list => list.slice().sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
@@ -209,6 +209,7 @@ export const ARENA_UQ = {
   tension: (sim, u) => { u.stack = Math.min(5, (u.stack || 0) + 1); return 1 + .15 * u.uqq * u.stack; },
   dribble: () => 1, ippon: () => 1, record: () => 1, clutch: () => 1, walkoff: () => 1, checkmate: () => 1, drill: () => 1, meteor: () => 1, pierce: () => 1,
   push: (sim, u) => { const d = u.side === 'L' ? 1 : -1; sim.live(sim.foe(u.side)).filter(x => x.melee).forEach(x => { x.pos.x += d * 1.5; x.gauge = Math.max(0, x.gauge - .2 * u.uqq); }); return 1; },
+  upside: (sim, u) => 1 + u.uqq * (1 - Math.max(0, u.hp) / u.max),
   strikeout: (sim, u, s) => { if (s.stun) s.stun *= 2; return 1; },
   smoke: () => 1,
   // 폭발

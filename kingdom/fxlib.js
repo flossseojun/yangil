@@ -67,12 +67,12 @@ export function makeFx(ctx) {
   const FIN_SHAPES = ['dot', 'star', 'square', 'streak', 'heart'];
   // 친구 → [마무리 모션, 파편]: 같은 역할 안에서 차례로 돌려 겹치지 않게
   const FIN_OF = (() => {
-    // 공격 12종 × 파편 4종, 팀 8종 × 파편 5종: 순서대로 돌리면 58명 모두 다른 조합
-    const out = {}, cnt = { hit: 0, team: 0 };
-    ['striker', 'blaster', 'mage', 'tank', 'healer', 'support'].forEach(r => Object.keys(KITS).filter(id => KITS[id].role === r).forEach(id => {
+    // 공격 12종 × 파편 4종, 팀 8종 × 파편 5종: 순서대로 돌리면 59명 모두 다른 조합
+    const out = {}, cnt = { hit: 0, team: 0 }, LATE = ['seongmin'];   // 나중에 들어온 친구는 맨 뒤에 돌려서 다른 친구들 마무리가 안 바뀐다
+    ['striker', 'blaster', 'mage', 'tank', 'healer', 'support'].flatMap(r => Object.keys(KITS).filter(id => KITS[id].role === r && !LATE.includes(id)).map(id => [id, r])).concat(LATE.map(id => [id, KITS[id].role])).forEach(([id, r]) => {
       const team = ['tank', 'healer', 'support'].includes(r), list = Object.keys(team ? FIN_TEAM : FIN_HIT), n = cnt[team ? 'team' : 'hit']++;
       out[id] = [list[n % list.length], FIN_SHAPES[Math.floor(n / list.length) % (team ? 5 : 4)]];
-    }));
+    });
     return out;
   })();
   function finisher(s, teamSkill, id) {
@@ -256,6 +256,9 @@ export function makeFx(ctx) {
     yul: (u, k) => SFX.hoop(u, k),
     bojun: (u, k) => SFX.speedgun(u, k),
     sihyeon: (u, k) => SFX.ninjaLeaves(u, k),
+    // 공이 적들 둘레의 베이스 네 개를 한 바퀴 돌고 홈에서 터진다
+    seongmin: (u, k) => { const c = foeMid().add(V3(0, .5, 0)), B4 = [[-2.4, 0], [0, -2], [2.4, 0], [0, 2], [-2.4, 0]].map(([x, z]) => c.clone().add(V3(x, 0, z))), sp = iconSprite('baseball', .6 * k); sp.position.copy(B4[0]);
+      tween(.9, t => { const q = Math.min(3.999, t * 4), i = Math.floor(q); sp.position.lerpVectors(B4[i], B4[i + 1], q - i); sp.position.y += Math.abs(Math.sin(q * Math.PI)) * .9; }, () => { shockwave(V3(B4[0].x, 0, B4[0].z), '#7dff9e', 7 * k); SFX.confetti(u, k, ['#7dff9e', '#fffaf0', '#2f6b4a'], sp.position.clone()); scene.remove(sp); }); },
     intak: (u, k) => { const sp = iconSprite('baseball', .7 * k), p0 = foeMid().add(V3(0, 1, 0)); sp.position.copy(p0); tween(1, t => { sp.position.set(p0.x + t * 5, p0.y + t * 7, p0.z - t * 3); }, () => { SFX.confetti(u, k, ['#ffd23f', '#ff6a3a', '#7fd0ff'], sp.position.clone()); scene.remove(sp); }); },
     // 폭발
     yunsu: (u, k) => SFX.chain(u, k, '#ff8a3c'),

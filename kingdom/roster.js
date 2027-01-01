@@ -58,4 +58,5 @@ const ROSTER = [
   { id: "sihyeon", name: "정시현", role: "방송부 · 닌자 지망생", title: "닌자 수련 동료" },
   { id: "minjeong", name: "손민정", role: "학생회 만능 일꾼 · 공노비 모드", title: "학생회 동료" },
   { id: "intak", name: "정인탁", role: "야구 보기도 하기도 좋아하는 친구", title: "야구 직관 메이트" },
+  { id: "seongmin", name: "문성민", role: "야구 마스터 · 물구나무 장인", title: "물구나무 동지" },
 ];

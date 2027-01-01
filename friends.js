@@ -1012,6 +1012,31 @@ CAMEOS.sihyeon = MORE_CAMEOS.sihyeon; CAMEO_IDS.push('sihyeon');
 MORE_CAMEOS.minjeong = { name: '손민정', role: '학생회 만능 일꾼 · 공노비 모드', color: '#7a5bd6', desc: '검정 단발에 손에는 늘 결재 서류. 학생회 일이라면 행사 준비부터 포스터 붙이기까지 다 민정이 손을 거친다. 본인은 "나 학교 공노비야…"라고 하지만, 덕분에 학교 행사가 굴러간다.', title: '학생회 동료' };
 MORE_CAMEOS.intak = { name: '정인탁', role: '야구 보기도 하기도 좋아하는 친구', color: '#1f4f8b', desc: '곱슬기 있는 검정 머리. 야구 중계는 하루도 안 빼고 보고, 쉬는 시간엔 직접 배트를 휘두른다. 응원가도 전부 외워서 경기 얘기가 시작되면 멈추지 않는다.', title: '야구 직관 메이트' };
 ['minjeong', 'intak'].forEach(id => { CAMEOS[id] = MORE_CAMEOS[id]; CAMEO_IDS.push(id); });
+MORE_CAMEOS.seongmin = { name: '문성민', role: '야구 마스터 · 물구나무 장인', color: '#2f6b4a', desc: '야구 얘기만 나오면 눈이 반짝이는 야구 마스터. 못 하는 운동이 없는데 그중에서도 물구나무는 장인 수준이라, 복도 끝까지 손으로 걸어간다. 처음엔 조용해 보여도 친해지면 말이 끝없이 나오고, 노래도 돌아다니는 것도 좋아하는 착한 친구.', title: '물구나무 동지' };
+CAMEOS.seongmin = MORE_CAMEOS.seongmin; CAMEO_IDS.push('seongmin');
+CAMEO_ROLLING.seongmin = ['졸업 축하해! 거꾸로 봐도 축하해!', '처음엔 말도 잘 못 걸었는데, 지금은 너랑 말하다 해가 져.', '나중에 만나면 또 물구나무 대결하자. 연습해 와!'];
+MORE_CAMEO_EVENTS.seongmin = [
+    { title: '거꾸로 선 아침', text: '교실 문을 열었더니 문성민이 뒤쪽 벽에 기대지도 않고 물구나무를 서 있다. "어, 왔어? 거꾸로 봐도 너인 줄 알았어."',
+      choices: [
+        { label: '옆에서 같이 도전한다', run: s => { G.grow('stamina', 3); return '세 번 넘어지고 네 번째에 2초 버텼다. 성민이가 나보다 더 크게 기뻐했다.'; } },
+        { label: '몇 초나 버티는지 재 준다', run: s => { G.grow('social', 2); G.absurd(); return '종이 칠 때까지 안 내려왔다. 선생님이 거꾸로 된 인사를 받으셨다.'; } }
+      ] },
+    { title: '점심시간 야구', text: '성민이가 글러브를 끼고 운동장에서 손을 흔든다. "한 명만 더 있으면 돼. 진짜 딱 한 명!"',
+      choices: [
+        { label: '외야를 맡는다', run: s => { G.grow('stamina', 3); return '높이 뜬 공을 겨우 잡았다. 성민이가 멀리서 "나이스 캐치!"를 외쳤다.'; } },
+        { label: '응원을 맡는다', run: s => { G.grow('social', 2); G.fat(-5); return '성민이가 안타를 치고 1루에서 물구나무를 섰다. 구경하던 애들이 다 웃었다.'; } }
+      ] },
+    { title: '말이 터진 날', text: '처음엔 조용하던 성민이가 집 가는 길에 말을 멈추지 않는다. "그래서 그 경기가 어떻게 됐냐면, 아 맞다, 그 전에…"',
+      choices: [
+        { label: '끝까지 들어 준다', run: s => { G.grow('social', 3); return '야구에서 노래로, 노래에서 맛집으로. 헤어질 때 성민이가 "오늘 진짜 재밌었다"고 했다.'; } },
+        { label: '동네를 한 바퀴 더 돈다', run: s => { G.grow('stamina', 2); G.fat(-6); return '얘기가 안 끝나서 한 바퀴, 또 한 바퀴. 몰랐던 골목을 세 개나 찾았다.'; } }
+      ] },
+    { title: '물구나무 동지의 약속', text: '졸업 날, 성민이가 운동장 한가운데에서 손바닥을 턴다. "마지막으로 한 번 더. 이번엔 같이 서자."',
+      choices: [
+        { label: '같이 물구나무를 선다', run: s => { G.grow('stamina', 2); G.grow('social', 2); return '거꾸로 본 학교는 처음 보는 곳 같았다. 둘이 동시에 넘어져서 한참 웃었다.'; } },
+        { label: '졸업 사진을 거꾸로 찍는다', run: s => { G.add('luck', 3); G.grow('social', 2); return '사진 속 성민이만 거꾸로다. 지금도 그 사진이 제일 좋다.'; } }
+      ] },
+];
 Object.assign(CAMEO_ROLLING, {
   minjeong: ['졸업 축하해! 이제 학생회 서류 안 봐도 된다 ㅠㅠ', '행사 준비 같이 해 줘서 진짜 살았어. 너 없었으면 공노비 과로사했을 거야.', '어디서 뭘 하든, 네가 부르면 결재 도장 들고 달려갈게.'],
   intak: ['졸업 축하해! 개막전 직관 가자.', '같이 본 역전 홈런, 평생 못 잊어.', '언젠가 같이 야구장 응원석에서 목 터지게 응원하자. 그게 약속이야.'],
@@ -1721,6 +1746,8 @@ TALK_MORE.sihyeon = ['…닌닌.', '방금 나 못 봤지?', '수리검 하나 �
 TALK_SIG.minjeong = ['나 지금 공노비 근무 중… 도와줄 거야?', 'likes:sincere'];
 TALK_SIG.intak = ['어제 경기 봤어? 9회 말 진짜 미쳤어.', 'likes:playful'];
 TALK_MORE.minjeong = ['나 학교 공노비야…', '포스터 붙이는 거 도와줄래?', '오늘도 학생회실 야근이야.', '초코우유가 내 월급이야.', '너 학생회 들어와. 진심이야.', '너랑 하면 일이 금방 끝나.', '네 덕분에 행사가 굴러가.', '졸업해도 같이 일하자. …아니 놀자.'];
+TALK_SIG.seongmin = ['친해지면 나 말 진짜 많아. 각오해.', 'likes:playful'];
+TALK_MORE.seongmin = ['야구 한 판 할래?', '물구나무 가르쳐 줄까?', '오늘은 어디로 돌아다닐까?', '이 노래 좋지? 같이 부르자.', '게임 한 판만. 진짜 한 판만.', '너한텐 말이 술술 나와.', '거꾸로 봐도 너는 좋은 애야.', '어른 돼도 물구나무 대결하자.'];
 TALK_MORE.intak = ['어제 경기 봤어?', '응원가 알려 줄까?', '쉬는 시간에 배팅하자.', '오늘 감 좋아.', '직관 같이 갈래?', '너랑 보면 꼭 이기더라.', '야구장엔 치킨이지.', '개막전은 무조건 같이 가.'];
 CAMEO_IDS.filter(id => !CAMEOS[id].fixed).forEach(id => {
   const c = CAMEOS[id], sig = TALK_SIG[id] || ['오늘도 좋은 하루!', 'likes:sincere'];
