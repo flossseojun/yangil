@@ -663,6 +663,16 @@
   #op .op-sub { position: absolute; left: 50%; bottom: max(44px, 11vh); transform: translate(-50%, 8px); margin: 0; padding: 10px 22px; border-radius: 14px; background: rgba(20, 18, 15, .62); color: #fffaf0; font: 24px/1.3 Maple, sans-serif; white-space: nowrap; opacity: 0; transition: opacity .5s, transform .5s; }
   #op .op-sub.on { opacity: 1; transform: translate(-50%, 0); }
   #op .op-skip { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); pointer-events: auto; padding: 8px 16px; border: 2px solid #fffaf0; border-radius: 999px; background: rgba(20, 18, 15, .5); color: #fffaf0; font: 15px Maple, sans-serif; }
+/* 가게 카드 */
+#shopcard { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 12px; max-width: min(92vw, 440px); padding: 10px 14px; background: #fffaf0; color: #231c17; border: 3px solid #231c17; border-radius: 14px; cursor: pointer; }
+#shopcard[hidden] { display: none; }
+#shopcard small { display: block; font: 12px MapleL, sans-serif; }
+#shopcard b { display: block; font: 18px Maple, sans-serif; }
+#shopcard em { display: block; font: normal 12px MapleL, sans-serif; color: #5a4f45; }
+#shopcard .sc-ic { flex: none; display: grid; place-items: center; width: 52px; height: 52px; background: #ffd23f; border: 2px solid #231c17; border-radius: 50%; }
+#shopcard .sc-f { flex: none; text-align: center; padding-left: 12px; border-left: 2px dashed #c9bfae; }
+#shopcard .sc-f img { width: 44px; height: 44px; object-fit: contain; }
+#shopcard .sc-f b { font-size: 13px; }
 </style>
 </head>
 <body>
@@ -701,17 +711,17 @@
 <script src="livelooks.js?v=1798824133"></script>
 <script src="../fullbody.js?v=1798824133"></script>
 <script src="roster.js?v=1798824133"></script>
-<script src="yangpyeong.js?v=1798824133"></script>
+<script src="yangpyeong.js?v=1798830005"></script>
 <script src="kits.js?v=1798824133"></script>
 <script src="campus.js?v=1798824133"></script>
-<script src="town.js?v=1798830004"></script>
+<script src="town.js?v=1798830005"></script>
 <script src="wear.js?v=1798824133"></script>
 <script src="profiles.js?v=1798824133"></script>
-<script src="ui.js?v=1798830004"></script>
+<script src="ui.js?v=1798830005"></script>
 <script src="raid.js?v=1798824133"></script>
 <script src="social.js?v=1798824133"></script>
 <script src="socialnet.js?v=1798824133"></script>
-<script src="cardui.js?v=1798830004"></script>
+<script src="cardui.js?v=1798830005"></script>
 <script src="push.js?v=1798824133"></script>
 <script src="cloud.js?v=1798824133"></script>
 <script src="audio.js?v=1798824133"></script>
@@ -726,7 +736,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1798830004"></script>
+<script type="module" src="kingdom.js?v=1798830005"></script>
 <script type="module">if (!window.__opening) import('./notebook.js?v=1798824133');</script>
 </body>
 </html>

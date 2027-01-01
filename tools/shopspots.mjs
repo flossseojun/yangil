@@ -28,11 +28,21 @@ export function place() {
     const ok = (x, z, lvl) => !done.some(p => Math.max(Math.abs(p.px - x), Math.abs(p.pz - z)) < p.h + o.h + .1) && (o.wet || (!inWater(x, z) && !onRail(x, z, o.h * .8) && !onRoad(x, z, o.h * lvl)));
     let hit = null; for (const [lvl, max] of [[.85, 3], [.6, 4], [.3, 5], [0, 7], [.3, 11], [-9, 11]]) { hit = C.find(c => c[2] <= max && ok(c[0], c[1], lvl)); if (hit) break; }
     if (!hit) throw new Error('자리 없음 ' + o.name);
-    o.px = hit[0]; o.pz = hit[1]; o.off = hit[2]; done.push(o); (out[o.id] = out[o.id] || [])[o.q] = [o.px, o.pz, o.s, ...(opt(o).isle ? [1] : [])];
+    o.px = hit[0]; o.pz = hit[1]; o.off = hit[2]; done.push(o); (out[o.id] = out[o.id] || [])[o.q] = [o.px, o.pz, o.s];
   });
   return { all, out };
 }
+// 동네에서 다음 동네까지 진짜 도로를 따라가는 길 (큰길을 더 좋아하는 가장 짧은 길)
+export function roads(pts) {
+  const id = new Map(), P = [], E = [], node = (x, z) => { const k = x + ',' + z; if (!id.has(k)) { id.set(k, P.length); P.push([x, z]); E.push([]); } return id.get(k); };
+  M.R.forEach(([c, , r]) => { for (let k = 0; k + 3 < r.length; k += 2) { const a = node(r[k], r[k + 1]), b = node(r[k + 2], r[k + 3]), w = Math.hypot(r[k] - r[k + 2], r[k + 1] - r[k + 3]) * [2, 1.3, 1, 1][c]; E[a].push([b, w]); E[b].push([a, w]); } });
+  const comp = P.map(() => -1); let best = 0, size = {}; P.forEach((_, s) => { if (comp[s] >= 0) return; const q = [s]; comp[s] = s; size[s] = 0; while (q.length) { const u = q.pop(); size[s]++; E[u].forEach(([v]) => { if (comp[v] < 0) { comp[v] = s; q.push(v); } }); } if (size[s] > (size[best] || 0)) best = s; });
+  const near = ([x, z]) => { let b = -1, d = 1e9; P.forEach((p, k) => { const q = Math.hypot(p[0] - x, p[1] - z); if (comp[k] === best && q < d) { d = q; b = k; } }); return b; };
+  const thin = (p, e) => { if (p.length < 3) return p; const [a, b] = [p[0], p[p.length - 1]]; let m = 0, k = 0; p.forEach((q, i) => { const d = dSeg(q[0], q[1], [...a, ...b]); if (d > m) { m = d; k = i; } }); return m < e ? [a, b] : [...thin(p.slice(0, k + 1), e).slice(0, -1), ...thin(p.slice(k), e)]; };
+  return pts.slice(1).map((to, n) => { const s = near(pts[n]), t = near(to), D = P.map(() => 1e9), F = [], Q = new Set([s]); D[s] = 0; while (Q.size) { let u = -1; Q.forEach(v => { if (u < 0 || D[v] < D[u]) u = v; }); Q.delete(u); if (u === t) break; E[u].forEach(([v, w]) => { if (D[u] + w < D[v]) { D[v] = D[u] + w; F[v] = u; Q.add(v); } }); } const o = [P[t]]; for (let u = t; u !== s;) { u = F[u]; o.unshift(P[u]); } return thin(o, .3).flat().map(v => Math.round(v * 10) / 10); });
+}
 if (process.argv[1] && process.argv[1].endsWith('shopspots.mjs')) {
   const { all, out } = place(); for (const id in RAW) console.log(`  ${(id + ':').padEnd(11)}${JSON.stringify(out[id])},`);
+  const T = {}; new Function('window', read('kingdom/town.js'))(T); console.log('};\nconst TRAIL = ['); T.DISTRICTS.forEach((d, i) => { if (!i) T.R = roads([[21, 26], ...T.DISTRICTS.map(q => q.at)]); console.log(`  ${JSON.stringify(T.R[i])},`); });
   console.error(all.filter(o => o.off > 2).map(o => `${o.name} ${o.off.toFixed(1)}칸`).join(' · '));
 }

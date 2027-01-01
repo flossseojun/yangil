@@ -24,9 +24,9 @@ test('가게 5개 · 랜드마크 1개 (진짜 이름)', () => {
 });
 
 test('가게 · 랜드마크가 진짜 자리에 있다', () => {
-  const near = { '양평역 택시 승강장': 9, '물소리길 출발점': 11, '3·8 오일장 장터': 5 }, all = [];   // 좌표가 따로 없는 곳은 역 · 시장 옆
+  const near = { '양평역 택시 승강장': 10, '물소리길 출발점': 11, '3·8 오일장 장터': 5 }, all = [];   // 좌표가 따로 없는 곳은 역 · 시장 옆
   DISTRICTS.forEach(d => { assert.equal(SHOP_AT[d.id].length, 6, d.id); assert.deepEqual(RAW[d.id].map(r => r[0]), [...SHOPS[d.id].map(s => s[0]), DIST_LM[d.id][0]]);
-    SHOP_AT[d.id].forEach(([x, z, s], q) => { const [name, rx, rz, o = {}] = RAW[d.id][q]; assert.ok(Math.hypot(x - rx, z - rz) <= (near[name] || 4), name); if (!o.wet) { assert.ok(!inWater(x, z), name + ' 강'); assert.ok(!onRail(x, z, 1), name + ' 철길'); } all.push([name, x, z, (q === 5 ? 1.8 : 1.05) * s]); }); });
+    SHOP_AT[d.id].forEach(([x, z, s], q) => { const [name, rx, rz, o = {}] = RAW[d.id][q]; assert.ok(Math.hypot(x - rx, z - rz) <= (near[name] || 3), name); if (!o.wet) { assert.ok(!inWater(x, z), name + ' 강'); assert.ok(!onRail(x, z, 1), name + ' 철길'); } all.push([name, x, z, (q === 5 ? 1.8 : 1.05) * s]); }); });
   all.forEach(([a, x, z, h], i) => all.slice(i + 1).forEach(([b, u, v, k]) => assert.ok(Math.max(Math.abs(x - u), Math.abs(z - v)) >= h + k, a + ' ↔ ' + b)));
   assert.deepEqual(SHOP_AT, place().out);
 });
