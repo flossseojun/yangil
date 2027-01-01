@@ -24,3 +24,7 @@ test('detail parts', () => {
   assert.deepEqual(r.av, av);
 });
 test('old true nose value is not written', () => assert.ok(!LOOKS.code('가', { nose: true }).includes('nose')));
+test('line breaks inside a pasted code', () => {
+  const r = LOOKS.parse('보낸다\n양일외모 v2 | 가\n | shape=long,\nbangs=up | 메모\n끝!');
+  assert.deepEqual(r, { name: '가', av: { shape: 'long', bangs: 'up' }, memo: '메모' });
+});

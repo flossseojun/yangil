@@ -31,9 +31,10 @@
     return `양일외모 v2 | ${clean(name) || '이름 없음'} | ${parts.join(', ')} | ${clean(memo)}`;
   }
   function parse(text) {
-    const line = String(text || '').split('\n').find(l => l.includes('양일외모 v2'));
-    if (!line) return null;
-    const [, name = '', body = '', memo = ''] = line.slice(line.indexOf('양일외모 v2')).split('|').map(s => s.trim());
+    const t = String(text || ''), at = t.indexOf('양일외모 v2');
+    if (at < 0) return null;
+    // 붙여 넣다가 코드 중간에 줄이 바뀌어도 읽는다. 특징은 첫 줄까지만
+    const [, name = '', body = '', memo = ''] = t.slice(at).split('|').map(s => s.trim().split('\n')).map((l, i) => i === 3 ? l[0].trim() : l.join(' ').trim());
     const av = {};
     body.split(',').forEach(s => { const [k, v] = s.split('=').map(x => x.trim()); if (has(k, v)) av[k] = v; });
     return { name, av, memo };

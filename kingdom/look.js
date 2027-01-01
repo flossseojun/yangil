@@ -1,6 +1,6 @@
 // 내 외모 고르기: 이름 → 그림을 눌러 바로 입혀 보기 → 코드 복사
 import { shot, openStudio } from './chibishot.js';
-import { defaultBangs } from './chibi3d.js';
+import { defaultBangs, NO_BANGS } from './chibi3d.js';
 
 const $ = s => document.querySelector(s), DRAFT = 'yangil.look.draft';
 // 칸마다: 안에 든 항목 · 무대 카메라 · 작은 그림 거리와 각도
@@ -43,8 +43,10 @@ const keep = () => { try { localStorage.setItem(DRAFT, JSON.stringify({ id, code
 const itemsOf = k => k === 'frame' ? [['none', '안 써'], ...LOOKS.PARTS.frame.items] : LOOKS.PARTS[k].items;
 const valOf = k => k === 'frame' && av.acc !== 'glasses' ? 'none' : av[k];
 const withOpt = (a, k, v) => k === 'frame' ? Object.assign({}, a, v === 'none' ? { acc: 'none' } : { acc: 'glasses', frame: v }) : Object.assign({}, a, { [k]: v });
+// 졸린 · 윙크 표정은 눈을 감고 있으니, 눈을 고를 땐 뜨게 한다
+const openEyes = a => ['eyes', 'eyeSize'].includes(sub) && ['sleepy', 'wink'].includes(a.face) ? Object.assign({}, a, { face: 'smile' }) : a;
 // 지금 머리 · 안경에서 티가 안 나는 항목은 숨긴다
-const subsOf = c => CATS[c].subs.filter(k => !(k === 'bangs' && ['curly', 'buzz'].includes(av.hair)) && !(k === 'volume' && av.hair === 'buzz') && !(k === 'frameColor' && av.acc !== 'glasses'));
+const subsOf = c => CATS[c].subs.filter(k => !(k === 'bangs' && NO_BANGS.includes(av.hair)) && !(k === 'volume' && av.hair === 'buzz') && !(k === 'frameColor' && av.acc !== 'glasses'));
 
 /* ───────── 화면 ───────── */
 function showNames() {
@@ -83,7 +85,7 @@ function paintThumbs(items) {
   const next = () => {
     const t0 = performance.now();
     while (me === job && i < items.length && performance.now() - t0 < 30) {
-      const look = withOpt(av, sub, items[i][0]), key = id + o.kind + o.turn + JSON.stringify(look);
+      const look = withOpt(openEyes(av), sub, items[i][0]), key = id + o.kind + o.turn + JSON.stringify(look);
       if (!thumbs.has(key)) { if (thumbs.size > 150) thumbs.clear(); thumbs.set(key, shot(id, Object.assign({ look }, o))); }
       imgs[i++].src = thumbs.get(key);
     }
@@ -120,7 +122,7 @@ document.addEventListener('click', e => {
   if (d.id) start(d.id);
   else if (d.cat) { cat = d.cat; sub = CATS[cat].subs[0]; showEdit(); }
   else if (d.sub) { sub = d.sub; showEdit(); }
-  else if (d.opt) { if (d.opt !== valOf(sub)) { wear(withOpt(av, sub, d.opt)); showEdit(); } }
+  else if (d.opt) { if (d.opt !== valOf(sub)) { wear(withOpt(openEyes(av), sub, d.opt)); showEdit(); } }
   else if (b.id === 'next' || b.id === 'prev') { page += b.id === 'next' ? 1 : -1; showNames(); }
   else if (b.id === 'undo') { av = past.pop(); keep(); studio.set(id, av, true); showEdit(); }
   else if (b.id === 'rand') { wear(random()); showEdit(); }
