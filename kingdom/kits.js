@@ -78,6 +78,7 @@ const KITS = {
   sihyeon: K('striker', '연막 은신술', 'shuriken', 'broadcast', 'bcast'),
   minjeong: K('support', '결재 폭풍', 'book'),
   intak: K('striker', '끝내기 홈런', 'baseball', 'sport', 'sport'),
+  seongmin: K('striker', '거꾸로 도루', 'baseball', 'sport', 'sport'),
 };
 const kitOf = id => KITS[id] || K('striker', '전력 질주', 'ball');
 
@@ -229,6 +230,7 @@ const SKILL_SPEC = {
   baekho: S('wave', 'lightstick', '#ff9ad5', { weak: 4, buff: 6, gauge: .2, say: '응원봉 파도!' }),
   namjiho: S('wave', 'laugh', '#ffd779', { weak: 4, confuse: 2, buff: 4, say: '장난 작전 개시!' }),
   minjeong: S('rain', 'book', '#b48bff', { weak: 4, n: 8, dmg: 0, gauge: .35, buff: 4, say: '결재 완료! 다들 출동!' }),
+  seongmin: S('dash', 'baseball', '#7dff9e', { n: 2, dmg: 680, stun: 2.5, jump: 1.8, say: '거꾸로 도루!' }),
   intak: S('shoot', 'baseball', '#ffd779', { n: 1, dmg: 1450, stun: 2.5, dur: .3, size: .8, say: '끝내기 홈런!' }),
 };
 const ROLE_SPEC = { tank: S('aura', 'shield', '#7fb3ff', { shield: 900, taunt: 6 }), striker: S('shoot', 'soccer', '#fff', { dmg: 1300, stun: 2.5, low: true }), blaster: S('lob', 'flask', '#ff8a3c', { dmg: 1500, burn: 5 }), mage: S('beam', 'star', '#b48bff', { n: 4, dmg: 650 }), healer: S('aura', 'cross', '#7dff9e', { heal: .35 }), support: S('wave', 'note', '#ffd779', { buff: 6, gauge: .2 }) };
@@ -263,6 +265,7 @@ const UNIQUE = {
   yul: ['clutch', '클러치', '크리티컬 확률 +40%'],
   bojun: ['strikeout', '삼진', '기절 시간 2배'],
   sihyeon: ['smoke', '연막', '3초 동안 적이 우리를 못 맞힘'],
+  seongmin: ['upside', '거꾸로 힘', '내 체력이 낮을수록 스킬 피해가 커짐 (최대 2배)'],
   intak: ['walkoff', '끝내기', '마지막 적이나 체력 30% 이하 보스에게 피해 3배'],
   // 폭발
   yunsu: ['chain', '연쇄 폭발', '6초 동안 쓰러진 적이 터져서 주변 적까지 피해'],
@@ -466,7 +469,7 @@ const PERK = {
   yuchan: ['front', '의리로 버티기', { hp: 1.2, guard: .9 }], hyunsu: ['front', '무늬만 일진', { guard: .8, atk: 1.1 }], beomsik: ['front', '큰형 어깨', { hp: 1.3 }], kimhyeonseo: ['front', '높은 블로킹', { guard: .8 }], junyoung: ['front', '로봇 장갑', { hp: 1.15, guard: .9 }],
   eunseong: ['front', '에너지 폭발', { atk: 1.2 }], soyul: ['front', '골밑 장악', { hp: 1.15, atk: 1.1 }], hyunwoo: ['mid', '이론상 완벽', { cd: .85 }], jio: ['mid', '왼발 크로스', { gauge: .4 }], sion: ['mid', '댄스 리듬', { cd: .85 }],
   munyunsu: ['front', '텐션 100%', { atk: 1.2 }], hyeonseo: ['front', '메시 드리블', { atk: 1.15, guard: .9 }], minah: ['front', '할리 돌진', { atk: 1.2 }], wooseok: ['front', '업어치기 자세', { hp: 1.15, atk: 1.1 }], jeonggyu: ['front', '돌파 본능', { atk: 1.2 }],
-  seoeun: ['mid', '도움닫기', { gauge: .4 }], yul: ['back', '3점 라인', { atk: 1.25 }], bojun: ['back', '마운드', { atk: 1.2 }], sihyeon: ['back', '연막 은신', { guard: .7 }], intak: ['front', '끝내기 타석', { atk: 1.2 }],
+  seoeun: ['mid', '도움닫기', { gauge: .4 }], yul: ['back', '3점 라인', { atk: 1.25 }], bojun: ['back', '마운드', { atk: 1.2 }], sihyeon: ['back', '연막 은신', { guard: .7 }], intak: ['front', '끝내기 타석', { atk: 1.2 }], seongmin: ['front', '물구나무 준비 운동', { hp: 1.1, atk: 1.15 }],
   seojun: ['back', '부장의 코딩', { atk: 1.2, cd: .9 }], yunbo: ['back', '보조선 한 줄', { cd: .85 }], younggeun: ['mid', '스피치 무대', { atk: 1.15 }], sia: ['back', '별빛 관측', { cd: .85 }], hayeon: ['back', '설계도 펼치기', { atk: 1.2 }],
   taejeong: ['back', '레이드 경험', { gauge: .4 }], leeyunho: ['back', '체크메이트', { atk: 1.25 }], suae: ['back', '천장 확정', { gauge: .5 }],
   yunsu: ['back', '실험실 거리두기', { atk: 1.2 }], yejin: ['mid', 'F1 피트인', { cd: .85 }], jaejun: ['back', '아이언 리액터', { atk: 1.2 }], taeyeol: ['back', '수질 분석', { cd: .85 }], jiho: ['back', '물로켓 발사대', { atk: 1.2 }],

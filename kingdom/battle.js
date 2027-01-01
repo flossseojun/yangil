@@ -459,6 +459,7 @@ function uqCast(u, q, s) {
     case 'groove': team.forEach(x => { if (x !== u) x.gauge = Math.min(1, x.gauge + .15 * Q); }); break;
     case 'tension': u.stack = Math.min(5, (u.stack || 0) + 1); mul *= 1 + .15 * Q * u.stack; uqPop(u, `텐션 ${u.stack}단계`); return mul;
     case 'push': live.forEach(m => { m.pos.x = Math.min(9.5, m.pos.x + 2.5); if (m.cast) cutCast(m); m.castCd = (m.castCd || 0) + 2; }); if (!live.length) { B.bombT += 3; B.slamT += 1.5; } break;
+    case 'upside': mul *= 1 + Q * (1 - Math.max(0, u.hp) / u.max); if (mul > 1.1) uqPop(u, '거꾸로 힘'); return mul;
     case 'strikeout': if (s.stun) s.stun *= 2; break;
     case 'chain': UQ.chainT = T(6); break;
     case 'turbo': UQ.burnHit = T(6); break;

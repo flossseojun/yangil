@@ -206,6 +206,7 @@ Object.assign(FRIEND_LOOKS, {
   sihyeon:     { av: { hair: 'bob', hairColor: '#7a4b2a', skin: '#fcebdf', face: 'proud', acc: 'none', eyes: 'sharp', lash: true } },
   minjeong:    { av: { hair: 'bob', hairColor: '#1e1b1a', skin: '#fcebdf', face: 'smile', acc: 'none', eyes: 'droop', lash: true } },
   intak:       { av: { hair: 'curly', hairColor: '#1e1b1a', skin: '#f6dcc6', face: 'smile', acc: 'none', eyes: 'round' } },
+  seongmin:    { av: { hair: 'short', hairColor: '#1e1b1a', skin: '#f6dcc6', face: 'smile', acc: 'none', eyes: 'normal' } },   // 생김새는 답변에 없어서 무난하게. 본인이 고르면 바뀐다
   yuna:        { av: { hair: 'long', hairColor: '#7a4b2a', skin: '#f6dcc6', face: 'smile', acc: 'none', eyes: 'round', lash: true } },
 });
 const lookOf = id => FRIEND_LOOKS[id] || { av: randomAvatar('m', typeof seededRng === 'function' ? seededRng('look-' + id) : Math.random) };

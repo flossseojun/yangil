@@ -27,12 +27,12 @@ await p.addInitScript(() => {
 });
 const res = await p.goto('http://yangil.local/kingdom/look.html');
 assert.equal(res.status(), 200, 'look.html 있음');
-// 1) 이름 고르기: 두 쪽을 넘기면 친구 57명이 다 있고, 만든 사람은 없다
+// 1) 이름 고르기: 두 쪽을 넘기면 친구 58명이 다 있고, 만든 사람은 없다
 await p.waitForSelector('#names [data-id]');
 const shown = () => p.$$eval('#names [data-id]', l => l.map(e => e.dataset.id));
 const all = new Set(await shown());
 await p.click('#next'); (await shown()).forEach(x => all.add(x));
-assert.equal(all.size, 57); assert.ok(!all.has('seojun'));
+assert.equal(all.size, 58); assert.ok(!all.has('seojun'));
 const fits = () => p.evaluate(() => document.documentElement.scrollHeight <= innerHeight && [...document.querySelectorAll('button, textarea, input')].every(e => { const r = e.getBoundingClientRect(); return !r.height || (r.bottom <= innerHeight + .5 && r.right <= innerWidth + .5 && r.left >= 0 && r.top >= 0); }));
 assert.ok(await fits(), '이름 화면');
 await p.goto('http://yangil.local/kingdom/look.html?id=ryun');

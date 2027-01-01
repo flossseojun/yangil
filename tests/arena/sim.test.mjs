@@ -42,10 +42,10 @@ test('이벤트: 시작하면 공격 · 스킬 · 끝 이벤트가 나옴', () =
 
 const { ARENA_UQ } = await import('../../kingdom/arenasim.js');
 const ALL = Object.keys(KITS);
-test('★ 58개 모두 편 기준 효과가 있음', () => {
+test('★ 59개 모두 편 기준 효과가 있음', () => {
   Object.keys(UNIQUE).forEach(id => assert.equal(typeof ARENA_UQ[UNIQUE[id][0]], 'function', id));
 });
-test('58명을 양쪽에 세워도 오류 없이 끝나고, 모두 ★ 효과를 한 번 이상 씀', () => {
+test('59명을 양쪽에 세워도 오류 없이 끝나고, 모두 ★ 효과를 한 번 이상 씀', () => {
   const seen = new Set();
   for (let i = 0; i < ALL.length; i += 5) {
     const A = ALL.slice(i, i + 5), B = ALL.slice((i + 5) % ALL.length, (i + 5) % ALL.length + 5).filter(x => !A.includes(x));

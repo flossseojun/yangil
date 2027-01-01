@@ -197,7 +197,7 @@ service cloud.firestore {
     // 친구 모습: id = 친구 id(kingdom/roster.js, 염서준은 뺌). 고른 값만 적힌 짧은 글이라 아무 말이나 쓸 수 없다.
     // 누구나 읽고, 처음 저장한 사람(by)만 다시 바꾼다. 관리자는 모두 바꾸거나 풀 수 있다(code · by를 비움).
     function lookOk(d, id) {
-      return id in ['ryun', 'yejun', 'mingyeol', 'jaewon', 'jiyong', 'geonwoo', 'yunsu', 'eunseong', 'yunbo', 'isan', 'soyul', 'siwoo', 'hyunwoo', 'jio', 'younggeun', 'sia', 'yejunsim', 'jejun', 'sihun', 'hyeongseop', 'sion', 'seongjun', 'yuchan', 'yejin', 'seoan', 'jaejun', 'taeyeol', 'munyunsu', 'hyeonseo', 'yunho', 'hayeon', 'minah', 'wooseok', 'taejeong', 'sangwoong', 'hyunsu', 'leeyunho', 'suae', 'beomsik', 'jiho', 'kimhyeonseo', 'jeonggyu', 'taegeon', 'junyoung', 'seoeun', 'jaehee', 'yul', 'sunbi', 'yuna', 'baekho', 'yeonju', 'bojun', 'namjiho', 'seungmin', 'sihyeon', 'minjeong', 'intak']
+      return id in ['ryun', 'yejun', 'mingyeol', 'jaewon', 'jiyong', 'geonwoo', 'yunsu', 'eunseong', 'yunbo', 'isan', 'soyul', 'siwoo', 'hyunwoo', 'jio', 'younggeun', 'sia', 'yejunsim', 'jejun', 'sihun', 'hyeongseop', 'sion', 'seongjun', 'yuchan', 'yejin', 'seoan', 'jaejun', 'taeyeol', 'munyunsu', 'hyeonseo', 'yunho', 'hayeon', 'minah', 'wooseok', 'taejeong', 'sangwoong', 'hyunsu', 'leeyunho', 'suae', 'beomsik', 'jiho', 'kimhyeonseo', 'jeonggyu', 'taegeon', 'junyoung', 'seoeun', 'jaehee', 'yul', 'sunbi', 'yuna', 'baekho', 'yeonju', 'bojun', 'namjiho', 'seungmin', 'sihyeon', 'minjeong', 'intak', 'seongmin']
         && d.keys().hasOnly(['code', 'by', 'ts']) && d.code is string && d.code.size() <= 800 && d.code.matches('^[-#=,a-zA-Z0-9]*$')
         && d.by is string && d.by.size() <= 128 && d.ts == request.time;
     }
