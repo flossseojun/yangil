@@ -31,6 +31,11 @@ test('가게 · 랜드마크가 진짜 자리에 있다', () => {
   assert.deepEqual(SHOP_AT, place().out);
 });
 
+test('가게마다 간판 아이콘이 있다', () => {
+  const ui = fs.readFileSync(new URL('../../kingdom/ui.js', import.meta.url), 'utf8');
+  DISTRICTS.forEach(d => { assert.equal(globalThis.SHOP_IC[d.id].length, 5, d.id); globalThis.SHOP_IC[d.id].forEach(k => assert.ok(new RegExp(`(^|[\\s,{])${k}: ['"\x60]`, 'm').test(ui), k)); });
+});
+
 test('예전 지어낸 이름 없음', () => {
   const dir = new URL('../../kingdom/', import.meta.url);
   for (const f of ['kingdom.js', 'town.js', 'notebook.js', 'ui.js']) {

@@ -1,6 +1,8 @@
 // 양일 캠퍼스 손그림 아이콘 (이모지 대신). 굵은 잉크 선 + 납작한 색.
 const INK = '#231c17';
 const ICON_PATHS = {
+  m_chicken: '<path d="M13.5 13.5C9 17 4.5 13 7 8s9-6 12-3 1 8-5.5 8.5z" fill="#e9a35a"/><path d="M8 14l-3.5 3.5" stroke-width="3.4"/><circle cx="3.8" cy="17" r="1.6" fill="#fffaf0"/><circle cx="5.8" cy="19.5" r="1.6" fill="#fffaf0"/><path d="M10.5 8c1-1.5 2.5-2 4-2" stroke="#fff1d2" stroke-width="1.6"/>',
+  m_pizza: '<path d="M3 6.5c6-3.5 12-3.5 18 0L12 21z" fill="#ffd23f"/><path d="M3 6.5c6-3.5 12-3.5 18 0" stroke="#c9843c" stroke-width="3"/><circle cx="9.5" cy="10" r="1.5" fill="#e5484d" stroke-width="1.2"/><circle cx="14" cy="11.5" r="1.5" fill="#e5484d" stroke-width="1.2"/><circle cx="12" cy="16" r="1.2" fill="#e5484d" stroke-width="1.2"/>',
   // 적 역할 · 별 조건 · 안내 (전략 전투)
   // 양평 명물
   m_bowl: '<path d="M3 11h18a9 7 0 0 1-18 0z" fill="#f2d9b0"/><path d="M5.5 11c1.5-2 4-2 6.5 0s5 2 6.5 0" stroke="#e5484d" stroke-width="2"/><path d="M8 4.5c0 1.5 1.5 1.5 1.5 3M12 3.5c0 1.5 1.5 1.5 1.5 3" stroke-width="1.6"/>',

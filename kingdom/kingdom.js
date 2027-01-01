@@ -170,6 +170,8 @@ const townU = { uRestore: { value: 0 }, uDist: { value: new Array(12).fill(0) },
 let townBase = null;
 // 가게 · 랜드마크의 진짜 자리 (town.js SHOP_AT): 번호 = 동네 × 6 + 스테이지 - 1, 랜드마크는 5
 const SPOT = DISTRICTS.flatMap((d, i) => SHOP_AT[d.id].map(([x, z, s, isle], q) => ({ x, z, s, isle, i, q, h: q === 5 ? 1.7 * s : 1.05 * s }))), ownBld = [];
+// 가게 문은 가장 가까운 진짜 길을 본다 (공원 · 놀이터 · 쉼터는 그대로)
+SPOT.forEach(p => { p.a = 0; if (p.q === 5 || typeof YP_MAP === 'undefined' || ['play', 'camp', 'green'].includes(SHOPS[DISTRICTS[p.i].id][p.q][1])) return; let bd = 1e9; YP_MAP.R.forEach(([, , r]) => { for (let k = 0; k + 3 < r.length; k += 2) { const dx = r[k + 2] - r[k], dz = r[k + 3] - r[k + 1], t = Math.max(0, Math.min(1, ((p.x - r[k]) * dx + (p.z - r[k + 1]) * dz) / (dx * dx + dz * dz || 1))), ex = r[k] + dx * t - p.x, ez = r[k + 1] + dz * t - p.z, q = Math.hypot(ex, ez); if (q > .05 && q < bd) { bd = q; p.a = Math.atan2(ex, ez); } } }); });
 const nearSpot = (x, z, m) => SPOT.some(p => Math.abs(p.x - x) < p.h + m && Math.abs(p.z - z) < p.h + m);
 const spotsOn = f => { const out = []; SPOT.forEach((p, k) => { let c = false, hit = false; for (let a = 0, b = f.length - 2; a < f.length; b = a, a += 2) { if ((f[a + 1] > p.z) !== (f[b + 1] > p.z) && p.x < (f[b] - f[a]) * (p.z - f[a + 1]) / (f[b + 1] - f[a + 1]) + f[a]) c = !c; for (let t = 0; t < 1 && !hit; t += .1) hit = Math.abs(f[a] + (f[b] - f[a]) * t - p.x) < p.h * .9 && Math.abs(f[a + 1] + (f[b + 1] - f[a + 1]) * t - p.z) < p.h * .9; } if (c || hit) out.push(k); }); return out; };
 {
@@ -263,7 +265,7 @@ function buildDistDeco(i, grow) {
     const L = lotsOf(i), PAL = ['#fff1d2', '#ffe0c4', '#e2f2df', '#dce9f6', '#f8dfe8', '#fbe9b4'], RF = ['#d9604a', '#3f7fb8', '#2f8f6b', '#9a6a44', '#c9643c', '#6c4fd1'];
     // 새 집: 스테이지마다 가운데부터 바깥으로 퍼진다 (나중 단계는 2~4층)
     L.small.slice(0, Math.round(L.small.length * (GFX === 'low' ? .5 : 1) * n / 5)).forEach(([x, z, q], k) => { const f = 1 + Math.floor(q * Math.min(4, n * .9)), h = .5 + f * .62, w = 1.7; add(new THREE.BoxGeometry(w, h, w * .9), toon(PAL[k % 6]), x, h / 2 - .4, z); for (let u = 0; u < f; u++) { const y = .12 + u * .62; [-.42, .42].forEach(o => { add(new THREE.BoxGeometry(.32, .3, .04), toon('#8fc4e0'), x + o, y, z + w * .45); add(new THREE.BoxGeometry(.04, .3, .32), toon('#8fc4e0'), x + w / 2, y, z + o); }); } if (f < 3) { const r = add(new THREE.CylinderGeometry(.02, w * .82, .8, 4), toon(RF[(k * 5 + i) % 6]), x, h, z); r.rotation.y = Math.PI / 4; } else add(new THREE.BoxGeometry(w + .14, .16, w * .9 + .14), toon(RF[(k * 5 + i) % 6]), x, h - .33, z); });
-    for (let st = 1; st <= n; st++) { const k = shopIdx(i, st), p = SHOP_AT[d.id][st - 1]; if (k === pendB) continue; if (p[3]) isle(g, p); const b = buildShop(k); b.position.set(p[0], -.4, p[1]); b.scale.setScalar(p[2]); b.children.filter(o => o.userData.spin).forEach(o => { b.remove(o); o.position.multiplyScalar(p[2]).add(b.position); o.scale.setScalar(p[2]); spin.push(o); }); g.add(b); }
+    for (let st = 1; st <= n; st++) { const k = shopIdx(i, st), p = SHOP_AT[d.id][st - 1]; if (k === pendB) continue; if (p[3]) isle(g, p); const b = buildShop(k); b.position.set(p[0], -.4, p[1]); b.rotation.y = SPOT[i * 6 + st - 1].a; b.scale.setScalar(p[2]); b.children.filter(o => o.userData.spin).forEach(o => { b.remove(o); o.position.multiplyScalar(p[2]).add(b.position); o.scale.setScalar(p[2]); spin.push(o); }); g.add(b); }
   }
   const bl = [];
   if (n >= 5) for (let k = 0; k < 3; k++) {   // 5 완전 정복: 열기구가 뜬다
@@ -446,7 +448,7 @@ const signM = new THREE.MeshBasicMaterial({ map: signT });
 function buildShop(k) {
   const d = DISTRICTS[Math.floor(k / 5)], [, kind, wall, roof, fl] = SHOPS[d.id][k % 5], g = new THREE.Group(), W = toon(wall), T = toon(roof), ink = toon('#3a3f4a'), glass = toon('#8fc4e0'), wood = toon('#a5774b'), white = toon('#fffaf0');
   const add = (geo, m, x, y, z, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; }, box = (w, h, dd, m, x, y, z, p) => add(new THREE.BoxGeometry(w, h, dd), m, x, y, z, p);
-  const sign = (y, z, w = 1.8) => { const geo = new THREE.PlaneGeometry(w, w * .275), uv = geo.attributes.uv, [sx, sy] = signAt(k); for (let q = 0; q < 4; q++) uv.setXY(q, (sx + uv.getX(q) * 256) / 1024, 1 - (sy + (1 - uv.getY(q)) * 70) / 1024); const o = new THREE.Mesh(geo, signM); o.position.set(0, y, z); o.userData.sign = 1; g.add(o); };
+  const sign = (y, z, w = 1.8) => { const geo = new THREE.PlaneGeometry(w, w * .275), uv = geo.attributes.uv, [sx, sy] = signAt(k); for (let q = 0; q < 4; q++) uv.setXY(q, (sx + uv.getX(q) * 256) / 1024, 1 - (sy + (1 - uv.getY(q)) * 70) / 1024); const o = new THREE.Mesh(geo, signM); o.position.set(0, y, z); o.userData.sign = 1; g.add(o); if (kind === 'shop' || kind === 'tower') { const r = o.clone(); r.rotation.y = Math.PI; r.position.z = z - .08; g.add(r); } };
   box(2.1, .08, 2.1, toon('#d9d2c2'), 0, .04, 0);
   const windows = (h, n, w, dz) => { for (let f = 0; f < n; f++) { const y = h + f * .62; for (let c = -1; c <= 1; c++) box(.34, .34, .04, glass, c * w / 3.2, y, dz); for (let c = -1; c <= 1; c++) box(.04, .34, .34, glass, w / 2 + .01, y, c * w / 3.2); } };
   if (kind === 'shop') {
@@ -503,7 +505,7 @@ function stepStreet(dt) { if (nextLab) { const k = 1 / camera.zoom; nextLab.visi
 function dropShop(i, st, done) {
   const k = shopIdx(i, st), s = spotOf(i, st), d = DISTRICTS[i], n = stageSum(), p0 = popOf(n - 1), p1 = popOf(n);
   flyTo(s.x - 2.2 * Math.sqrt(s.s), s.z - 2.2 * Math.sqrt(s.s), 1.4 / Math.sqrt(s.s), 1, () => {
-    syncOwn(); const b = buildShop(k); b.position.set(s.x, -.4, s.z); b.scale.setScalar(s.s); streetG.add(b); const sh = new THREE.Mesh(new THREE.CircleGeometry(1.2 * s.s, 24), new THREE.MeshBasicMaterial({ color: '#231c17', transparent: true, opacity: 0, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(s.x, -.3, s.z); streetG.add(sh); KS.fx('throw');
+    syncOwn(); const b = buildShop(k); b.position.set(s.x, -.4, s.z); b.rotation.y = SPOT[i * 6 + st - 1].a; b.scale.setScalar(s.s); streetG.add(b); const sh = new THREE.Mesh(new THREE.CircleGeometry(1.2 * s.s, 24), new THREE.MeshBasicMaterial({ color: '#231c17', transparent: true, opacity: 0, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(s.x, -.3, s.z); streetG.add(sh); KS.fx('throw');
     tween(.55, q => { b.position.y = -.4 + 16 * (1 - q * q); sh.material.opacity = .35 * q; sh.scale.setScalar(1.5 - q * .5); }, () => {
       KS.fx('boom'); KS.fx('build'); streetG.remove(sh); for (let q = 0; q < 3; q++) dust(s.x - 1.3, s.z - 1.3, 2.6, 2.6); sparkle(s.x, 1.2, s.z, 26);
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) renderer.domElement.animate([0, 9, -7, 4, 0].map(v => ({ transform: `translateY(${v}px)` })), { duration: 300 });
@@ -664,7 +666,34 @@ progEl.addEventListener('click', e => {
   flyTo(...viewAll(), 1.1);
 });
 function refreshDistMarks() { syncLand(); syncProgress(); syncStreet(); syncOwn(); drawProg();  distMarks.forEach(s => { const t = s.material.map, c = t.image, g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); t.userData.draw(g); t.needsUpdate = true; }); }
-function stepLabels() { const k = 1 / camera.zoom; flagSps.forEach(s => { const h = Math.min(9, 1.9 * k); s.scale.set(h * .86, h, 1); s.visible = camera.zoom > .19; }); mapLabels.forEach(s => { const b = s.userData.base * 5.2 * k * Math.max(.52, Math.min(1, camera.zoom / .24)); s.scale.set(b, b / (s.userData.w || 3.75), 1); const dd = s.userData.dist && DISTRICTS.find(o => o.id === s.userData.dist); s.visible = (camera.zoom < 1.4 || s.userData.base > 1) && (dd ? distShown(dd) > 0 || progOf(G, distChap(dd).n) > 0 : landOpen(s.position.x, s.position.z)); }); }
+/* ───────── 가게 이름표: 가까이서는 아이콘 + 이름, 조금 멀면 아이콘만, 아주 멀면 숨김. 겹치면 아이콘 → 숨김 ───────── */
+const shopSps = []; let shopLabT = 0;
+function shopLabel(p) {
+  const d = DISTRICTS[p.i].id, nm = SHOPS[d][p.q][0], col = SHOPS[d][p.q][3], img = new Image(), spr = (w, h, draw) => { const t = sharpTex(w, h, draw), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); sp.center.set(.5, 0); sp.renderOrder = 11; sp.visible = false; sp.position.set(p.x, 2.6 * p.s, p.z); sp.userData.r = w / h; outside.add(sp); return sp; };
+  const disc = (c, x) => { c.beginPath(); c.arc(x, 32, 25, 0, 7); c.fillStyle = '#fffaf0'; c.fill(); c.lineWidth = 5; c.strokeStyle = col === '#ffffff' ? INK : col; c.stroke(); c.beginPath(); c.arc(x, 32, 29, 0, 7); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); if (img.naturalWidth) c.drawImage(img, x - 17, 15, 34, 34); };
+  const m = document.createElement('canvas').getContext('2d'); m.font = '28px Maple, sans-serif'; const W = Math.ceil(Math.max(m.measureText(nm).width, nm.length * 22)) + 86;
+  const o = { p, icon: spr(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); disc(c, 32); }), name: spr(W, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#fffaf0'; c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.roundRect(28, 10, w - 31, 44, 14); c.fill(); c.stroke(); c.fillStyle = INK; c.font = '28px Maple, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(nm, 62 + (w - 62) / 2 - 4, 33); disc(c, 32); }) };
+  o.redraw = () => [o.icon, o.name].forEach(s => { const t = s.material.map; t.userData.draw(t.image.getContext('2d')); t.needsUpdate = true; });
+  img.onload = o.redraw; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[SHOP_IC[d][p.q]] || ICON_PATHS.store}</svg>`);
+  return o;
+}
+if (document.fonts && document.fonts.load) document.fonts.load('28px Maple', '양평시장').then(() => shopSps.forEach(o => o && o.redraw())).catch(() => {});
+function stepShopLabels(now) {
+  const z = camera.zoom, far = z < .2, near = z >= .42, k = 1 / z, h = near ? 1.15 * k : .95 * k;
+  shopSps.forEach(o => { if (!o) return; o.icon.scale.set(h, h, 1); o.name.scale.set(h * o.name.userData.r, h, 1); });
+  if (now - shopLabT < 150) return; shopLabT = now;
+  const U = innerHeight / (camera.top - camera.bottom), H = (near ? 1.15 : .95) * U, used = [], L = [];
+  SPOT.forEach((p, n) => {
+    if (p.q === 5) return; let o = shopSps[n]; const on = !far && distShown(DISTRICTS[p.i]) > p.q && pendB !== shopIdx(p.i, p.q + 1); if (o) o.icon.visible = o.name.visible = false; if (!on) return;
+    const [x, y] = toScreen(new THREE.Vector3(p.x, 2.6 * p.s, p.z)); if (x < -60 || x > innerWidth + 60 || y < -20 || y > innerHeight + 60) return;
+    if (!o) o = shopSps[n] = shopLabel(p); L.push([o, x, y, Math.hypot(x - innerWidth / 2, y - innerHeight / 2)]);
+  });
+  const free = (x, y, w) => !used.some(r => Math.abs(r[0] - x) < (r[2] + w) / 2 && Math.abs(r[1] - y) < (r[3] + H) / 2);
+  mapLabels.forEach(s => { if (!s.visible) return; const [x, y] = toScreen(s.position); used.push([x, y + H / 2, s.scale.x * z * U * .8, s.scale.y * z * U]); });   // 동네 팻말 · 이름표와 안 겹치게
+  L.sort((a, b) => a[3] - b[3]).forEach(([o, x, y]) => { const w = H * o.name.userData.r; if (near && free(x, y, w)) { o.name.visible = true; used.push([x, y, w, H]); } else if (free(x, y, H)) { o.icon.visible = true; used.push([x, y, H, H]); } });
+}
+function stepLabels() {
+  stepShopLabels(performance.now()); const k = 1 / camera.zoom; flagSps.forEach(s => { const h = Math.min(9, 1.9 * k); s.scale.set(h * .86, h, 1); s.visible = camera.zoom > .19; }); mapLabels.forEach(s => { const b = s.userData.base * 5.2 * k * Math.max(.52, Math.min(1, camera.zoom / .24)); s.scale.set(b, b / (s.userData.w || 3.75), 1); const dd = s.userData.dist && DISTRICTS.find(o => o.id === s.userData.dist); s.visible = (camera.zoom < 1.4 || s.userData.base > 1) && (dd ? distShown(dd) > 0 || progOf(G, distChap(dd).n) > 0 : landOpen(s.position.x, s.position.z)); }); }
 // 담장 · 산울타리 · 정문
 const fixed = new THREE.Group(); scene.add(fixed);
 {
@@ -1526,5 +1555,5 @@ else if (window.__showStory && !window.__opening) setTimeout(() => showStory(sto
 if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() => toast('은행 도깨비를 물리쳐서 은행나무길이 다시 노랗게 물들었어요'), 1500); }
 checkMilestone();
 save();
-window.__kingdom = { LANDMARK, DIST_LM, lmLot, lmReveal, viewAll, lotsOf, spotOf, HOME, popOf, SPOT, ownBld, syncOwn, dropShop, distShown, stageSum, fogs, playUnlocks, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, DIST_LM, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
+window.__kingdom = { LANDMARK, DIST_LM, lmLot, lmReveal, viewAll, lotsOf, spotOf, HOME, popOf, SPOT, shopSps, ownBld, syncOwn, dropShop, distShown, stageSum, fogs, playUnlocks, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, DIST_LM, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
 if (window.__opening) import('./opening.js?v=1798830002').then(m => m.runOpening(window.__kingdom));

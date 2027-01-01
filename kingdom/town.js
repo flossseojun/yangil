@@ -49,4 +49,11 @@ const SHOP_AT = {
   east:      [[217,-17,1.6],[206,-100.5,1.5],[169,-45,1.5],[196,-28,2.2],[159.5,-81.5,2],[291,-84,2.2]],
   river:     [[-159,109,1.5],[-174,32,2.2],[-199,60,2.2],[-267,123,2.4,1],[-322,82,2.4],[-184,130,2.6]],
 };
-Object.assign(window, { DISTRICTS, DIST_MAX, SHOPS, DIST_LM, SHOP_AT });
+// 가게 간판 아이콘 (ui.js ICON_PATHS 이름, SHOPS와 같은 순서)
+const SHOP_IC = {
+  gate: ['m_bowl', 'pencil', 'know', 'm_book', 'know'], station: ['m_fish', 'm_pizza', 'train', 'm_bowl', 'snack'], yanggeun: ['flags', 'm_rice', 'm_cup', 'm_chicken', 'store'],
+  market: ['m_bowl', 'm_cow', 'm_bowl', 'store', 'm_booth'], hall: ['clipboard', 'm_fish', 'm_bowl', 'm_bread', 'play'], middle: ['m_cup', 'm_bowl', 'm_cup', 'flower', 'ginkgo'],
+  west: ['m_noodle', 'm_fish', 'm_fish', 'm_cow', 'f_heal'], gongheung: ['store', 'flower', 'm_rice', 'm_bowl', 'm_house'], high: ['m_noodle', 'm_chicken', 'muscle', 'gym', 'school'],
+  east: ['m_noodle', 'm_fish', 'm_chicken', 'store', 'f_heal'], river: ['m_bike', 'note', 'm_camera', 'm_leaf', 'm_drop'],
+};
+Object.assign(window, { DISTRICTS, DIST_MAX, SHOPS, DIST_LM, SHOP_AT, SHOP_IC });
