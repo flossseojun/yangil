@@ -65,20 +65,6 @@ const interior = (x, z) => allowedCell(x, z) && allowedCell(x - 1, z) && allowed
 const campusLv = () => FAC_ORDER.reduce((a, t) => a + lvOfFac(t), 0);
 const campusRestore = () => campusLv() / (FAC_ORDER.length * MAX_LV);   // 양일고 재건 0~1
 // 양평 동네 구역: 지도에서 눌러 복구 · 레벨업 (0 = 무너짐, 3 = 완전 복구). 학교 가까운 곳부터 열린다
-const DISTRICTS = [
-  { id: 'gate',      name: '학교 앞 골목',   at: [33, 42],    r: 38, need: .0, res: 'snack', desc: '분식집과 문방구가 모여 있던 학교 앞 골목' },
-  { id: 'station',   name: '양평역 앞',      at: [-9, 60],    r: 34, need: .03, res: 'coin',  desc: '중앙선 기차가 서는 양평의 대문', lm: 'station' },
-  { id: 'yanggeun',  name: '양근리 주택가',  at: [81, 48],    r: 40, need: .06, res: 'know',  desc: '친구들 집이 모여 있는 조용한 동네' },
-  { id: 'market',    name: '물맑은시장',     at: [30, 112],   r: 36, need: .1, res: 'snack', desc: '장날이면 북적이는 양평 전통시장', lm: 'market' },
-  { id: 'hall',      name: '군청 광장',      at: [-65, 127],  r: 40, need: .14, res: 'know',  desc: '양평군청과 광장 · 축제가 열리는 곳', lm: 'hall' },
-  { id: 'middle',    name: '중학교 언덕',    at: [3, -110],   r: 62, need: .18, res: 'power', desc: '양평중학교와 언덕길 산책로' },
-  { id: 'west',      name: '서쪽 초등학교 길', at: [-112, 98], r: 52, need: .22, res: 'snack', desc: '양평초등학교 아이들이 다니는 길' },
-  { id: 'gongheung', name: '공흥리',         at: [161, 51],   r: 56, need: .27, res: 'power', desc: '논밭과 새 아파트가 함께 있는 동네' },
-  { id: 'high',      name: '양평고 동네',    at: [154, 162],  r: 46, need: .32, res: 'know',  desc: '이웃 학교 양평고가 있는 동네' },
-  { id: 'east',      name: '동쪽 병원길',    at: [210, -55],  r: 72, need: .38, res: 'coin',  desc: '양평병원으로 가는 큰길' },
-  { id: 'river',     name: '남한강변',       at: [-175, 150], r: 62, need: .44, res: 'power', desc: '남한강을 따라 걷는 강변 산책길' },
-];
-const DIST_MAX = 3;
 // 동네는 전투로 탐험(그 동네 1스테이지 클리어)해야 복구할 수 있다
 const distChap = d => (typeof CHAPTERS !== 'undefined' ? CHAPTERS.find(x => x.dist === d.id) : null);
 const distOpen = d => { const c = distChap(d); return c && typeof progOf === 'function' ? progOf(G, c.n) > 1 : false; };
@@ -429,19 +415,6 @@ function syncProgress() {
 }
 /* ───────── 학교 앞 거리: 스테이지를 깰 때마다 정해진 건물이 하나씩 들어서고 주민이 돌아온다 ───────── */
 // [이름, 모양, 벽색, 지붕 · 천막색] (동네 순서 × 스테이지 1~5)
-const SHOPS = {
-  gate:      [['떡볶이집', 'shop', '#fff1d2', '#e5484d'], ['문방구', 'shop', '#dce9f6', '#3f7fb8'], ['버스 정류장', 'stop', '#5b8def', '#2f6fb8'], ['분식집', 'shop', '#ffe0c4', '#ff9a3c'], ['학원', 'tower', '#fbe9b4', '#2f8f6b', 4]],
-  station:   [['매표소', 'shop', '#e2f2df', '#2f8f6b'], ['카페', 'shop', '#f3e2c8', '#7a4a2a'], ['택시 승강장', 'stop', '#ffd23f', '#c98a00'], ['기념품 가게', 'shop', '#f8dfe8', '#c86bff'], ['역전 호텔', 'tower', '#ebe2f6', '#6c4fd1', 6]],
-  yanggeun:  [['파란 지붕 집', 'house', '#fff1d2', '#3f7fb8'], ['세탁소', 'shop', '#dce9f6', '#5b8def'], ['놀이터', 'play', '#ffd23f', '#e5484d'], ['빵집', 'shop', '#ffe0c4', '#c9643c'], ['아파트', 'tower', '#f4f1ea', '#8f9aa6', 7]],
-  market:    [['과일 가게', 'shop', '#e2f2df', '#e5484d'], ['국밥집', 'shop', '#f3e2c8', '#9a6a44'], ['생선 가게', 'shop', '#dce9f6', '#2f6fb8'], ['꽈배기집', 'shop', '#fbe9b4', '#ff9a3c'], ['시장 회관', 'hall', '#ffe0c4', '#e0573b']],
-  hall:      [['우체국', 'shop', '#fff1d2', '#e5484d'], ['은행', 'tower', '#dce9f6', '#3f7fb8', 3], ['꽃집', 'shop', '#f8dfe8', '#ff6b8b'], ['소방서', 'hall', '#f4f1ea', '#e5484d'], ['시계탑', 'clock', '#fff1d2', '#2b4a3c']],
-  middle:    [['서점', 'shop', '#f3e2c8', '#2b4a3c'], ['PC방', 'tower', '#ebe2f6', '#6c4fd1', 3], ['아이스크림 가게', 'shop', '#f8dfe8', '#7fc4e8'], ['노래방', 'shop', '#ebe2f6', '#c86bff'], ['영화관', 'hall', '#fbe9b4', '#b8434a']],
-  west:      [['뽑기방', 'shop', '#f8dfe8', '#ff6b8b'], ['태권도장', 'tower', '#f4f1ea', '#2f6fb8', 2], ['어린이집', 'house', '#fbe9b4', '#ff9a3c'], ['키즈카페', 'shop', '#e2f2df', '#ffd23f'], ['도서관', 'hall', '#f3e2c8', '#2f8f6b']],
-  gongheung: [['트랙터 창고', 'house', '#e0b89a', '#b8434a'], ['딸기 하우스', 'green', '#eaf6ea', '#ffffff'], ['로컬푸드', 'shop', '#e2f2df', '#6a8a3a'], ['우유 가게', 'shop', '#f4f1ea', '#5b8def'], ['풍차', 'mill', '#fff1d2', '#c9643c']],
-  high:      [['독서실', 'tower', '#dce9f6', '#2b4a3c', 3], ['햄버거집', 'shop', '#fbe9b4', '#e5484d'], ['옷 가게', 'shop', '#f8dfe8', '#231c17'], ['사진관', 'shop', '#ebe2f6', '#3f7fb8'], ['공연장', 'hall', '#ebe2f6', '#6c4fd1']],
-  east:      [['약국', 'shop', '#f4f1ea', '#2f8f4e'], ['동물병원', 'shop', '#e2f2df', '#ff9a3c'], ['치과', 'tower', '#f4f1ea', '#7fc4e8', 3], ['편의점', 'shop', '#dce9f6', '#6c4fd1'], ['양평병원', 'tower', '#f4f1ea', '#e5484d', 6]],
-  river:     [['자전거 대여소', 'shop', '#e2f2df', '#5b8def'], ['캠핑장', 'camp', '#ff9a3c', '#2f8f6b'], ['오리배 매표소', 'shop', '#fbe9b4', '#ffd23f'], ['전망 카페', 'tower', '#f3e2c8', '#7a4a2a', 4], ['관람차', 'wheel', '#ff6b8b', '#5b8def']],
-};
 const POP_MAX = 12000, popOf = n => Math.round(POP_MAX * Math.pow(n / 55, 1.3) / 10) * 10, won = n => n.toLocaleString('ko-KR');
 const streetG = new THREE.Group(); outside.add(streetG);
 const ST_Z = 28.7, LANE_Z = 35.4;
@@ -456,7 +429,7 @@ function paintSigns() {
   DISTRICTS.forEach((d, i) => SHOPS[d.id].forEach(([nm, , , c], s) => { const [x, y] = signAt(shopIdx(i, s + 1)); g.fillStyle = '#231c17'; g.fillRect(x, y, 256, 70); g.fillStyle = '#fffaf0'; g.fillRect(x + 5, y + 5, 246, 60); g.fillStyle = '#231c17'; let f = 46; do { g.font = f + 'px Maple, sans-serif'; f -= 2; } while (g.measureText(nm).width > 232); g.fillText(nm, x + 128, y + 37); }));
   signT.needsUpdate = true;
 }
-paintSigns(); if (document.fonts && document.fonts.load) document.fonts.load('40px Maple', '떡볶이집').then(paintSigns).catch(() => {});
+paintSigns(); if (document.fonts && document.fonts.load) document.fonts.load('40px Maple', '양평시장').then(paintSigns).catch(() => {});
 const signM = new THREE.MeshBasicMaterial({ map: signT });
 const spinners = [];
 function buildShop(k) {
@@ -564,12 +537,6 @@ function syncLand() {
 }
 function stepLand(dt, t) { landU.uT.value = t; landU.uC.value.forEach((c, i) => { const g = landGoal[i]; if (c.z !== g) c.z = g > c.z ? Math.min(g, c.z + dt * Math.max(8, g * .55)) : g; }); }
 /* ───────── 랜드마크: 동네 5스테이지까지 다 깨면 그 동네 명소가 선다 ───────── */
-const DIST_LM = {
-  gate: ['양일고 상징 아치', 'arch', '#2f8f6b', '#ffd23f'], station: ['양평역 시계탑', 'clocktower', '#fff1d2', '#3f7fb8'], yanggeun: ['600살 느티나무', 'bigtree', '#5fae4e', '#7a4a2a'],
-  market: ['물맑은시장 아치', 'arch', '#e5484d', '#fff1d2'], hall: ['군청 음악분수', 'fountain', '#8fd3f0', '#d9d2c2'], middle: ['언덕 별빛 전망대', 'dome', '#ebe2f6', '#6c4fd1'],
-  west: ['꿈나무 회전목마', 'carousel', '#ff6b8b', '#ffd23f'], gongheung: ['황금 들판 빨간 헛간', 'barn', '#c9433a', '#fff1d2'], high: ['양평 야외 공연장', 'stage', '#fff1d2', '#2b4a3c'],
-  east: ['하늘 헬기장 병원', 'heli', '#f4f1ea', '#e5484d'], river: ['남한강 자전거 다리', 'bridge', '#e5484d', '#5b8def'],
-};
 let pendLm = -1;
 function buildLandmark(i) {
   const [, kind, A, B2] = DIST_LM[DISTRICTS[i].id], g = new THREE.Group(), a = toon(A), b = toon(B2), ink = toon('#3a3f4a'), white = toon('#fffaf0'), stone = toon('#d9d2c2');
@@ -584,11 +551,29 @@ function buildLandmark(i) {
   else if (kind === 'barn') { box(2.4, 1.8, 2, a, 0, 1, 0); const rf = add(new THREE.CylinderGeometry(1.25, 1.25, 2.5, 4, 1), toon('#5a3a2a'), 0, 2.05, 0); rf.rotation.set(0, 0, Math.PI / 2); rf.scale.set(1, 1, .8); box(.9, 1.2, .05, b, 0, .75, 1.01); cyl(.5, .5, 3, toon('#c9ccd2'), 1.6, 1.6, -.4); add(new THREE.SphereGeometry(.5, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), toon('#9aa3ad'), 1.6, 3.1, -.4); }
   else if (kind === 'stage') { box(3, .35, 2, a, 0, .3, 0); const sh = add(new THREE.SphereGeometry(1.6, 16, 10, 0, Math.PI, 0, Math.PI / 2), b, 0, .45, -.4); sh.rotation.y = Math.PI; sh.scale.set(1, 1.3, .8); [-.8, 0, .8].forEach((x, k) => add(new THREE.SphereGeometry(.12, 8, 6), toon(['#ff6b8b', '#ffd23f', '#5b8def'][k]), x, 2.2, .3)); }
   else if (kind === 'heli') { box(2, 3.4, 1.8, a, 0, 1.8, 0); for (let f = 0; f < 4; f++) box(1.9, .3, .05, toon('#8fc4e0'), 0, .9 + f * .7, .91); cyl(1.1, 1.1, .15, toon('#3a3f4a'), 0, 3.6, 0, 20); box(.12, .05, .7, white, -.25, 3.7, 0); box(.12, .05, .7, white, .25, 3.7, 0); box(.5, .05, .12, white, 0, 3.7, 0); box(.6, .6, .1, b, 0, 2.8, .95); }
+  else if (kind === 'trail') {   // 물소리길 출발점: 나무 이정표 · 도장함 · 파란 물결 표시
+    cyl(.09, .11, 2.6, a, 0, 1.3, 0, 8); [[.6, 2.2, .3, '#3fa26a'], [-.55, 1.8, -.2, '#5b8def'], [.5, 1.4, -.5, '#ffd23f']].forEach(([x, y, r, c]) => { const bd = box(1.1, .3, .07, toon(c), x * .6, y, 0); bd.rotation.y = r; });
+    box(.5, .6, .4, b, -1, .45, .6); box(.56, .1, .46, a, -1, .8, .6); for (let k = 0; k < 6; k++) cyl(.22, .22, .04, toon('#7fc4e8'), -1.4 + k * .55, .16, 1.3 - Math.sin(k) * .2, 10); }
+  else if (kind === 'terrace') {   // 남한강 테라스: 나무 데크 · 난간 · 벤치 · 강물
+    box(3.4, .04, 1.2, b, 0, .16, 1.2); box(3.2, .3, 1.8, a, 0, .3, -.2); for (let k = -3; k <= 3; k++) cyl(.04, .04, .7, white, k * .5, .8, .65, 5); box(3.2, .06, .06, white, 0, 1.15, .65);
+    [-1, 1].forEach(x => { box(.9, .08, .3, toon('#8a5a34'), x, .62, -.5); box(.9, .3, .06, toon('#8a5a34'), x, .8, -.64); }); cyl(.05, .06, 2, toon('#3a3f4a'), 1.5, 1.2, -.9, 6); add(new THREE.SphereGeometry(.15, 8, 6), toon('#fff0b0'), 1.5, 2.25, -.9); }
+  else if (kind === 'market5') {   // 3·8 오일장: 알록달록 천막 줄
+    [[-1.1, -.6], [0, -.6], [1.1, -.6], [-.55, .7], [.55, .7]].forEach(([x, z], k) => { [-.4, .4].forEach(dx => [-.35, .35].forEach(dz => cyl(.03, .03, 1.1, toon('#c9ccd2'), x + dx, .6, z + dz, 5))); const rf = add(new THREE.ConeGeometry(.75, .45, 4), k % 2 ? b : a, x, 1.35, z, Math.PI / 4); box(.8, .3, .6, toon(['#5fae4e', '#ff9a3c', '#ffd23f', '#e5484d', '#c86bff'][k]), x, .35, z); }); }
+  else if (kind === 'gunchung') {   // 양평군청: 가로로 긴 청사 + 국기 게양대
+    box(3.2, 1.8, 1.4, a, 0, 1.05, -.2); box(3.4, .2, 1.6, b, 0, 2.05, -.2); box(1, 2.4, 1.5, a, 0, 1.35, -.15); box(1.1, .2, 1.6, b, 0, 2.65, -.15);
+    for (let f = 0; f < 2; f++) for (let c = -3; c <= 3; c++) if (Math.abs(c) > 0) box(.26, .3, .04, toon('#8fc4e0'), c * .45, .7 + f * .65, .52); box(.5, .7, .05, toon('#3a3f4a'), 0, .5, .58);
+    [-1, 0, 1].forEach((x, k) => { cyl(.03, .03, 2.2, toon('#c9ccd2'), x * .4 - .9, 1.1, 1.3, 5); box(.4, .26, .02, toon(['#ffffff', '#3f7fb8', '#2f8f6b'][k]), x * .4 - .7, 2.05, 1.3); }); }
+  else if (kind === 'museum') {   // 양평군립미술관: 흰 상자 두 개 + 비스듬한 지붕 + 큰 유리창
+    box(2.2, 1.6, 1.6, a, -.4, .95, -.2); box(1.6, 2.4, 1.2, a, .8, 1.35, .1); const rf = box(1.8, .12, 1.4, b, .8, 2.65, .1); rf.rotation.z = .18;
+    box(1.6, 1, .04, toon('#8fc4e0'), -.4, .9, .61); [-.9, -.4, .1].forEach((x, k) => box(.3, .45, .04, toon(['#ff6b8b', '#ffd23f', '#5b8def'][k]), x, 1, .64)); add(new THREE.TorusKnotGeometry(.25, .07, 40, 6), toon('#ff9a3c'), -1.3, .6, 1); }
+  else if (kind === 'park') {   // 갈산공원 벚꽃길: 벚나무 · 산책로 · 벤치
+    for (let k = 0; k < 6; k++) { const x = -1.5 + (k % 3) * 1.5, z = k < 3 ? -.9 : .9; cyl(.08, .12, 1.1, toon('#7a4a2a'), x, .6, z, 6); [[0, 1.45, 0, .55], [.3, 1.3, .2, .38], [-.3, 1.35, -.15, .4]].forEach(([dx, y, dz, r]) => add(new THREE.IcosahedronGeometry(r, 1), a, x + dx, y, z + dz)); }
+    box(4, .03, .9, b, 0, .15, 0); [-1, 1].forEach(x => { box(.8, .07, .28, toon('#b07a45'), x, .45, 0); }); }
   else if (kind === 'bridge') { box(4, .2, 1, toon('#c9b08a'), 0, .9, 0); [-1.7, 1.7].forEach(x => box(.3, .9, .9, stone, x, .45, 0)); const t = add(new THREE.TorusGeometry(1.8, .1, 6, 28, Math.PI), a, 0, .95, .45); add(new THREE.TorusGeometry(1.8, .1, 6, 28, Math.PI), a, 0, .95, -.45); for (let k = -3; k <= 3; k++) box(.05, Math.sqrt(Math.max(0, 3.24 - (k * .5) ** 2)), .05, white, k * .5, .95 + Math.sqrt(Math.max(0, 3.24 - (k * .5) ** 2)) / 2, .45); box(4.6, .02, 1.6, b, 0, .02, 0); }
   return g;
 }
 function landmarkLabel(i, p) {
-  const nm = DIST_LM[DISTRICTS[i].id][0], t = sharpTex(260, 64, (c, w) => { c.font = '26px Maple, sans-serif'; const tw = c.measureText(nm).width + 54, x0 = (w - tw) / 2; c.fillStyle = '#231c17'; c.beginPath(); c.roundRect(x0, 8, tw, 46, 14); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.roundRect(x0 + 3, 11, tw - 6, 40, 12); c.fill(); c.fillStyle = '#231c17'; c.textAlign = 'center'; c.fillText('★ ' + nm, w / 2, 40); });
+  const nm = DIST_LM[DISTRICTS[i].id][0], t = sharpTex(260, 64, (c, w) => { let fs = 26; do { c.font = fs + 'px Maple, sans-serif'; fs -= 1; } while (c.measureText(nm).width + 54 > w - 6 && fs > 14); const tw = c.measureText(nm).width + 54, x0 = (w - tw) / 2; c.fillStyle = '#231c17'; c.beginPath(); c.roundRect(x0, 8, tw, 46, 14); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.roundRect(x0 + 3, 11, tw - 6, 40, 12); c.fill(); c.fillStyle = '#231c17'; c.textAlign = 'center'; c.fillText('★ ' + nm, w / 2, 40); });
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); sp.center.set(.5, 0); sp.renderOrder = 12; sp.position.set(p[0], 7 * p[2] / 2.2, p[1]); sp.userData.lm = 1; return sp;
 }
 const lmSps = [];
