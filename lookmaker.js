@@ -62,7 +62,7 @@ async function copyLook() {
 META_SCREENS.looks = () => renderLooks();
 const _lookMeta = metaAction;
 metaAction = function (act, arg) {
-  if (act === 'looks') { lookState(); UI.screen = 'looks'; render(); window.scrollTo(0, 0); return true; }
+  if (act === 'looks') { location.href = 'kingdom/look.html'; return true; }   // 3D로 고르는 화면
   if (act === 'look-step') { readLookInputs(); const [k, d] = arg.split('|'); const L = lookState(); L.av = stepAvatar(L.av, k, +d); L.code = ''; render(); return true; }
   if (act === 'look-tall') { readLookInputs(); const L = lookState(); L.tall = arg === '1'; L.code = ''; render(); return true; }
   if (act === 'look-rand') { readLookInputs(); const L = lookState(); L.av = Object.assign(randomAvatar(Math.random() < .5 ? 'm' : 'f'), { face: 'smile', acc: 'none' }); L.code = ''; render(); return true; }

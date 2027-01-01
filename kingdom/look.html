@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b4a3c">
+<title>내 외모 보내기</title>
+<style>/* 글씨체: 메이플스토리체 (제목·버튼 Bold = Maple, 본문 Light = MapleL) */
+@font-face { font-family: 'Maple'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'MapleL'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFLight.woff') format('woff'); font-display: swap; }</style>
+<style>
+  :root { --ink: #231c17; --paper: #fffaf0; --paper2: #f1e7d0; --yellow: #ffd23f; --green: #2b4a3c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--green); color: var(--ink); font-family: 'MapleL', sans-serif; }
+  main { height: 100%; display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr); gap: 8px; padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); }
+  section { background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; padding: 8px; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  #view { flex: 1; min-height: 0; width: min(100%, 180px); margin: 0 auto; overflow: hidden; }
+  button, select, input, textarea { font: inherit; color: var(--ink); border: 2px solid var(--ink); border-radius: 9px; background: #fff; }
+  button { font-family: 'Maple', sans-serif; cursor: pointer; min-height: 32px; padding: 0 12px; }
+  button.on, #copy { background: var(--yellow); }
+  select, input { min-height: 32px; min-width: 0; padding: 0 6px; }
+  .top, .bottom { display: flex; gap: 6px; align-items: center; }
+  .top a { margin-left: auto; color: var(--ink); white-space: nowrap; }
+  #rows { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .row { display: grid; grid-template-columns: 62px 40px 1fr 40px; align-items: center; text-align: center; background: var(--paper2); border-radius: 9px; }
+  .row button { min-height: 0; height: 100%; }
+  #memo { flex: 1; }
+  #code { width: 100%; height: 40px; resize: none; font-size: 11px; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <select id="who" aria-label="내 이름"></select>
+    <div id="view"></div>
+    <textarea id="code" readonly hidden aria-label="외모 코드"></textarea>
+  </section>
+  <section>
+    <div class="top"><button id="tab-face" class="on">얼굴</button><button id="tab-body">머리 · 몸</button><a href="../index.html">← 게임으로</a></div>
+    <div id="rows"></div>
+    <div class="bottom"><input id="memo" maxlength="40" placeholder="특징 한 줄 (선택)"><button id="copy">코드 복사</button></div>
+    <small id="msg">이름을 고르고, 바꾼 뒤 코드를 복사해서 게임 만든 친구에게 보내 줘.</small>
+  </section>
+</main>
+<script src="../avatar.js?v=1798818888"></script>
+<script src="../avatar2.js?v=1798818888"></script>
+<script src="../avatar3.js?v=1798818888"></script>
+<script src="../scene.js?v=1798818888"></script>
+<script src="../fullbody.js?v=1798818888"></script>
+<script src="roster.js?v=1798818888"></script>
+<script src="kits.js?v=1798818888"></script>
+<script src="looks.js?v=1798818888"></script>
+<script src="ui.js?v=1798818888"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module" src="look.js?v=1798818888"></script>
+</body>
+</html>

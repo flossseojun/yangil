@@ -192,6 +192,9 @@ function jaw(geo, shape) {
   a.needsUpdate = true; geo.computeVertexNormals();
 }
 
+// 앞머리를 안 정한 친구의 기본 모양 (고르기 화면도 같은 값을 보여 준다)
+export const defaultBangs = id => ['round', 'straight', 'seethrough'][Math.floor(rngOf(id + '|bangs')() * 3)];
+
 /* ───────── 몸 ───────── */
 export function makeChibi(id, opts = {}) {
   CAST.on = opts.castShadow !== false;
@@ -203,7 +206,7 @@ export function makeChibi(id, opts = {}) {
     r, eyeGap: 56 + r() * 16, eyeY: .47 + r() * .04, eyeSize: .9 + r() * .25, browY: 52 + r() * 10, browTilt: (r() - .5) * 8, browArch: (r() - .5) * 8, browW: 7 + r() * 4,
     mouthW: 16 + r() * 10, tooth: r() < .25, blush: .18 + r() * .2, iris: pick(['#5a3a2a', '#3a2a22', '#4a3628', '#2a2420']),
     vol: r() * .06, side: r() < .5 ? -1 : 1, spiky: r() < .35, ahoge: r() < .3,
-    height: .93 + r() * .14, headW: 1 + r() * .1, bangs: look.bangs || ['round', 'straight', 'seethrough'][Math.floor(rngOf(id + '|bangs')() * 3)], layer: kit.top ? 'club' : pick(['jacket', 'jacket', 'vest', 'shirt']),
+    height: .93 + r() * .14, headW: 1 + r() * .1, bangs: look.bangs || defaultBangs(id), layer: kit.top ? 'club' : pick(['jacket', 'jacket', 'vest', 'shirt']),
   };
   const top = kit.top && typeof TOP_COLOR !== 'undefined' ? TOP_COLOR[kit.top] : v.layer === 'jacket' ? UNIFORM : v.layer === 'vest' ? VEST : SHIRT;
   const sleeve = v.layer === 'vest' || v.layer === 'shirt' ? SHIRT : top;
