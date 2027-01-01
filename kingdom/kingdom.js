@@ -55,7 +55,15 @@ function migrate(g) {
 }
 function load() { try { const g = JSON.parse(localStorage.getItem(SAVE)); if (g && g.res) return migrate(g); } catch (e) {} return fresh(); }
 function save() { if (window.__noSave) return; try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (e) {} }
-G = load(); if (G.res.coin == null) G.res.coin = 60; if (typeof ypMigrate === 'function') ypMigrate(G); if (typeof WEAR !== 'undefined') { const n = WEAR.migrate(G); if (n) G._wearMoved = n; } G.dist = G.dist || {}; G.zones = G.zones || {}; G.story = G.story || {}; G.stat = G.stat || {}; G.req = G.req || []; G.facAt = G.facAt || {}; G.b = G.b || [];
+// 오프닝(index.html?opening=1): 다 복구된 양평을 저장 없이 보여 준다
+function demoSave() {
+  const g = fresh(); FAC_ORDER.forEach(t => { g.fac[t] = MAX_LV; }); g.zones = { east: 1, back: 1, west: 1 };
+  g.dist = {}; g.seenSt = {}; g.seenOpen = []; DISTRICTS.forEach(d => { g.dist[d.id] = DIST_MAX; g.seenSt[d.id] = 5; g.seenOpen.push(d.id); });
+  g.stage = 60; g.chs = {}; for (let n = 1; n <= 12; n++) g.chs[n] = 6; g.story = { intro: 1, intro2: 1, trees: 1 }; g.tut = 99; g.ypv = 1; g.v = 3;
+  g.friends = ROSTER.map(f => f.id).slice(0, 12); g.res = { know: 0, snack: 0, power: 0, coin: 0 }; g.facAt = {}; FAC_ORDER.forEach(t => { g.facAt[t] = Date.now() + 1e10; }); return g;   // 말풍선은 안 뜨게
+}
+if (window.__opening) window.__noSave = true;
+G = window.__opening ? demoSave() : load(); if (G.res.coin == null) G.res.coin = 60; if (typeof ypMigrate === 'function') ypMigrate(G); if (typeof WEAR !== 'undefined') { const n = WEAR.migrate(G); if (n) G._wearMoved = n; } G.dist = G.dist || {}; G.zones = G.zones || {}; G.story = G.story || {}; G.stat = G.stat || {}; G.req = G.req || []; G.facAt = G.facAt || {}; G.b = G.b || [];
 const zoneOpen = z => !z || z === 'core' || !!G.zones[z];
 const facOpen = t => zoneOpen(FAC[t].zone);
 const lvOfFac = t => G.fac[t] || 0;
@@ -1555,3 +1563,4 @@ if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() =
 checkMilestone();
 save();
 window.__kingdom = { LANDMARK, DIST_LM, lmLot, lmReveal, viewAll, lotsOf, spotOf, HOME, popOf, SLOTS, dropShop, distShown, stageSum, fogs, playUnlocks, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, DIST_LM, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
+if (window.__opening) import('./opening.js?v=1798790701').then(m => m.runOpening(window.__kingdom));

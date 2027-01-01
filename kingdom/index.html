@@ -2,6 +2,15 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>
+// 처음 온 친구는 오프닝(다 복구된 양평 → 무너짐)부터. index.html?opening=1 이 오프닝 화면
+(function () {
+  var q = location.search, op = /[?&]opening=1/.test(q); window.__opening = op;
+  if (op) { window.__noSave = true; document.documentElement.className += ' opening'; return; }
+  if (/[?&]seen=1/.test(q)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} return; }
+  try { var s = JSON.parse(localStorage.getItem('yangil.kingdom.v1') || 'null'); if (!(s && s.story && s.story.intro2) && !localStorage.getItem('yangil.kingdom.openingSeen')) location.replace('?opening=1'); } catch (e) {}
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2b4a3c">
@@ -646,6 +655,14 @@
   .gl-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #fffaf0; border: 2px solid var(--ink); } .gl-ic .ico { display: block; }
   .gl-t { display: flex; flex-direction: column; min-width: 0; } .gl-t small { font: 11px MapleL, sans-serif; color: #5e4a10; } .gl-t b { font: 15px/1.15 Maple, sans-serif; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gl-t em { font: 11px MapleL, sans-serif; font-style: normal; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gl-t em .ico { display: inline-block; }
   #prog .pg-rk { display: flex !important; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; padding: 4px 8px !important; font-size: 13px !important; border: 0 !important; border-top: 2px dashed #e0d6c2 !important; border-radius: 0 !important; margin: 0 !important; background: #fffaf0 !important; } #prog .pg-rk b { font-size: 13px !important; } #prog .pg-rk em { font-size: 11px !important; color: #7b7266; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+  /* 오프닝 */
+  html.opening body > :not(canvas):not(#op):not(#loading):not(script) { display: none !important; }
+  #op { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+  #op .op-red { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(180, 30, 20, .15), rgba(90, 10, 10, .85)); opacity: 0; }
+  #op .op-black { position: absolute; inset: 0; background: #0b0a09; opacity: 0; }
+  #op .op-sub { position: absolute; left: 50%; bottom: max(44px, 11vh); transform: translate(-50%, 8px); margin: 0; padding: 10px 22px; border-radius: 14px; background: rgba(20, 18, 15, .62); color: #fffaf0; font: 24px/1.3 Maple, sans-serif; white-space: nowrap; opacity: 0; transition: opacity .5s, transform .5s; }
+  #op .op-sub.on { opacity: 1; transform: translate(-50%, 0); }
+  #op .op-skip { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); pointer-events: auto; padding: 8px 16px; border: 2px solid #fffaf0; border-radius: 999px; background: rgba(20, 18, 15, .5); color: #fffaf0; font: 15px Maple, sans-serif; }
 </style>
 </head>
 <body>
@@ -708,6 +725,6 @@
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module" src="kingdom.js?v=1798790701"></script>
-<script type="module" src="notebook.js?v=1798790701"></script>
+<script type="module">if (!window.__opening) import('./notebook.js?v=1798790701');</script>
 </body>
 </html>

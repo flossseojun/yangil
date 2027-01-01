@@ -1074,11 +1074,13 @@ function openSet() {
     ${SOC.isAdmin(RAID.uid) ? '<div class="set-row"><b>관리자</b><a class="mini on" href="admin.html" data-admin>공지 · 쿠폰 만들기</a></div>' : ''}
     ${pushRow()}
     <div class="set-row"><b>도움말</b><button class="tog${tipsOff() ? '' : ' on'}" data-tips><i></i></button><button class="mini" data-tipsreset>처음부터 다시 보기</button></div>
+    <div class="set-row"><b>오프닝</b><a class="mini on" href="?opening=1" data-opening>오프닝 다시 보기</a><small>다 복구된 양평 · 저장은 그대로</small></div>
     ${st.gfx !== K.GFX ? '<p class="sv warn">그래픽은 화면을 다시 열면 바뀌어요. <button class="mini" data-reload>지금 다시 열기</button></p>' : ''}</div>`;
   setEl.hidden = false;
 }
 setEl.addEventListener('click', e => {
   if (e.target === setEl || e.target.closest('[data-close]')) { setEl.hidden = true; return; }
+  if (e.target.closest('[data-opening]')) { K.save(); return; }
   const pb = e.target.closest('[data-push]'); if (pb) { pushClick(pb); return; }
   if (e.target.closest('[data-tips]')) { try { localStorage.setItem(TIPS_OFF, tipsOff() ? '0' : '1'); } catch (er) {} KS.fx('click'); openSet(); return; }
   if (e.target.closest('[data-tipsreset]')) { try { localStorage.removeItem(TIPS_KEY); localStorage.setItem(TIPS_OFF, '0'); } catch (er) {} KS.fx('click'); K.toast('도움말을 처음부터 다시 보여 줄게요'); openSet(); return; }
