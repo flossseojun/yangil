@@ -3,7 +3,7 @@
   const P = (label, items) => ({ label, items: items.split(' ').map(s => s.split(':')) });
   const PARTS = {
     shape: P('얼굴형', 'round:동글 long:갸름 wide:넓적 vline:V라인 square:각진'),
-    hair: P('머리', 'short:짧은 twoblock:투블럭 bob:단발 long:장발 ponytail:묶은 curly:곱슬 buzz:삭발 side:가르마 center:5대5 wolf:울프 spiky:삐죽 bun:똥머리 twintail:양갈래 halfup:반묶음'),
+    hair: P('머리', 'short:짧은 twoblock:투블럭 bob:단발 long:장발 ponytail:묶은 curly:곱슬 buzz:삭발 side:가르마 center:5대5 wolf:울프 spiky:삐죽 bun:똥머리 twintail:양갈래 halfup:반묶음 afro:아프로 mushroom:버섯 pomade:올백 wave:웨이브 sidetail:옆묶음'),
     bangs: P('앞머리', 'round:동글 straight:일자 up:올림 part:갈라짐 seethrough:시스루 cover:눈썹_덮음'),
     hairColor: P('머리색', '#1e1b1a:검정 #2a2420:자연_흑발 #4a2f22:흑갈색 #7a4b2a:갈색 #8a5a34:밤색 #b5813f:밝은_갈색 #e3c068:금발 #e9e2d0:백금발 #8f949c:회색 #b8452f:빨강 #e58fb0:분홍 #3f6fb5:파랑 #8e6fd6:보라'),
     skin: P('피부', '#fcebdf:하얀_톤 #f6dcc6:밝은_톤 #efc6a2:중간_톤 #dba67b:웜_톤 #b97f55:태닝_톤 #8a5a3b:진한_톤'),
@@ -19,9 +19,12 @@
     face: P('표정', 'smile:웃음 plain:무표정 wink:윙크 sleepy:졸림 proud:당당'),
     mouthSize: P('입 크기', 'mid:보통 small:작게 big:크게'),
     blush: P('볼터치', 'mid:보통 none:없음 strong:진하게'),
+    outfit: P('옷', 'auto:내_옷 uniform:교복 soccer:축구 basket:농구 baseball:야구 gym:헬스 judo:유도 lab:화학_실험 medic:의료 engineer:공학 architect:건축 coder:코딩 cast:방송 garden:텃밭 council:학생회 explorer:탐험가 trainer:몬스터_수집 duelist:카드_결투 star:별_관측 racer:레이싱 biker:바이크 bear:곰돌이_후드 gacha:애니_덕후 fan:아이돌_팬 singer:무대 chess:체스 gamer:게임 makeup:메이크업 chef:요리 ceo:사장님 leather:가죽_재킷 inventor:발명가 robot:로봇 ninja:닌자 comedian:개그맨 cheer:응원단장 party:장난꾸러기 raincoat:노란_우비 chick:병아리 varsity:야구점퍼 knit:포근한_니트 scholar:공부왕 pajama:잠옷'),   // outfits.js PRESETS와 같아야 한다 (시험이 확인)
+    outfitColor: P('옷 색', 'auto:원래_색 #e5484d:빨강 #f08a3c:주황 #ffcf3a:노랑 #6b9a3a:연두 #2f6b4a:초록 #39a7a0:청록 #8ec5e8:하늘 #2f6fb0:파랑 #27356b:남색 #8e6fd6:보라 #e58fb0:분홍 #7a4b2a:갈색 #8f949c:회색 #2a2420:검정'),
+    item: P('소품', 'auto:옷에_맞춤 none:없음 cap:모자 beanie:비니 headphone:헤드폰 headband:운동_머리띠 hairband:머리띠 ribbon:리본 scarf:목도리 straw:밀짚모자 goggles:고글 hardhat:안전모 beret:베레모 crown:왕관 catphone:고양이_헤드폰'),
     volume: P('머리 숱', 'mid:보통 low:납작 high:풍성'),
     build: P('체형', 'normal:보통 slim:마름 chubby:통통 muscle:근육'),
-    tall: P('키', '0:보통 -1:작은_편 1:큰_편'),
+    tall: P('키', '0:보통 -1:작은_편 1:큰_편 2:아주_큼'),
   };
   for (const p of Object.values(PARTS)) p.items.forEach(i => { i[1] = i[1].replace(/_/g, ' '); });
   const has = (k, v) => Object.prototype.hasOwnProperty.call(PARTS, k) && PARTS[k].items.some(i => i[0] === v);

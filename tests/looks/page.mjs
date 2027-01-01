@@ -28,7 +28,7 @@ const fits = () => p.evaluate(() => document.documentElement.scrollHeight <= inn
 assert.ok(await fits(), '이름 화면');
 await p.goto('http://yangil.local/kingdom/look.html?id=ryun');
 await p.waitForSelector('#view canvas');
-const on = () => p.getAttribute('[data-opt][aria-pressed=true]', 'data-opt');
+const on = () => p.evaluate(() => { const e = document.querySelector('[data-opt][aria-pressed=true]'); return e && e.dataset.opt; });
 // 2) 모든 칸이 두 가지 휴대폰 크기에서 한 화면, 그림도 다 나온다
 for (const size of [{ width: 667, height: 375 }, { width: 844, height: 390 }]) {
   await p.setViewportSize(size);
@@ -37,17 +37,20 @@ for (const size of [{ width: 667, height: 375 }, { width: 844, height: 390 }]) {
     for (const k of await p.$$eval('[data-sub]', l => l.map(e => e.dataset.sub))) {
       await p.click(`[data-sub=${k}]`);
       assert.ok(await fits(), `${size.width} ${c} ${k}`);
-      assert.ok(await on(), `${k} 지금 값이 표시됨`);
+      assert.ok(await on() || k === 'hairL', `${k} 지금 값이 표시됨`);
     }
   }
 }
-await p.click('[data-cat=hair]'); await p.click('[data-sub=hair]');
-await p.waitForFunction(() => [...document.querySelectorAll('[data-opt] img')].length === 14 && [...document.querySelectorAll('[data-opt] img')].every(i => i.src.startsWith('data:')));
+await p.click('[data-cat=hair]'); await p.click('[data-sub=hairS]');
+await p.waitForFunction(() => [...document.querySelectorAll('[data-opt] img')].length === 10 && [...document.querySelectorAll('[data-opt] img')].every(i => i.src.startsWith('data:')));
 // 3) 고르기 · 되돌리기
-await p.click('[data-opt=wolf]'); assert.equal(await on(), 'wolf');
+await p.click('[data-opt=twoblock]'); assert.equal(await on(), 'twoblock');
 await p.click('#undo'); assert.equal(await on(), 'short');
 await p.click('[data-opt=curly]'); assert.equal(await p.locator('[data-sub=bangs]').count(), 0, '곱슬은 앞머리 칸 없음');
-await p.click('[data-opt=wolf]');
+await p.click('[data-sub=hairL]'); await p.click('[data-opt=wolf]');
+await p.click('[data-cat=wear]'); await p.click('[data-sub=outfitColor]'); await p.click('[data-opt="#8e6fd6"]');
+await p.click('[data-sub=hobby]'); await p.click('[data-opt=racer]'); await p.click('[data-sub=outfitColor]'); assert.equal(await on(), 'auto', '옷을 바꾸면 색은 그 옷 색');
+await p.click('[data-sub=item]'); await p.click('[data-opt=scarf]'); await p.click('[data-sub=hobby]');
 if (process.argv[2]) { await p.waitForTimeout(1500); await p.screenshot({ path: process.argv[2] }); }
 await p.click('[data-cat=glasses]'); await p.click('[data-opt=none]'); assert.equal(await p.locator('[data-sub=frameColor]').count(), 0);
 await p.click('[data-opt=half]');
@@ -56,7 +59,7 @@ await p.reload(); await p.waitForSelector('#view canvas');
 await p.click('#done'); await p.fill('#memo', '늘 | 웃음'); await p.click('#copy');
 assert.ok(await fits(), '보내기 화면');
 const r = await p.evaluate(c => LOOKS.parse(c), await p.inputValue('#code'));
-assert.equal(r.name, '신륜'); assert.equal(r.av.hair, 'wolf'); assert.equal(r.av.acc, 'glasses'); assert.equal(r.av.frame, 'half');
+assert.equal(r.name, '신륜'); assert.equal(r.av.hair, 'wolf'); assert.equal(r.av.acc, 'glasses'); assert.equal(r.av.frame, 'half'); assert.equal(r.av.outfit, 'racer'); assert.equal(r.av.item, 'scarf');
 await p.click('#again'); await p.click('#reset'); await p.click('[data-cat=hair]'); assert.equal(await on(), 'short');
 // 5) 빠르게 여러 번 눌러도 3D 화면은 하나
 for (let i = 0; i < 25; i++) await p.click('#rand');

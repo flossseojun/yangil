@@ -35,7 +35,7 @@ export function shot(id, { kind = 'bust', w = 256, h = 256, pose = 'idle', face 
     const span = 1.8, cy = top - span / 2 + .02;
     cam.position.set(0, cy + .12, span / 2 / Math.tan(fovV / 2) * 1.02); cam.lookAt(0, cy, 0);
   } else if (['face', 'eyes', 'mouth', 'head', 'body'].includes(kind)) {
-    const span = { face: 1.45, eyes: 1.08, mouth: .95, head: 2.05, body: 2.6 }[kind], cy = kind === 'body' ? 1.22 : headY(k) + { face: 0, eyes: .06, mouth: -.17, head: .08 }[kind];
+    const span = { face: 1.45, eyes: 1.08, mouth: .95, head: 2.05, body: 2.95 }[kind], cy = kind === 'body' ? 1.36 : headY(k) + { face: 0, eyes: .06, mouth: -.17, head: .08 }[kind];
     cam.position.set(0, cy + .08, span / 2 / Math.tan(fovV / 2)); cam.lookAt(0, cy, 0);
   } else {
     const span = Math.max(size.y, size.x / cam.aspect) * 1.06, cy = (box.min.y + box.max.y) / 2;

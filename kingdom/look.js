@@ -1,6 +1,7 @@
 // 내 외모 고르기: 이름 → 그림을 눌러 바로 입혀 보기 → 코드 복사
 import { shot, openStudio } from './chibishot.js';
 import { defaultBangs, NO_BANGS } from './chibi3d.js';
+import { GROUPS, outfitOf } from './outfits.js';
 
 const $ = s => document.querySelector(s), DRAFT = 'yangil.look.draft';
 // 칸마다: 안에 든 항목 · 무대 카메라 · 작은 그림 거리와 각도
@@ -8,15 +9,16 @@ const CATS = {
   face: { name: '얼굴', subs: ['shape', 'skin', 'blush', 'mark'], cam: 'face', kind: 'face' },
   eyes: { name: '눈', subs: ['eyes', 'eyeSize', 'eyeGap', 'brows'], cam: 'face', kind: 'eyes' },
   mouth: { name: '코 · 입', subs: ['nose', 'face', 'mouthSize'], cam: 'face', kind: 'mouth' },
-  hair: { name: '머리', subs: ['hair', 'bangs', 'hairColor', 'volume'], cam: 'head', kind: 'head' },
+  hair: { name: '머리', subs: ['hairS', 'hairL', 'bangs', 'hairColor', 'volume'], cam: 'head', kind: 'head' },
   glasses: { name: '안경', subs: ['frame', 'frameColor'], cam: 'face', kind: 'eyes' },
+  wear: { name: '옷', subs: ['club', 'hobby', 'style', 'outfitColor', 'item'], cam: 'body', kind: 'body' },
   body: { name: '몸', subs: ['build', 'tall'], cam: 'body', kind: 'body' },
 };
 const ASK = {
   shape: '얼굴은 어떤 모양이야?', skin: '피부는 어떤 색이야?', blush: '볼은 얼마나 발그레해?', mark: '얼굴에 포인트가 있어?',
   eyes: '눈은 어떻게 생겼어?', eyeSize: '눈은 얼마나 커?', eyeGap: '눈 사이는 어때?', brows: '눈썹은?',
   nose: '코는 어떻게 그릴까?', face: '평소 표정은?', mouthSize: '입은 얼마나 커?',
-  hair: '무슨 머리 하고 있어?', bangs: '앞머리는 어떻게 내려?', hairColor: '머리는 무슨 색?', volume: '머리숱은 많아?',
+  hairS: '무슨 머리 하고 있어?', hairL: '무슨 머리 하고 있어?', club: '무슨 동아리야? 운동은?', hobby: '요즘 뭐에 빠져 있어?', style: '친구들이 너를 뭐라고 불러?', outfitColor: '옷은 무슨 색이 좋아?', item: '하나 더 걸칠래?', bangs: '앞머리는 어떻게 내려?', hairColor: '머리는 무슨 색?', volume: '머리숱은 많아?',
   frame: '안경은 써?', frameColor: '안경은 무슨 색?', build: '체형은?', tall: '키는 어느 쪽이야?',
 };
 const COLOR = { frameColor: { black: '#2a2420', brown: '#7a4b2a', silver: '#9aa2aa', gold: '#c9a227', red: '#c23b3b' } };
@@ -40,9 +42,14 @@ const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT)) || {}
 const keep = () => { try { localStorage.setItem(DRAFT, JSON.stringify({ id, code: LOOKS.code('', av) })); } catch (e) {} };
 
 // 안경은 '없음'과 테 모양을 한 줄에서 고른다
-const itemsOf = k => k === 'frame' ? [['none', '안 써'], ...LOOKS.PARTS.frame.items] : LOOKS.PARTS[k].items;
-const valOf = k => k === 'frame' && av.acc !== 'glasses' ? 'none' : av[k];
-const withOpt = (a, k, v) => k === 'frame' ? Object.assign({}, a, v === 'none' ? { acc: 'none' } : { acc: 'glasses', frame: v }) : Object.assign({}, a, { [k]: v });
+const SHORT = ['short', 'twoblock', 'curly', 'buzz', 'side', 'center', 'spiky', 'afro', 'mushroom', 'pomade'];
+const isHair = k => k === 'hairS' || k === 'hairL', isFit = k => k in GROUPS;
+const named = (k, ids) => ids.map(v => LOOKS.PARTS[k].items.find(i => i[0] === v));
+const labelOf = k => isHair(k) ? (k === 'hairS' ? '짧은 머리' : '긴 머리') : isFit(k) ? GROUPS[k].name : k === 'frame' ? '안경테' : LOOKS.PARTS[k].label;
+const itemsOf = k => isHair(k) ? LOOKS.PARTS.hair.items.filter(i => SHORT.includes(i[0]) === (k === 'hairS')) : isFit(k) ? named('outfit', ['auto', ...GROUPS[k].ids]) : k === 'frame' ? [['none', '안 써'], ...LOOKS.PARTS.frame.items] : LOOKS.PARTS[k].items;
+const valOf = k => isHair(k) ? av.hair : isFit(k) ? av.outfit : k === 'frame' && av.acc !== 'glasses' ? 'none' : av[k];
+// 옷을 고르면 그 옷의 색 · 소품까지 한 벌로 입는다
+const withOpt = (a, k, v) => isHair(k) ? Object.assign({}, a, { hair: v }) : isFit(k) ? Object.assign({}, a, { outfit: v, outfitColor: 'auto', item: 'auto' }) : k === 'frame' ? Object.assign({}, a, v === 'none' ? { acc: 'none' } : { acc: 'glasses', frame: v }) : Object.assign({}, a, { [k]: v });
 // 졸린 · 윙크 표정은 눈을 감고 있으니, 눈을 고를 땐 뜨게 한다
 const openEyes = a => ['eyes', 'eyeSize'].includes(sub) && ['sleepy', 'wink'].includes(a.face) ? Object.assign({}, a, { face: 'smile' }) : a;
 // 지금 머리 · 안경에서 티가 안 나는 항목은 숨긴다
@@ -66,21 +73,21 @@ function showEdit() {
   $('#say').textContent = ASK[sub];
   $('#tools').innerHTML = `<button id="undo" ${past.length ? '' : 'disabled'}>되돌리기</button><button id="rand">아무거나</button><button id="reset">처음 모습</button>`;
   $('#panel').innerHTML = `<div class="bar"><div id="cats">${Object.entries(CATS).map(([c, o]) => `<button data-cat="${c}" aria-pressed="${c === cat}">${o.name}</button>`).join('')}</div><button class="btn go" id="done">다 됐어</button></div>
-    <div class="bar" id="subs">${subs.map(k => `<button data-sub="${k}" aria-pressed="${k === sub}">${k === 'frame' ? '안경테' : LOOKS.PARTS[k].label}</button>`).join('')}</div>
+    <div class="bar" id="subs">${subs.map(k => `<button data-sub="${k}" aria-pressed="${k === sub}">${labelOf(k)}</button>`).join('')}</div>
     <div id="opts"></div>`;
-  studio.focus(CATS[cat].cam, sub === 'hair' ? .75 : .3);
+  studio.focus(CATS[cat].cam, isHair(sub) ? .75 : .3);
   drawOpts();
 }
 function drawOpts() {
-  const items = itemsOf(sub), now = valOf(sub), n = items.length, color = COLOR[sub] || (/^#/.test(items[0][0]) ? Object.fromEntries(items.map(i => [i[0], i[0]])) : null);
-  const cols = color || n > 8 ? 5 : n > 6 ? 4 : 3, rows = Math.ceil(n / cols), box = $('#opts');
+  const items = itemsOf(sub), now = valOf(sub), n = items.length, color = COLOR[sub] || (/^#/.test(items[1][0]) ? Object.fromEntries(items.map(i => [i[0], i[0] === 'auto' ? outfitOf(id, Object.assign({}, av, { outfitColor: '' })).c : i[0]])) : null);
+  const cols = color || n > 8 ? 5 : n > 6 || n === 4 ? 4 : 3, rows = Math.ceil(n / cols), box = $('#opts');
   box.style.gridTemplate = `repeat(${rows}, minmax(0, ${color ? 84 : rows === 1 ? 170 : 130}px)) / repeat(${cols}, minmax(0, 1fr))`;
   box.innerHTML = items.map(([v, name]) => `<button data-opt="${v}" aria-pressed="${v === now}">${color ? `<i style="background:${color[v]}"></i>` : '<img alt="">'}${name}</button>`).join('');
   if (!color) paintThumbs(items);
 }
 // 지금 내 모습에 하나씩 입힌 작은 그림을 조금씩 나눠 찍는다
 function paintThumbs(items) {
-  const me = ++job, imgs = [...document.querySelectorAll('#opts img')], o = { kind: CATS[cat].kind, w: 120, h: cat === 'body' ? 150 : 110, turn: sub === 'hair' ? .75 : CATS[cat].kind === 'face' || cat === 'body' ? .2 : .08 };
+  const me = ++job, imgs = [...document.querySelectorAll('#opts img')], o = { kind: CATS[cat].kind, w: 120, h: cat === 'body' ? 150 : 110, turn: isHair(sub) ? .75 : CATS[cat].kind === 'face' || cat === 'body' ? .2 : .08 };
   let i = 0;
   const next = () => {
     const t0 = performance.now();
@@ -120,7 +127,7 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (b.id !== 'done' && b.id !== 'copy') fx('tip');
   if (d.id) start(d.id);
-  else if (d.cat) { cat = d.cat; sub = CATS[cat].subs[0]; showEdit(); }
+  else if (d.cat) { cat = d.cat; sub = CATS[cat].subs.find(k => (isHair(k) || (isFit(k) && av.outfit !== 'auto')) && itemsOf(k).some(i => i[0] === valOf(k))) || CATS[cat].subs[0]; showEdit(); }
   else if (d.sub) { sub = d.sub; showEdit(); }
   else if (d.opt) { if (d.opt !== valOf(sub)) { wear(withOpt(openEyes(av), sub, d.opt)); showEdit(); } }
   else if (b.id === 'next' || b.id === 'prev') { page += b.id === 'next' ? 1 : -1; showNames(); }
