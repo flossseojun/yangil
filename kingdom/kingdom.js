@@ -1520,4 +1520,4 @@ if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() =
 checkMilestone();
 save();
 window.__kingdom = { LANDMARK, DIST_LM, lmLot, lmReveal, viewAll, lotsOf, spotOf, HOME, popOf, SLOTS, dropShop, distShown, stageSum, fogs, playUnlocks, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, DIST_LM, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
-if (window.__opening) import('./opening.js?v=1798790704').then(m => m.runOpening(window.__kingdom));
+if (window.__opening) import('./opening.js?v=1798830001').then(m => m.runOpening(window.__kingdom));

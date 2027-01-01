@@ -8,7 +8,7 @@
 - 실존 친구(ROSTER, FRIEND_LOOKS의 58명)는 연애 · 질투 · 부정적인 내용에 절대 넣지 않는다. 송현수의 '일진'은 무늬만(해 없는 장난).
 - 실제 선생님 이름 · 전화번호 · 학교 상징(교표) 이미지는 쓰지 않는다. 폼 스크린샷에 있는 전화번호도 쓰지 않는다.
 - 연애/관계 관련 작업은 하기 전에 먼저 묻는다.
-- 염서준의 게임 속 생김새는 바꾸지 않는다. 실제 사진(seojun-face.png, seojun-photo.jpg)은 최종 보스 연출에만 쓴다.
+- 염서준의 게임 속 생김새는 본인이 말할 때만 바꾼다(2027-01 본인 요청: 태닝 톤 피부 · 반뿔테 · 작은 키 · 동그란 눈). 실제 사진(seojun-face.png, seojun-photo.jpg)은 최종 보스 연출에만 쓴다.
 - 메인 게임의 '출연 안내' 문구는 고치지 않는다.
 - 커밋에 모델 이름을 넣지 않는다. 사용자 이메일은 git 작성자로만 쓰고 외부 요청에 넣지 않는다.
 
@@ -47,6 +47,8 @@
 - **아레나 시험:** `node --test tests/arena/*.test.mjs`(규칙 · 시뮬레이터) · `node tests/arena/report.mjs 2000 7`(밸런스: 평균 35~80초, ★ 친구 승률 70% 이하) · 헤드리스는 arenanet.js 자리에 가짜 서버를 끼워서 확인.
 - 파일을 바꾸면 html의 `?v=숫자`를 올려야 휴대폰 캐시가 갱신된다.
 
+- **외모 고르기(look.html + look.js):** 메인 게임 「내 외모 보내기」가 여는 3D 화면. 이름 → 칸(`CATS`)마다 지금 내 모습에 입힌 작은 그림(`shot(id, { look })`)을 눌러 입히기 → 코드(`양일외모 v2`) 복사. 무대는 chibishot.js `openStudio`(WebGL 하나, 친구만 교체). 선택지 · 코드는 looks.js 전역 `LOOKS`(`PARTS` 첫 값이 기본, `LOOKS.parse`로 읽어 `FRIEND_LOOKS[id].av`에 합친다). 항목을 늘리면 looks.js · chibi3d.js · look.js의 `CATS`/`ASK`를 같이 고친다. 시험 `node --test tests/looks/*.test.mjs` · `node tests/looks/page.mjs`, 전원 그림 `node tools/lineup.js out.png [id,id]`.
+
 ## 작업 방법
 - 작업 폴더 /home/user/yangil 에서 고치고, 배포할 때 /home/user/yangil-repo(이 저장소)로 복사해 커밋 · push한다. (새 세션에서는 저장소에서 바로 작업해도 된다.)
 - 테스트: Playwright, `page.route('http://yangil.local/**')`로 로컬 파일을 내려 준다(로컬 서버는 안 됨). 전투는 `window.__battle`, 캠퍼스는 `window.__kingdom`으로 조작한다.
@@ -80,3 +82,5 @@
 - 필살기 마무리: battle.js FIN_HIT(공격 12종) · FIN_TEAM(팀 8종) × FIN_SHAPES 파편, FIN_OF로 역할 순서대로 돌려 58명 모두 다른 조합. finisher(s, teamSkill, id). 잡몹이 있으면 마무리 위치는 적 가운데.
 - 퀄리티 묶음(6가지): ① popText 정리(POPS: 연타 숫자 0.3초 합치기 · 같은 안내 1초 한 번 · 동시 개수 POP_CAP(low 9/mid 13/high 18) 넘으면 덜 중요한 것 버림 · 큰 글자 위로 비켜 쌓기 · 합칠 때 .bump) ② 타격감(hitstop(t): 크리 .05~.06 · 처치 .045 · 콤보 .1 · 브레이크 .16 · 마무리 .14, 0.18초 쿨, frame()에서 step×.04 / 잡몹 넉백 / 크리 shake) ③ 성능(scene.remove가 스프라이트 아닌 도형 dispose · fxOK() 장면 물체 수 예산 FX_BUDGET low 200/mid 380/high 700 넘으면 flash·shockwave·sigFx·finParts 건너뜀 · FXN 파편 수 배율) ④ 동작(chibi3d: cast_역할 6종 · stagger(센 피해 12%↑ + 뒤로 밀림) · 승리 set: tank flex · striker hop · mage/support dance · healer wave · blaster cheer, body.rotation.y=spin) ⑤ 보스 필살기 BOSS_ULT[ak](층마다 체력 55% 아래에서 3.5초 예고 #bult, 기절·브레이크로 끊으면 취소 + 브레이크 25, 은행 폭풍·전속력 돌진·대형 화물·국물 범람(회복 절반 healDown)·섬광·공포·파워 슈팅·볏단 장벽(B.wallT 받는 피해 절반)·물감 폭탄·응급 소생·대홍수·전교 방송(u.lockT 스킬 봉인)) ⑥ ★ 강화 STATS.uqq: Lv5 1.25 · Lv10 1.5 → uqCast 시간 T()·세기 Q, uqHit은 opts.uqq, 설명에 uqTierText.
 - 묶음 8가지: ① 드래그 편성(team.js 끝 IIFE: pointer로 카드→칸 넣기 · 칸끼리 바꾸기 · 칸→목록 빼기, 목록이 스크롤형이면 0.18초 꾹, .drag-ghost) ② sw.js 캐시(yangil-rt-1: html·버전 없는 js는 인터넷 먼저, ?v= 파일·그림·jsdelivr는 저장본 먼저, 400개 넘으면 정리, firebase importScripts는 try) + ui.js에서 https일 때 등록 ③ 뽑기 연출(.sm-pillar 빛기둥 · img.sil 실루엣 → 색 · .sm-new · 대사 타이핑 · 반짝 카드 광택 · 요약 톡톡) ④ 결과(별 쾅 starStamp + 소리 + .thud, .rt-mvp: 피해+회복×1.2+끊기×1500, BSTAT/bs(id) 기록: opts.by · HEAL_BY · hotBy · 끊기) ⑤ 누적 g.fstat[id]={b,w,dmg,heal,cut,mvp} → 팀 친구 카드 '전투 기록' ⑥ bossIntro(#bossin 사선 띠 + 이름 카드, 보스 1.9초 멈춤) ⑦ 음악: audio.js 트랙 train·parcel·market·soccer·farm·paint·siren·river·boss, battle BGM_OF[챕터] → 보스 깨면 boss(본관은 storm) ⑧ 캠퍼스 poke(p): 친구 톡하면 깡충(hop)·하트, 하루 한 번 친밀도 +1(G.pokeDay), 15% 작은 선물.
+- 친구 옷: kingdom/outfits.js(데이터: `PRESETS` 옷 42벌 · `GROUPS` 고르기 화면 묶음 · `SIGNATURE` 친구 58명의 한 벌 · `outfitOf(id, look)` = 고른 값 > 친구의 한 벌 > 기본값) + kingdom/dress.js(3D로 입히기 `dress`, 모자 · 소품 `headItem`, 머리를 덮는 모자 `CROWN`). 옷은 그 친구의 동아리 · 특색이 보이게 정하고, 실제 작품 캐릭터 · 구단 로고는 쓰지 않는다. 옷을 더하면 looks.js `outfit` 목록에도 넣는다(시험 tests/looks/outfits.test.mjs가 확인).
+- 친구 모습 바로 적용: look.html에서 「게임에 저장」 → looknet.js `lookSave`가 Firestore `looks/{친구 id}`{code(`LOOKS.pack`), by, ts}에 저장. livelooks.js(전역 `LIVE`, scene.js · looks.js 다음)가 저장본(`yangil.looks.live`)을 먼저 입히고 바뀐 것만 REST로 받아 `FRIEND_LOOKS`를 덮는다. chibi3d.js가 `LIVE.ready`를 최대 1.5초 기다린 뒤 그린다. 처음 저장한 폰만 다시 바꿀 수 있고, 관리자 화면 「친구 모습」 탭에서 풀 수 있다. 염서준은 제외, 자유 글은 저장하지 않는다. 친구를 더하면 firestore.rules `lookOk`의 id 목록에도 넣는다. 메인 게임(저장소 최상위)에는 적용하지 않는다. 시험 tests/looks/live.test.mjs · page.mjs.

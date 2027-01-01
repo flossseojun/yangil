@@ -194,6 +194,22 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 친구 모습: id = 친구 id(kingdom/roster.js, 염서준은 뺌). 고른 값만 적힌 짧은 글이라 아무 말이나 쓸 수 없다.
+    // 누구나 읽고, 처음 저장한 사람(by)만 다시 바꾼다. 관리자는 모두 바꾸거나 풀 수 있다(code · by를 비움).
+    function lookOk(d, id) {
+      return id in ['ryun', 'yejun', 'mingyeol', 'jaewon', 'jiyong', 'geonwoo', 'yunsu', 'eunseong', 'yunbo', 'isan', 'soyul', 'siwoo', 'hyunwoo', 'jio', 'younggeun', 'sia', 'yejunsim', 'jejun', 'sihun', 'hyeongseop', 'sion', 'seongjun', 'yuchan', 'yejin', 'seoan', 'jaejun', 'taeyeol', 'munyunsu', 'hyeonseo', 'yunho', 'hayeon', 'minah', 'wooseok', 'taejeong', 'sangwoong', 'hyunsu', 'leeyunho', 'suae', 'beomsik', 'jiho', 'kimhyeonseo', 'jeonggyu', 'taegeon', 'junyoung', 'seoeun', 'jaehee', 'yul', 'sunbi', 'yuna', 'baekho', 'yeonju', 'bojun', 'namjiho', 'seungmin', 'sihyeon', 'minjeong', 'intak']
+        && d.keys().hasOnly(['code', 'by', 'ts']) && d.code is string && d.code.size() <= 800 && d.code.matches('^[-#=,a-zA-Z0-9]*$')
+        && d.by is string && d.by.size() <= 128 && d.ts == request.time;
+    }
+    match /looks/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && lookOk(request.resource.data, id) && (isAdmin() || request.resource.data.by == request.auth.uid);
+      allow update: if request.auth != null && lookOk(request.resource.data, id)
+        && (isAdmin() || (request.resource.data.by == request.auth.uid && resource.data.by in ['', request.auth.uid]
+          && request.time > resource.data.ts + duration.value(3, 's')));
+      allow delete: if false;
+    }
+
     // 플레이 통계: 날짜별 숫자만. 누구나 읽고, 로그인(익명)하면 한 번에 한 칸씩 1만 더할 수 있다. 지울 수 없다.
     function statKeys() { return ['visits', 'users', 'starts', 'r11', 'r12', 'r21', 'r22', 'r31', 'r32', 'grads']; }
     // 칸 하나가 그대로이거나 정확히 1만 늘었는지
