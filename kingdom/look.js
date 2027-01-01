@@ -1,0 +1,135 @@
+// 내 외모 고르기: 이름 → 그림을 눌러 바로 입혀 보기 → 코드 복사
+import { shot, openStudio } from './chibishot.js';
+import { defaultBangs, NO_BANGS } from './chibi3d.js';
+
+const $ = s => document.querySelector(s), DRAFT = 'yangil.look.draft';
+// 칸마다: 안에 든 항목 · 무대 카메라 · 작은 그림 거리와 각도
+const CATS = {
+  face: { name: '얼굴', subs: ['shape', 'skin', 'blush', 'mark'], cam: 'face', kind: 'face' },
+  eyes: { name: '눈', subs: ['eyes', 'eyeSize', 'eyeGap', 'brows'], cam: 'face', kind: 'eyes' },
+  mouth: { name: '코 · 입', subs: ['nose', 'face', 'mouthSize'], cam: 'face', kind: 'mouth' },
+  hair: { name: '머리', subs: ['hair', 'bangs', 'hairColor', 'volume'], cam: 'head', kind: 'head' },
+  glasses: { name: '안경', subs: ['frame', 'frameColor'], cam: 'face', kind: 'eyes' },
+  body: { name: '몸', subs: ['build', 'tall'], cam: 'body', kind: 'body' },
+};
+const ASK = {
+  shape: '얼굴은 어떤 모양이야?', skin: '피부는 어떤 색이야?', blush: '볼은 얼마나 발그레해?', mark: '얼굴에 포인트가 있어?',
+  eyes: '눈은 어떻게 생겼어?', eyeSize: '눈은 얼마나 커?', eyeGap: '눈 사이는 어때?', brows: '눈썹은?',
+  nose: '코는 어떻게 그릴까?', face: '평소 표정은?', mouthSize: '입은 얼마나 커?',
+  hair: '무슨 머리 하고 있어?', bangs: '앞머리는 어떻게 내려?', hairColor: '머리는 무슨 색?', volume: '머리숱은 많아?',
+  frame: '안경은 써?', frameColor: '안경은 무슨 색?', build: '체형은?', tall: '키는 어느 쪽이야?',
+};
+const COLOR = { frameColor: { black: '#2a2420', brown: '#7a4b2a', silver: '#9aa2aa', gold: '#c9a227', red: '#c23b3b' } };
+const friends = ROSTER.filter(f => f.id !== 'seojun').sort((a, b) => a.name.localeCompare(b.name, 'ko'));   // 만든 사람 모습은 여기서 안 바꾼다
+const PER = 30;
+let id = '', av = null, cat = 'face', sub = 'shape', page = 0, past = [], job = 0;
+const studio = openStudio($('#view')), thumbs = new Map();
+const fx = n => { try { KS.fx(n); } catch (e) {} };
+
+// 지금 게임에 보이는 모습 = 적힌 값 + 안 적힌 항목의 기본값
+function current(fid) {
+  const look = lookOf(fid), a = {};
+  for (const [k, p] of Object.entries(LOOKS.PARTS)) a[k] = p.items[0][0];
+  a.bangs = defaultBangs(fid); a.tall = look.tall ? '1' : '0';
+  Object.assign(a, look.av);
+  if (typeof a.nose !== 'string') a.nose = 'none';   // 예전 2D 표시(true)
+  return a;
+}
+const nameOf = () => friends.find(f => f.id === id).name;
+const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT)) || {}; } catch (e) { return {}; } };
+const keep = () => { try { localStorage.setItem(DRAFT, JSON.stringify({ id, code: LOOKS.code('', av) })); } catch (e) {} };
+
+// 안경은 '없음'과 테 모양을 한 줄에서 고른다
+const itemsOf = k => k === 'frame' ? [['none', '안 써'], ...LOOKS.PARTS.frame.items] : LOOKS.PARTS[k].items;
+const valOf = k => k === 'frame' && av.acc !== 'glasses' ? 'none' : av[k];
+const withOpt = (a, k, v) => k === 'frame' ? Object.assign({}, a, v === 'none' ? { acc: 'none' } : { acc: 'glasses', frame: v }) : Object.assign({}, a, { [k]: v });
+// 졸린 · 윙크 표정은 눈을 감고 있으니, 눈을 고를 땐 뜨게 한다
+const openEyes = a => ['eyes', 'eyeSize'].includes(sub) && ['sleepy', 'wink'].includes(a.face) ? Object.assign({}, a, { face: 'smile' }) : a;
+// 지금 머리 · 안경에서 티가 안 나는 항목은 숨긴다
+const subsOf = c => CATS[c].subs.filter(k => !(k === 'bangs' && NO_BANGS.includes(av.hair)) && !(k === 'volume' && av.hair === 'buzz') && !(k === 'frameColor' && av.acc !== 'glasses'));
+
+/* ───────── 화면 ───────── */
+function showNames() {
+  job++; id = friends[Math.floor(Math.random() * friends.length)].id; studio.focus('body'); studio.set(id, current(id)); studio.act('wave', 2600);
+  $('#say').textContent = '안녕! 게임에 나올 네 모습을 만들자. 이름이 뭐야?'; $('#tools').innerHTML = '';
+  const pages = Math.ceil(friends.length / PER);
+  $('#panel').innerHTML = `<div class="bar"><a href="../index.html">게임으로</a><span class="sp"></span><button class="btn" id="prev" aria-label="앞 이름들" ${page ? '' : 'disabled'}>◀</button><span>${page + 1}/${pages}</span><button class="btn" id="next" aria-label="다음 이름들" ${page < pages - 1 ? '' : 'disabled'}>▶</button></div>
+    <div id="names">${friends.slice(page * PER, page * PER + PER).map(f => `<button data-id="${f.id}">${f.name}</button>`).join('')}</div>`;
+}
+function start(fid) {
+  id = fid; av = current(fid); past = []; cat = 'face'; sub = 'shape';
+  const d = draft(), old = d.id === fid && LOOKS.parse(d.code); if (old) Object.assign(av, old.av);
+  studio.set(id, av); showEdit();
+}
+function showEdit() {
+  const subs = subsOf(cat); if (!subs.includes(sub)) sub = subs[0];
+  $('#say').textContent = ASK[sub];
+  $('#tools').innerHTML = `<button id="undo" ${past.length ? '' : 'disabled'}>되돌리기</button><button id="rand">아무거나</button><button id="reset">처음 모습</button>`;
+  $('#panel').innerHTML = `<div class="bar"><div id="cats">${Object.entries(CATS).map(([c, o]) => `<button data-cat="${c}" aria-pressed="${c === cat}">${o.name}</button>`).join('')}</div><button class="btn go" id="done">다 됐어</button></div>
+    <div class="bar" id="subs">${subs.map(k => `<button data-sub="${k}" aria-pressed="${k === sub}">${k === 'frame' ? '안경테' : LOOKS.PARTS[k].label}</button>`).join('')}</div>
+    <div id="opts"></div>`;
+  studio.focus(CATS[cat].cam, sub === 'hair' ? .75 : .3);
+  drawOpts();
+}
+function drawOpts() {
+  const items = itemsOf(sub), now = valOf(sub), n = items.length, color = COLOR[sub] || (/^#/.test(items[0][0]) ? Object.fromEntries(items.map(i => [i[0], i[0]])) : null);
+  const cols = color || n > 8 ? 5 : n > 6 ? 4 : 3, rows = Math.ceil(n / cols), box = $('#opts');
+  box.style.gridTemplate = `repeat(${rows}, minmax(0, ${color ? 84 : rows === 1 ? 170 : 130}px)) / repeat(${cols}, minmax(0, 1fr))`;
+  box.innerHTML = items.map(([v, name]) => `<button data-opt="${v}" aria-pressed="${v === now}">${color ? `<i style="background:${color[v]}"></i>` : '<img alt="">'}${name}</button>`).join('');
+  if (!color) paintThumbs(items);
+}
+// 지금 내 모습에 하나씩 입힌 작은 그림을 조금씩 나눠 찍는다
+function paintThumbs(items) {
+  const me = ++job, imgs = [...document.querySelectorAll('#opts img')], o = { kind: CATS[cat].kind, w: 120, h: cat === 'body' ? 150 : 110, turn: sub === 'hair' ? .75 : CATS[cat].kind === 'face' || cat === 'body' ? .2 : .08 };
+  let i = 0;
+  const next = () => {
+    const t0 = performance.now();
+    while (me === job && i < items.length && performance.now() - t0 < 30) {
+      const look = withOpt(openEyes(av), sub, items[i][0]), key = id + o.kind + o.turn + JSON.stringify(look);
+      if (!thumbs.has(key)) { if (thumbs.size > 150) thumbs.clear(); thumbs.set(key, shot(id, Object.assign({ look }, o))); }
+      imgs[i++].src = thumbs.get(key);
+    }
+    if (me === job && i < items.length) setTimeout(next, 0);
+  };
+  setTimeout(next, 0);
+}
+function wear(next) { past.push(av); if (past.length > 40) past.shift(); av = next; keep(); studio.set(id, av, true); }
+function showSend() {
+  job++; studio.focus('body'); studio.act('cheer'); fx('cheer');
+  $('#say').textContent = `${nameOf()}, 이 모습 맞아?`; $('#tools').innerHTML = '';
+  $('#panel').innerHTML = `<div class="bar"><button class="btn" id="again">더 고칠래</button></div>
+    <div id="send"><h1>이제 보내면 끝</h1><p id="msg">코드를 복사해서 게임 만든 친구에게 카톡으로 보내 줘.</p>
+    <input id="memo" maxlength="40" placeholder="더 알려 줄 특징 한 줄 (안 써도 돼)" aria-label="더 알려 줄 특징">
+    <button class="btn go" id="copy">코드 복사</button><textarea id="code" readonly hidden aria-label="외모 코드"></textarea></div>`;
+}
+async function copy() {
+  const box = $('#code'); box.value = LOOKS.code(nameOf(), av, $('#memo').value); box.hidden = false;
+  let ok = false;
+  try { await navigator.clipboard.writeText(box.value); ok = true; } catch (e) { box.focus(); box.select(); try { ok = document.execCommand('copy'); } catch (e2) {} }
+  $('#msg').textContent = ok ? '복사했어. 카톡에 붙여 넣어서 보내 줘.' : '아래 글자를 길게 눌러서 복사해 줘.'; if (ok) fx('sparkle');
+}
+const SKIP = ['skin', 'build', 'tall', 'mark'];   // 아무거나: 피부 · 몸 · 점은 그대로 둔다
+function random() {
+  const a = Object.assign({}, av);
+  for (const [k, p] of Object.entries(LOOKS.PARTS)) if (!SKIP.includes(k)) a[k] = p.items[Math.floor(Math.random() * p.items.length)][0];
+  return a;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (b.id !== 'done' && b.id !== 'copy') fx('tip');
+  if (d.id) start(d.id);
+  else if (d.cat) { cat = d.cat; sub = CATS[cat].subs[0]; showEdit(); }
+  else if (d.sub) { sub = d.sub; showEdit(); }
+  else if (d.opt) { if (d.opt !== valOf(sub)) { wear(withOpt(openEyes(av), sub, d.opt)); showEdit(); } }
+  else if (b.id === 'next' || b.id === 'prev') { page += b.id === 'next' ? 1 : -1; showNames(); }
+  else if (b.id === 'undo') { av = past.pop(); keep(); studio.set(id, av, true); showEdit(); }
+  else if (b.id === 'rand') { wear(random()); showEdit(); }
+  else if (b.id === 'reset') { wear(current(id)); showEdit(); }
+  else if (b.id === 'done') showSend();
+  else if (b.id === 'again') showEdit();
+  else if (b.id === 'copy') copy();
+});
+const asked = new URLSearchParams(location.search).get('id');
+if (friends.some(f => f.id === asked)) start(asked); else showNames();

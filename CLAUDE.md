@@ -8,7 +8,7 @@
 - 실존 친구(ROSTER, FRIEND_LOOKS의 58명)는 연애 · 질투 · 부정적인 내용에 절대 넣지 않는다. 송현수의 '일진'은 무늬만(해 없는 장난).
 - 실제 선생님 이름 · 전화번호 · 학교 상징(교표) 이미지는 쓰지 않는다. 폼 스크린샷에 있는 전화번호도 쓰지 않는다.
 - 연애/관계 관련 작업은 하기 전에 먼저 묻는다.
-- 염서준의 게임 속 생김새는 바꾸지 않는다. 실제 사진(seojun-face.png, seojun-photo.jpg)은 최종 보스 연출에만 쓴다.
+- 염서준의 게임 속 생김새는 본인이 말할 때만 바꾼다(2027-01 본인 요청: 태닝 톤 피부 · 반뿔테 · 작은 키 · 동그란 눈). 실제 사진(seojun-face.png, seojun-photo.jpg)은 최종 보스 연출에만 쓴다.
 - 메인 게임의 '출연 안내' 문구는 고치지 않는다.
 - 커밋에 모델 이름을 넣지 않는다. 사용자 이메일은 git 작성자로만 쓰고 외부 요청에 넣지 않는다.
 
@@ -43,6 +43,8 @@
 - **Firestore 규칙을 바꾸는 작업은 모아서, 깃허브에 올리기 전에 전체 규칙 파일 하나로 사용자에게 준다.**
 - **아레나 시험:** `node --test tests/arena/*.test.mjs`(규칙 · 시뮬레이터) · `node tests/arena/report.mjs 2000 7`(밸런스: 평균 35~80초, ★ 친구 승률 70% 이하) · 헤드리스는 arenanet.js 자리에 가짜 서버를 끼워서 확인.
 - 파일을 바꾸면 html의 `?v=숫자`를 올려야 휴대폰 캐시가 갱신된다.
+
+- **외모 고르기(look.html + look.js):** 메인 게임 「내 외모 보내기」가 여는 3D 화면. 이름 → 칸(`CATS`)마다 지금 내 모습에 입힌 작은 그림(`shot(id, { look })`)을 눌러 입히기 → 코드(`양일외모 v2`) 복사. 무대는 chibishot.js `openStudio`(WebGL 하나, 친구만 교체). 선택지 · 코드는 looks.js 전역 `LOOKS`(`PARTS` 첫 값이 기본, `LOOKS.parse`로 읽어 `FRIEND_LOOKS[id].av`에 합친다). 항목을 늘리면 looks.js · chibi3d.js · look.js의 `CATS`/`ASK`를 같이 고친다. 시험 `node --test tests/looks/*.test.mjs` · `node tests/looks/page.mjs`, 전원 그림 `node tools/lineup.js out.png [id,id]`.
 
 ## 작업 방법
 - 작업 폴더 /home/user/yangil 에서 고치고, 배포할 때 /home/user/yangil-repo(이 저장소)로 복사해 커밋 · push한다. (새 세션에서는 저장소에서 바로 작업해도 된다.)
