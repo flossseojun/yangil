@@ -43,3 +43,10 @@ test('예전 지어낸 이름 없음', () => {
     for (const w of ['떡볶이집', '역전 호텔', '600살 느티나무', '하늘 헬기장 병원', '꿈나무 회전목마', '언덕 별빛 전망대', '황금 들판 빨간 헛간', '오리배 매표소']) assert.ok(!src.includes(w), `${f}에 예전 이름 '${w}'`);
   }
 });
+
+test('지도 나무는 길 · 건물 · 강 · 가게 자리를 피한다', async () => {
+  const { free } = await import('../../tools/maptrees.mjs'), { YP } = await import('../../tools/shopspots.mjs'), t = YP.TR;
+  assert.ok(t.length % 3 === 0 && t.length / 3 > 800);
+  const bad = []; for (let k = 0; k < t.length; k += 3) if (!free(t[k], t[k + 1])) bad.push([t[k], t[k + 1]]);
+  assert.ok(bad.length < 12, '겹친 나무 ' + bad.length);   // 소수 첫째 자리 반올림으로 경계에 걸리는 몇 그루
+});

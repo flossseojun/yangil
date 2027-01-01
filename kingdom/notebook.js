@@ -416,25 +416,20 @@ town.addEventListener('click', e => {
 $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.fx('click'); openTown(); });
 
 
-/* ───────── 6. 살아나는 동네: 재건될수록 차와 사람이 늘어난다 ───────── */
+/* ───────── 6. 살아나는 동네: 재건될수록 차가 늘고, 역 앞을 되찾으면 기차가 다닌다 ───────── */
 {
   const M = typeof YP_MAP !== 'undefined' ? YP_MAP : null;
   if (M) {
-    const MAXC = 36, MAXP = 120;
+    const MAXC = 36;
     const carBody = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, .42, .55), new THREE.MeshToonMaterial({ color: '#ffffff' }), MAXC);
     const carTop = new THREE.InstancedMesh(new THREE.BoxGeometry(.55, .3, .48), new THREE.MeshToonMaterial({ color: '#dfeaf2' }), MAXC);
-    const pedBody = new THREE.InstancedMesh(new THREE.CylinderGeometry(.1, .13, .38, 6), new THREE.MeshToonMaterial({ color: '#ffffff' }), MAXP);
-    const pedHead = new THREE.InstancedMesh(new THREE.SphereGeometry(.1, 8, 6), new THREE.MeshToonMaterial({ color: '#f3d2b5' }), MAXP);
-    [carBody, carTop, pedBody, pedHead].forEach(m => { m.count = 0; m.frustumCulled = false; K.scene.add(m); });
-    const CAR_C = ['#e5484d', '#3f7fb8', '#ffd23f', '#f3f1ea', '#2f8f6b', '#6b7078', '#ff9a3c'], PED_C = ['#3f7fb8', '#e5484d', '#2b4a3c', '#ffd23f', '#c86bff', '#8a5a34', '#f3f1ea'];
+    [carBody, carTop].forEach(m => { m.count = 0; m.frustumCulled = false; K.scene.add(m); });
+    const CAR_C = ['#e5484d', '#3f7fb8', '#ffd23f', '#f3f1ea', '#2f8f6b', '#6b7078', '#ff9a3c'];
     const col = new THREE.Color();
     for (let i = 0; i < MAXC; i++) carBody.setColorAt(i, col.set(CAR_C[i % CAR_C.length]));
-    for (let i = 0; i < MAXP; i++) pedBody.setColorAt(i, col.set(PED_C[(i * 3) % PED_C.length]));
     const roads = M.R.map(r => ({ cls: r[0], p: r[2] })).filter(r => r.p.length >= 4);
-    const LMP = M.P.filter(p => K.LANDMARK[p[0]]).map(p => ({ kind: p[0], x: p[2], z: p[3] }));
-    const radiusOf = r => r < .04 ? 0 : 300 * Math.pow(Math.min(1, (r - .03) / .92), 1.25);   // 무너진 건물이 살아나는 거리 (kingdom.js와 같은 식)
     const near = (x, z) => K.townAlive(x, z);   // 복구된 동네(와 학교 둘레)에서만 다닌다
-    const cars = [], peds = [];
+    const cars = [];
     let R = -1;
     function spawnRoad(list, carMode) {
       const cand = roads.filter(r => (carMode ? r.cls >= 1 : r.cls <= 1) && near(r.p[0], r.p[1]));
@@ -444,15 +439,10 @@ $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.f
     }
     function rebuild() {
       const r = K.restore(), S = K.stageSum(), sig = K.DISTRICTS.map(d => K.distLv(d.id) + '' + K.distShown(d)).join(); if (sig === R) return; R = sig;
-      const ls = K.GFX === 'low' ? .35 : K.GFX === 'high' ? 1.3 : 1, nc = Math.min(MAXC, Math.round((r * 44 + S * 1.2) * ls)), np = Math.min(MAXP, Math.round((r * 50 + S * 2.5) * ls));   // 그래픽 설정에 따라 동네 사람 수
-      cars.length = 0; peds.length = 0;
+      const ls = K.GFX === 'low' ? .35 : K.GFX === 'high' ? 1.3 : 1, nc = Math.min(MAXC, Math.round((r * 44 + S * 1.2) * ls));
+      cars.length = 0;
       for (let k = 0; k < nc; k++) { const a = spawnRoad(roads, true); if (a) cars.push(a); }
-      for (let k = 0; k < np; k++) { const a = spawnRoad(roads, false); if (a) peds.push(a); }
-      // 살아난 명소 앞에는 사람이 모인다
-      LMP.forEach(l => { if (K.lmAlive(l.kind)) for (let k = 0; k < 8 && peds.length < MAXP; k++) peds.push({ home: l, x: l.x + (Math.random() - .5) * 8, z: l.z + (Math.random() - .5) * 8, tx: l.x, tz: l.z, sp: .5 }); });
-      // 학교 앞 거리: 주민이 돌아온 만큼 북적인다
-      for (let k = 0, m = Math.round(Math.min(46, S * 1.5) * Math.max(.6, ls)); k < m && peds.length < MAXP; k++) { const h = { x: 13.5, z: 28.7, w: Math.min(44, 14 + S), d: 1.7, big: 1.9 }; peds.push({ home: h, x: h.x + (Math.random() - .5) * h.w, z: h.z + (Math.random() - .5) * h.d, tx: h.x, tz: h.z, sp: .7 + Math.random() * .5 }); }
-      carBody.count = carTop.count = cars.length; pedBody.count = pedHead.count = peds.length;
+      carBody.count = carTop.count = cars.length; train.visible = K.distShown(K.DISTRICTS[1]) > 0;
     }
     const dm = new THREE.Object3D();
     function walk(a, dt) {
@@ -466,19 +456,35 @@ $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.f
       const dx = (bx - ax) / len * a.dir, dz = (bz - az) / len * a.dir;
       return { x: x - dz * a.lane, z: z + dx * a.lane, ang: Math.atan2(-dz, dx) };
     }
+    // 기차: 진짜 철길을 이어 붙여 오가고, 양평역에 잠깐 선다
+    const ST = M.P.find(p => p[0] === 'station'), rail = (() => {
+      const left = M.RL.map(p => { const o = []; for (let k = 0; k < p.length; k += 2) o.push([p[k], p[k + 1]]); return o; }), D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), far = p => Math.min(...p.map(q => Math.hypot(q[0] - ST[2], q[1] - ST[3]))) - D(p[0], p[p.length - 1]) * .05;
+      left.sort((a, b) => far(a) - far(b)); let line = left.shift();
+      for (const side of [0, 1]) { if (side) line.reverse(); for (;;) { const e = line[line.length - 1], pr = line[line.length - 2]; let best = -1, rev = false, bs = .7; left.forEach((p, k) => [[p, false], [[...p].reverse(), true]].forEach(([q, r]) => { if (D(q[0], e) > .6) return; const a = [e[0] - pr[0], e[1] - pr[1]], b = [q[1][0] - q[0][0], q[1][1] - q[0][1]], c = (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b) || 1); if (c > bs) { bs = c; best = k; rev = r; } })); if (best < 0) break; const p = left.splice(best, 1)[0]; if (rev) p.reverse(); line.push(...p.slice(1)); } }
+      const cum = [0]; for (let k = 1; k < line.length; k++) cum.push(cum[k - 1] + D(line[k], line[k - 1])); return { line, cum, len: cum[cum.length - 1] };
+    })();
+    const train = new THREE.Group(), CARN = 5, GAP = 4.3; train.visible = false; K.scene.add(train);
+    const TM = ['#fffaf0', '#2f7fd6', '#3a3f4a', '#ffd23f'].map(c => new THREE.MeshToonMaterial({ color: c, emissive: c, emissiveIntensity: .35 })), TG = [[3.9, .95, 1, .55, 0], [3.94, .22, 1.04, .32, 1], [3.5, .3, 1.03, .76, 2], [3.5, .12, .6, 1.06, 3]].map(([w, h, d, y, m]) => [new THREE.BoxGeometry(w, h, d), y, TM[m]]);
+    for (let k = 0; k < CARN; k++) { const g = new THREE.Group(); TG.forEach(([geo, y, m]) => { const o = new THREE.Mesh(geo, m); o.position.y = y; g.add(o); }); train.add(g); }
+    const railAt = s => { const { line, cum } = rail; let k = 1; while (k < cum.length - 1 && cum[k] < s) k++; const t = (s - cum[k - 1]) / (cum[k] - cum[k - 1] || 1), a = line[k - 1], b = line[k]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+    const sAt = (() => { let b = 0, d = 1e9; rail.line.forEach((p, k) => { const q = Math.hypot(p[0] - ST[2], p[1] - ST[3]); if (q < d) { d = q; b = rail.cum[k]; } }); return b; })();
+    let ts = Math.max((CARN + 1) * GAP, sAt - 50), tdir = 1, stop = 0, stopped = false;   // 역 조금 앞에서 출발
+    function runTrain(dt) {
+      if (!train.visible) return; if (stop > 0) { stop -= dt; return; }
+      const mid = ts - CARN * GAP / 2, away = Math.abs(mid - sAt), v = Math.max(1, Math.min(13, stopped ? 3 + away * .5 : away * .5 + .8)); ts += tdir * v * dt;
+      if (!stopped && away < .6) { stop = 4; stopped = true; }
+      if (ts > rail.len - 1 || ts < CARN * GAP + 1) { tdir *= -1; stopped = false; ts = Math.max(CARN * GAP + 1, Math.min(rail.len - 1, ts)); stop = 2; }
+      train.children.forEach((g, k) => { const a = railAt(ts - k * GAP), b = railAt(ts - k * GAP - 3.6); g.position.set((a[0] + b[0]) / 2, -.35, (a[1] + b[1]) / 2); g.rotation.y = Math.atan2(-(a[1] - b[1]), a[0] - b[0]); });
+    }
+    window.__train = { rail, train };
     let rt = 0, tt = 0;
     K.HOOK.tick.push((dt, t) => {
       if ((rt -= dt) <= 0) { rt = 2; rebuild(); }
-      if (!cars.length && !peds.length) return;
+      if (!cars.length && !train.visible) return;
       tt += dt; if (tt < 1 / 30) return; const d = tt; tt = 0;   // 30fps로만 움직인다 (폰 배터리)
       cars.forEach((a, i) => { const q = walk(a, d); dm.position.set(q.x, -.18, q.z); dm.rotation.set(0, q.ang, 0); dm.updateMatrix(); carBody.setMatrixAt(i, dm.matrix); dm.position.y = .1; dm.translateX(-.08); dm.updateMatrix(); carTop.setMatrixAt(i, dm.matrix); });
-      peds.forEach((a, i) => {
-        let x, z, bob = Math.abs(Math.sin(t * 8 + i)) * .04;
-        if (a.home) { const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz); if (l < .1) { a.tx = a.home.w ? Math.max(a.home.x - a.home.w / 2, Math.min(a.home.x + a.home.w / 2, a.x + (Math.random() - .5) * 16)) : a.home.x + (Math.random() - .5) * 10; a.tz = a.home.z + (Math.random() - .5) * (a.home.d || 10); } else { a.x += dx / l * a.sp * d; a.z += dz / l * a.sp * d; } x = a.x; z = a.z; }
-        else { const q = walk(a, d); x = q.x; z = q.z; }
-        const sz = a.home && a.home.big || 1; dm.rotation.set(0, 0, 0); dm.scale.setScalar(sz); dm.position.set(x, -.39 + .19 * sz + bob, z); dm.updateMatrix(); pedBody.setMatrixAt(i, dm.matrix); dm.position.y = -.39 + .46 * sz + bob; dm.updateMatrix(); pedHead.setMatrixAt(i, dm.matrix); dm.scale.setScalar(1);
-      });
-      [carBody, carTop, pedBody, pedHead].forEach(m => { m.instanceMatrix.needsUpdate = true; });
+      runTrain(d);
+      [carBody, carTop].forEach(m => { m.instanceMatrix.needsUpdate = true; });
     });
   }
 }
