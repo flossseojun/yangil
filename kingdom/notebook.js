@@ -122,7 +122,7 @@ const ACH = [
   ['r25', '양평이 깨어난다', '양평 재건 25%', () => Math.round(K.restore() * 100), 25, { know: 40, snack: 20 }],
   ['r50', '절반이 돌아왔다', '양평 재건 50%', () => Math.round(K.restore() * 100), 50, { know: 80, snack: 50 }],
   ['r100', '다시 우리 동네', '양평 재건 100%', () => Math.round(K.restore() * 100), 100, { know: 300, snack: 200, power: 100 }],
-  ['zones', '캠퍼스 넓히기', '별관 · 뒷동산 · 기숙사 구역을 모두 열기', () => ZK.filter(z => G.zones[z]).length, 3, { know: 120, snack: 80, power: 40 }],
+  ['zones', '캠퍼스 넓히기', '도로변 · 학교공원 · 중학교 옆을 모두 열기', () => ZK.filter(z => G.zones[z]).length, 3, { know: 120, snack: 80, power: 40 }],
   ['f10', '친구 10명', '캠퍼스 친구 10명 모으기', () => G.friends.length, 10, { know: 40, snack: 30 }],
   ['f30', '친구 30명', '캠퍼스 친구 30명 모으기', () => G.friends.length, 30, { know: 120, snack: 80, power: 30 }],
   ['fall', '모두 모였다', `친구 ${ROSTER.length}명 모두 모으기`, () => G.friends.length, ROSTER.length, { know: 300, snack: 200, power: 100 }],
@@ -647,9 +647,9 @@ const FAC_FRIEND = {
   health: { tag: 'medi', role: 'healer' }, farm: { tag: 'squid', role: 'tank' }, greenhouse: { role: 'mage' }, pavilion: { role: 'support' },
   dorm: { tag: 'zec', role: 'tank' }, pool: { tag: 'sport', role: 'striker' }, hall: { role: 'blaster' },
 };
-const FAC_LINE = { main: '본관에 불이 켜진 걸 보고 왔어!', lab: '과학실 다시 열렸다며? 실험하러 왔어!', library: '도서관 자리 맡으러 왔어.', store: '매점 열었다길래 바로 왔지!', cafe: '급식 냄새 맡고 왔어.',
+const FAC_LINE = { main: '본관에 불이 켜진 걸 보고 왔어!', lab: '별관 과학실 다시 열렸다며? 실험하러 왔어!', library: '정경관 자습실 자리 맡으러 왔어.', store: '매점 열었다길래 바로 왔지!', cafe: '급식 냄새 맡고 왔어.',
   field: '운동장에서 공 찰 사람!', gym: '다목적관 다시 쓸 수 있대서 왔어!', comp: '컴퓨터실 생겼다며? 코딩하러 왔어.', broadcast: '아침 방송은 내가 맡을게!', health: '보건실은 내가 지킬게.',
-  farm: '텃밭 가꾸는 거 도와줄게!', greenhouse: '온실 식물 구경하러 왔어.', pavilion: '정자에서 쉬다 가도 돼?', dorm: '기숙사 방 하나 줘!', pool: '수영장 열었다며? 물놀이 가자!', hall: '강당에서 공연해도 돼?' };
+  farm: '천문대에서 별 보자!', greenhouse: '비닐하우스 식물 구경하러 왔어.', pavilion: '정자에서 쉬다 가도 돼?', dorm: '합숙소에서 같이 훈련하자!', pool: '테니스장 열었다며? 한 게임 하자!', hall: '중학교 도서관에서 책 빌려 왔어.' };
 G.joinFac = G.joinFac || null;
 if (!G.joinFac) { G.joinFac = {}; K.FAC_ORDER.forEach(t => { if (K.lvOfFac(t)) G.joinFac[t] = 1; }); }   // 이미 복구한 시설은 지난 일로 친다
 function pickFor(t) {
@@ -1117,7 +1117,7 @@ const EVENTS = [
   { months: [1, 2], id: 'winter', name: '겨울방학 눈 축제', deco: 'snowman', color: '#5b8def', desc: '눈 쌓인 캠퍼스에서 친구들과 눈싸움!', fx: 'snow' },
   { months: [3, 4], id: 'spring', name: '새 학기 벚꽃 주간', deco: 'cherry', color: '#ff8fb3', desc: '새 교실, 새 친구, 꽃잎 날리는 은행나무길', fx: 'petal' },
   { months: [5, 6], id: 'sports', name: '양일 체육대회', deco: 'flags', color: '#2f8f6b', desc: '반 대항 계주와 줄다리기! 운동장이 들썩여요' },
-  { months: [7, 8], id: 'summer', name: '여름방학 물놀이', deco: 'parasol', color: '#3fb6e6', desc: '수영장과 남한강에서 시원하게 놀아요' },
+  { months: [7, 8], id: 'summer', name: '여름방학 물놀이', deco: 'parasol', color: '#3fb6e6', desc: '물안개공원과 남한강에서 시원하게 놀아요' },
   { months: [9, 10], id: 'festival', name: '양일 축제', deco: 'booth', color: '#c86bff', desc: '부스 열고 공연하는 우리 학교 축제' },
   { months: [11], id: 'exam', name: '수능 응원', deco: 'banner', color: '#e5484d', desc: '선배들 수능 대박을 다 같이 응원해요' },
   { months: [12], id: 'xmas', name: '크리스마스 캠퍼스', deco: 'xmas', color: '#2f8f4e', desc: '트리 불빛 반짝이는 겨울 캠퍼스', fx: 'snow' },

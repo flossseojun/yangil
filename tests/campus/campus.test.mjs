@@ -54,3 +54,12 @@ test('real names', () => {
   assert.equal(ZONES.east.name, '도로변'); assert.equal(ZONES.back.name, '학교공원'); assert.equal(ZONES.west.name, '중학교 옆');
   assert.ok(CAMPUS_SCENERY.filter(s => /중학교/.test(s.name)).length >= 3, '양일중 건물 여러 동');
 });
+
+test('no old facility names', async () => {
+  const fs = await import('node:fs');
+  const dir = new URL('../../kingdom/', import.meta.url);
+  for (const f of ['kingdom.js', 'notebook.js', 'profiles.js', 'roster.js', 'ui.js', 'campus.js']) {
+    const src = fs.readFileSync(new URL(f, dir), 'utf8');
+    for (const w of ['텃밭', '수영장', '뒷동산', '기숙사 구역', '별관 구역', '유리 온실']) assert.ok(!src.includes(w), `${f}에 예전 이름 '${w}'`);
+  }
+});

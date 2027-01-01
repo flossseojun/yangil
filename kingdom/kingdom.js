@@ -886,7 +886,7 @@ function fieldModel(d, lv) {
   const ball = mesh(new THREE.SphereGeometry(.16, 12, 8), toon('#ffffff'), 0, .2, 1, .1); g.add(ball); animated.push({ kind: 'ball', obj: ball, t: 0 });
   g.userData.h = 1.2; return g;
 }
-function poolModel(d, lv) {   // 테니스장 (id는 예전 수영장 pool 그대로)
+function poolModel(d, lv) {   // 테니스장 (id는 예전 pool 그대로)
   const [sx, sz] = d.size, g = new THREE.Group(), add = (geo, c, x, y, z, line = .05) => { const m = mesh(geo, toon(c), x, y, z, line); g.add(m); return m; };
   add(new THREE.BoxGeometry(sx - .2, .08, sz - .2), '#6a9a5a', 0, .04, 0, .02);
   const T = canvasTex(256, 128, (c, w, h) => { c.fillStyle = lv >= 3 ? '#2f7d5b' : '#3f8a63'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.strokeRect(12, 12, w - 24, h - 24); c.beginPath(); c.moveTo(12, 30); c.lineTo(w - 12, 30); c.moveTo(12, h - 30); c.lineTo(w - 12, h - 30); c.moveTo(60, 30); c.lineTo(60, h - 30); c.moveTo(w - 60, 30); c.lineTo(w - 60, h - 30); c.moveTo(60, h / 2); c.lineTo(w - 60, h / 2); c.stroke(); });
@@ -1040,7 +1040,9 @@ function setDecoPos(b, m) { const [w, d] = footprint(b); m.position.set(b.x + w 
 function addDeco(b) { const m = makeDeco(b.t); setDecoPos(b, m); m.userData.b = b; world.add(m); meshes.set(b, m); return m; }
 FAC_ORDER.forEach(t => { if (facOpen(t)) addFac(t); });
 // 누를 수 없는 배경: 양일중 건물들 · 스탠드 (campus.js CAMPUS_SCENERY)
-const scenery = new THREE.Group(); scene.add(scenery);
+const scenery = new THREE.Group(); scene.add(scenery); let sceneryKey = '';
+function buildScenery() {   // 본관이 Lv.2가 되기 전엔 양일중 건물도 무너진 채로
+  const ok = lvOfFac('main') >= 2; if (sceneryKey === String(ok)) return; sceneryKey = String(ok); scenery.clear();
 CAMPUS_SCENERY.forEach(sc => {
   const [sx, sz] = sc.size; let g;
   if (sc.stand) {   // 계단식 스탠드 (긴 쪽을 따라 세 줄)
@@ -1048,10 +1050,13 @@ CAMPUS_SCENERY.forEach(sc => {
     for (let r = 0; r < 3; r++) { const m = mesh(along ? new THREE.BoxGeometry(L, .22 + r * .22, .3) : new THREE.BoxGeometry(.3, .22 + r * .22, L), toon(r % 2 ? '#c9ccd2' : '#d9d2c2'), along ? 0 : .3 - r * .3, (.22 + r * .22) / 2, along ? .3 - r * .3 : 0, .02); g.add(m); }
     for (let i = 0; i < Math.floor(L / 1.2); i++) { const c = ['#5b8def', '#e5484d', '#ffd23f'][i % 3], p = -L / 2 + .6 + i * 1.2; g.add(mesh(new THREE.BoxGeometry(along ? .5 : .24, .06, along ? .24 : .5), toon(c), along ? p : -.3, .7, along ? -.3 : p, 0)); }   // 낮은 줄이 운동장 쪽
   } else {
-    g = building({ name: sc.name, size: sc.size, wall: sc.wall, roof: sc.roof }, 0, sc.h, sc.h > 1);
+    const d = { name: sc.name, size: sc.size, wall: sc.wall, roof: sc.roof };
+    g = ok ? building(d, 0, sc.h, sc.h > 1) : construction(d);
   }
   bake(g); g.position.set(sc.at[0] + sx / 2, 0, sc.at[1] + sz / 2); scenery.add(g);
 });
+}
+buildScenery(); HOOK.tick.push(() => buildScenery());
 
 /* ───────── 구역: 열린 곳은 잔디 · 담장, 잠긴 곳은 숲 · 자물쇠 ───────── */
 const zoneG = {};
@@ -1546,7 +1551,7 @@ function showStory(pages, done) {
 }
 function firstRestore(t) {
   const who = people[Math.floor(Math.random() * people.length)];
-  const line = { main: '본관이 다시 섰다! 내 자리 아직 있으려나?', store: '매점 부활! 오늘은 내가 쏜다.', field: '운동장 잡초 다 뽑았다. 공 차러 가자!', lab: '과학실 냄새… 이거 그리웠어.', library: '도서관 조용한 거 그대로네.', club: '동아리실 열렸다! 신입 모집하자!', cafe: '급식실 냄새 난다… 오늘 메뉴 뭐야?', gym: '다목적관 LED가 다시 켜졌어!' }[t];
+  const line = { main: '본관이 다시 섰다! 내 자리 아직 있으려나?', store: '매점 부활! 오늘은 내가 쏜다.', field: '운동장 잡초 다 뽑았다. 공 차러 가자!', lab: '별관 과학실 냄새… 이거 그리웠어.', library: '정경관 2층 도서관 조용한 거 그대로네.', club: '동아리실 열렸다! 신입 모집하자!', cafe: '학생식당 냄새 난다… 오늘 메뉴 뭐야?', gym: '다목적관 LED가 다시 켜졌어!' }[t];
   if (who && line) setTimeout(() => sayText(who, line), 900);
 }
 function checkMilestone() {
