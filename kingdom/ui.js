@@ -195,6 +195,14 @@ function paginate(box, key) {
 }
 const paginateIn = (root, prefix = '') => { if (root) root.querySelectorAll('.pg').forEach((b, i) => paginate(b, prefix + (b.dataset.pg || i))); };
 
+// 잘못 밀거나 두 손가락이 닿아도 화면이 확대 · 새로고침되지 않게 (목록 밀기와 한 손가락 조작은 그대로)
+(function noZoom() {
+  const st = document.createElement('style');
+  st.textContent = ':where(html){touch-action:pan-x pan-y;overscroll-behavior:none}:where(img,canvas,svg){-webkit-user-drag:none;-webkit-touch-callout:none}';
+  document.head.appendChild(st);
+  addEventListener('gesturestart', e => e.preventDefault(), { passive: false });   // 아이폰
+})();
+
 // 가로 전용: 휴대폰을 세로로 들면 "가로로 돌려 주세요"를 보여 준다
 (function rotateGuard() {
   const add = () => {

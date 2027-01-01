@@ -1,5 +1,6 @@
 // 3D 친구를 사진처럼 찍어 그림(dataURL)으로 쓴다: 스킬 카드 · 컷인 · 팀 편성 카드.
 // 프로필에서는 손가락으로 돌려 볼 수 있는 3D 보기도 띄운다.
+import { spinner } from './spin.js';
 import * as THREE from 'three';
 import { makeChibi } from './chibi3d.js';
 
@@ -93,12 +94,13 @@ export function openStudio(host) {
   const scene = new THREE.Scene(); lights(scene);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(.75, 32), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .18 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
   const camS = new THREE.PerspectiveCamera(26, 1, .1, 50), half = Math.tan(13 * Math.PI / 180);
-  const st = { yaw: .3, to: .3, drag: null, mode: 'body', y: 1.2, span: 3, pop: 0, happy: 0, hy: 1.6 };
+  const st = { yaw: .3, to: .3, mode: 'body', y: 1.2, span: 3, pop: 0, happy: 0, hy: 1.6 };
   let k = null, w = 0, h = 0;
+  const spin = spinner();
   canvas.style.touchAction = 'none';
-  canvas.addEventListener('pointerdown', e => { st.drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => { if (st.drag == null) return; st.to += (e.clientX - st.drag) * .012; st.drag = e.clientX; });
-  const up = () => { st.drag = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointerdown', e => { spin.down(e.pointerId, e.clientX); canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => { st.to += spin.move(e.pointerId, e.clientX) * .012; });
+  const up = e => spin.up(e.pointerId); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   const clock = new THREE.Clock();
   r.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), .05), W = host.clientWidth, H = host.clientHeight;
