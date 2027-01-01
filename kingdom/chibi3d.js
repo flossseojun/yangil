@@ -6,6 +6,8 @@ import { outfitOf } from './outfits.js';
 import { dress, headItem, CROWN } from './dress.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+await (globalThis.LIVE && LIVE.ready);   // 친구가 고른 모습을 받은 다음 그린다 (livelooks.js, 최대 1.5초)
+
 const INK = '#231c17';
 const PANTS = '#3a3f4a', SHOE = '#2a2420', SHIRT = '#f4f6fa', TIE = '#b8323a';
 let gradMap = null;

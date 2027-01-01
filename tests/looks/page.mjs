@@ -14,7 +14,16 @@ await p.route('**/*', r => {
   const u = new URL(r.request().url());
   if (u.host === 'yangil.local') { const f = root + (u.pathname.endsWith('/') ? u.pathname + 'index.html' : u.pathname); return fs.existsSync(f) ? r.fulfill({ contentType: TYPE[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404 }); }
   if (u.host === 'cdn.jsdelivr.net' && u.pathname.endsWith('.js')) return r.fulfill({ contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: execFileSync('curl', ['-sfL', u.href], { maxBuffer: 5e7 }) });
+  if (u.host === 'firestore.googleapis.com') return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(server) });
   return r.abort();
+});
+// 서버 흉내: window.DB에 쌓이는 가짜 Firestore. DB.down이면 저장 실패
+const server = [{ document: { name: 'x/looks/sia', fields: { code: { stringValue: 'hair=mushroom' }, by: { stringValue: 'other' }, ts: { timestampValue: '2027-01-01T00:00:00Z' } } } }];
+await p.addInitScript(() => {
+  window.DB = { sia: { code: 'hair=mushroom', by: 'other' } };
+  const ref = id => ({ get: async () => ({ exists: !!DB[id], data: () => DB[id] }), set: async d => { if (window.DOWN) throw new Error('down'); DB[id] = d; } });
+  const fs = () => ({ collection: () => ({ doc: ref }) }); fs.FieldValue = { serverTimestamp: () => 0 };
+  window.firebase = { apps: [1], firestore: fs, auth: () => ({ onAuthStateChanged: f => (setTimeout(() => f({ uid: 'me' })), () => {}) }) };
 });
 const res = await p.goto('http://yangil.local/kingdom/look.html');
 assert.equal(res.status(), 200, 'look.html 있음');
@@ -56,14 +65,27 @@ await p.click('[data-cat=glasses]'); await p.click('[data-opt=none]'); assert.eq
 await p.click('[data-opt=half]');
 // 4) 새로 고쳐도 고르던 모습이 남는다
 await p.reload(); await p.waitForSelector('#view canvas');
-await p.click('#done'); await p.fill('#memo', '늘 | 웃음'); await p.click('#copy');
-assert.ok(await fits(), '보내기 화면');
+await p.evaluate(() => { window.DOWN = true; });
+await p.click('#done'); assert.ok(await fits(), '저장 화면');
+// 서버가 안 되면 코드로 보낼 수 있다
+await p.click('#save'); await p.waitForSelector('#copy'); await p.click('#copy'); assert.ok(await fits(), '저장 실패 화면');
 const r = await p.evaluate(c => LOOKS.parse(c), await p.inputValue('#code'));
 assert.equal(r.name, '신륜'); assert.equal(r.av.hair, 'wolf'); assert.equal(r.av.acc, 'glasses'); assert.equal(r.av.frame, 'half'); assert.equal(r.av.outfit, 'racer'); assert.equal(r.av.item, 'scarf');
 await p.click('#again'); await p.click('#reset'); await p.click('[data-cat=hair]'); assert.equal(await on(), 'short');
 // 5) 빠르게 여러 번 눌러도 3D 화면은 하나
 for (let i = 0; i < 25; i++) await p.click('#rand');
 assert.equal(await p.locator('#view canvas').count(), 1);
+// 6) 저장하면 서버에 올라가고, 이 폰의 게임에 바로 그 모습으로 나온다
+await p.evaluate(() => { window.DOWN = false; });
+await p.click('[data-cat=hair]'); await p.click('[data-sub=hairS]'); await p.click('[data-opt=afro]');
+await p.click('#done'); await p.click('#save'); await p.waitForSelector('a.btn.go'); assert.ok(await fits(), '저장 끝 화면');
+const saved = await p.evaluate(() => DB.ryun); assert.equal(saved.by, 'me'); assert.match(saved.code, /hair=afro/);
+if (process.argv[2]) await p.screenshot({ path: process.argv[2].replace('.png', '-saved.png') });
+await p.goto('http://yangil.local/kingdom/team.html'); assert.equal(await p.evaluate(() => lookOf('ryun').av.hair), 'afro');
+assert.equal(await p.evaluate(() => lookOf('sia').av.hair), 'mushroom', '다른 친구가 고른 모습');
+// 7) 다른 폰에서 고른 이름은 못 바꾼다
+await p.goto('http://yangil.local/kingdom/look.html?id=sia'); await p.waitForSelector('#names-back'); assert.ok(await fits());
+await p.click('#names-back'); await p.waitForSelector('#names');
 // 메인 게임의 「내 외모 보내기」가 이 화면으로 온다
 await p.goto('http://yangil.local/index.html');
 await p.click('[data-act=looks]');

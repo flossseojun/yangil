@@ -1,4 +1,4 @@
-// 내 외모 고르기: 이름 → 그림을 눌러 바로 입혀 보기 → 코드 복사
+// 내 외모 고르기: 이름 → 그림을 눌러 바로 입혀 보기 → 저장하면 게임에 바로 나온다 (looknet.js). 저장이 안 되면 코드 복사
 import { shot, openStudio } from './chibishot.js';
 import { defaultBangs, NO_BANGS } from './chibi3d.js';
 import { GROUPS, outfitOf } from './outfits.js';
@@ -61,12 +61,13 @@ function showNames() {
   $('#say').textContent = '안녕! 게임에 나올 네 모습을 만들자. 이름이 뭐야?'; $('#tools').innerHTML = '';
   const pages = Math.ceil(friends.length / PER);
   $('#panel').innerHTML = `<div class="bar"><a href="../index.html">게임으로</a><span class="sp"></span><button class="btn" id="prev" aria-label="앞 이름들" ${page ? '' : 'disabled'}>◀</button><span>${page + 1}/${pages}</span><button class="btn" id="next" aria-label="다음 이름들" ${page < pages - 1 ? '' : 'disabled'}>▶</button></div>
-    <div id="names">${friends.slice(page * PER, page * PER + PER).map(f => `<button data-id="${f.id}">${f.name}</button>`).join('')}</div>`;
+    <div id="names">${friends.slice(page * PER, page * PER + PER).map(f => `<button data-id="${f.id}"${LIVE.done(f.id) ? ' class="set"' : ''}>${f.name}${LIVE.done(f.id) ? drawIcon('check', 13) : ''}</button>`).join('')}</div>`;
 }
 function start(fid) {
   id = fid; av = current(fid); past = []; cat = 'face'; sub = 'shape';
   const d = draft(), old = d.id === fid && LOOKS.parse(d.code); if (old) Object.assign(av, old.av);
   studio.set(id, av); showEdit();
+  lookCan(fid).then(c => { if (c.r === 'taken' && id === fid) showTaken(); });   // 헛수고하지 않게 미리 알려 준다
 }
 function showEdit() {
   const subs = subsOf(cat); if (!subs.includes(sub)) sub = subs[0];
@@ -100,17 +101,35 @@ function paintThumbs(items) {
   };
   setTimeout(next, 0);
 }
+function showTaken() {
+  job++; studio.focus('body'); studio.set(id, current(id)); $('#say').textContent = `${nameOf()}, 벌써 골랐네!`; $('#tools').innerHTML = '';
+  $('#panel').innerHTML = `<div id="send"><h1>다른 폰에서 이미 고른 이름이야</h1><p>네가 ${nameOf()} 맞는데 고른 적이 없으면, 게임 만든 친구에게 풀어 달라고 해 줘.</p><button class="btn go" id="names-back">다른 이름 고르기</button></div>`;
+}
 function wear(next) { past.push(av); if (past.length > 40) past.shift(); av = next; keep(); studio.set(id, av, true); }
 function showSend() {
   job++; studio.focus('body'); studio.act('cheer'); fx('cheer');
   $('#say').textContent = `${nameOf()}, 이 모습 맞아?`; $('#tools').innerHTML = '';
   $('#panel').innerHTML = `<div class="bar"><button class="btn" id="again">더 고칠래</button></div>
-    <div id="send"><h1>이제 보내면 끝</h1><p id="msg">코드를 복사해서 게임 만든 친구에게 카톡으로 보내 줘.</p>
-    <input id="memo" maxlength="40" placeholder="더 알려 줄 특징 한 줄 (안 써도 돼)" aria-label="더 알려 줄 특징">
-    <button class="btn go" id="copy">코드 복사</button><textarea id="code" readonly hidden aria-label="외모 코드"></textarea></div>`;
+    <div id="send"><h1>저장하면 게임에 바로 나와</h1><p id="msg">저장한 뒤에는 이 폰에서만 ${nameOf()}의 모습을 바꿀 수 있어.</p>
+    <button class="btn go" id="save">게임에 저장</button></div>`;
+}
+async function save() {
+  const btn = $('#save'), me = id; btn.disabled = true; $('#msg').textContent = '저장하는 중';
+  const r = await lookSave(me, av);
+  if (!btn.isConnected || id !== me) return;
+  if (r === 'taken') return showTaken();
+  if (r === 'ok') {
+    try { localStorage.removeItem(DRAFT); } catch (e) {}
+    fx('sparkle'); studio.act('cheer'); $('#say').textContent = '저장 끝! 이제 게임에서 만나';
+    $('#send').innerHTML = '<h1>게임에 들어갔어</h1><p>친구들 화면에는 게임을 다시 켜면 나와. 이 폰에서 언제든 다시 바꿀 수 있어.</p><a class="btn go" href="./">캠퍼스에서 보기</a>';
+    return;
+  }
+  // 인터넷이 안 되거나 서버가 거절하면 코드로 보낼 수 있게
+  btn.disabled = false; btn.textContent = '다시 저장'; $('#msg').textContent = '저장하지 못했어. 인터넷을 확인하고 다시 눌러 줘. 계속 안 되면 코드를 복사해서 게임 만든 친구에게 보내 줘.';
+  if (!$('#copy')) btn.insertAdjacentHTML('afterend', '<button class="btn" id="copy">코드 복사</button><textarea id="code" readonly hidden aria-label="외모 코드"></textarea>');
 }
 async function copy() {
-  const box = $('#code'); box.value = LOOKS.code(nameOf(), av, $('#memo').value); box.hidden = false;
+  const box = $('#code'); box.value = LOOKS.code(nameOf(), av); box.hidden = false;
   let ok = false;
   try { await navigator.clipboard.writeText(box.value); ok = true; } catch (e) { box.focus(); box.select(); try { ok = document.execCommand('copy'); } catch (e2) {} }
   $('#msg').textContent = ok ? '복사했어. 카톡에 붙여 넣어서 보내 줘.' : '아래 글자를 길게 눌러서 복사해 줘.'; if (ok) fx('sparkle');
@@ -136,6 +155,8 @@ document.addEventListener('click', e => {
   else if (b.id === 'reset') { wear(current(id)); showEdit(); }
   else if (b.id === 'done') showSend();
   else if (b.id === 'again') showEdit();
+  else if (b.id === 'save') save();
+  else if (b.id === 'names-back') showNames();
   else if (b.id === 'copy') copy();
 });
 const asked = new URLSearchParams(location.search).get('id');

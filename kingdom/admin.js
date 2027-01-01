@@ -34,9 +34,17 @@
         <div class="row"><button class="btn" id="c-save">쿠폰 만들기</button><span class="msg" id="c-msg" style="width:auto"></span></div></div>`;
     if (typeof paginate === 'function') paginate($('c-list'), 'adm-c');
   }
-  const draw = () => (TAB === 'notice' ? drawNotice() : drawCoupon());
+  // 친구가 look.html에서 고른 모습: 잘못 고른 이름을 풀면 처음 모습으로 돌아가고 누구나 다시 고를 수 있다
+  function drawLooks() {
+    const L = ROSTER.filter(f => LIVE.done(f.id));
+    $('main').innerHTML = `<div class="box"><h3>모습을 고른 친구 <small>${L.length}명</small></h3><div class="list pg" id="l-list">${L.length ? L.map(f => `<div class="it"><div><b>${esc(f.name)}</b></div><button class="mini" data-free="${f.id}">풀기</button></div>`).join('') : '<div class="msg">아직 없어요</div>'}</div></div>
+      <div class="box"><h3>풀기</h3><div>다른 사람이 잘못 고른 이름을 풀어 줘요. 처음 모습으로 돌아가고, 그 친구가 다시 고를 수 있어요.</div><span class="msg" id="l-msg"></span></div>`;
+    if (typeof paginate === 'function') paginate($('l-list'), 'adm-l');
+  }
+  const draw = () => (TAB === 'notice' ? drawNotice() : TAB === 'looks' ? drawLooks() : drawCoupon());
   async function reload() {
     if (TAB === 'notice') NOTICES = (await socNotices()) || NOTICES;
+    else if (TAB === 'looks') await LIVE.pull();
     else { COUPONS = (await socCoupons()) || COUPONS; draw(); await Promise.all(COUPONS.map(async c => { COUNTS[c.code] = await socClaimCount(c.code); })); }
     draw();
   }
@@ -49,6 +57,11 @@
       if (!id) { msg.textContent = '올리지 못했어요 (관리자 로그인 · 서버 규칙 확인)'; return; } await reload(); return;
     }
     const off = e.target.closest('[data-noff]'); if (off) { const n = NOTICES.find(x => x.id === off.dataset.noff); if (!n) return; await socNoticeSave(Object.assign({}, n, { off: !n.off })); await reload(); return; }
+    const free = e.target.closest('[data-free]');
+    if (free) {
+      const f = ROSTER.find(x => x.id === free.dataset.free); if (!f || !confirm(`${f.name}의 모습을 처음으로 되돌리고 풀까요?`)) return;
+      const ok = await lookFree(f.id); draw(); $('l-msg').textContent = ok ? `풀었어요: ${f.name}` : '풀지 못했어요 (관리자 로그인 · 서버 규칙 확인)'; return;
+    }
     if (e.target.closest('#c-save')) {
       const msg = $('c-msg'), code = SOC.validCode($('c-code').value), until = fromLocal($('c-until').value);
       if (!code) { msg.textContent = '코드는 영어 대문자 · 숫자 4~16자'; return; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b4a3c">
-<title>내 외모 보내기</title>
+<title>내 외모 고르기</title>
 <style>/* 글씨체: 메이플스토리체 (제목·버튼 Bold = Maple, 본문 Light = MapleL) */
 @font-face { font-family: 'Maple'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFBold.woff') format('woff'); font-display: swap; }
 @font-face { font-family: 'MapleL'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/MaplestoryOTFLight.woff') format('woff'); font-display: swap; }</style>
@@ -42,11 +42,13 @@
   #opts i { flex: 1; min-height: 0; aspect-ratio: 1; max-width: 74%; margin-top: 5px; border-radius: 50%; border: 2.5px solid var(--ink); }
   #names { flex: 1; min-height: 0; display: grid; grid-template: repeat(6, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); gap: 6px; }
   #names button { background: var(--paper2); border-radius: 10px; }
+  #names .set { background: #d8ead2; }
+  #names .ico { margin-left: 4px; }
+  a.btn { display: grid; place-items: center; text-decoration: none; font-family: 'Maple', sans-serif; }
   #names button:active { background: var(--yellow); }
   #send { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 9px; justify-content: center; }
   #send h1 { margin: 0; font: 20px 'Maple', sans-serif; }
   #send p { margin: 0; line-height: 1.5; }
-  #memo { min-height: 40px; padding: 0 10px; background: #fff; border: 2.5px solid var(--ink); border-radius: 11px; user-select: text; -webkit-user-select: text; }
   #code { height: 62px; padding: 6px 8px; resize: none; font-size: 11px; background: var(--paper2); border: 0; border-radius: 9px; user-select: text; -webkit-user-select: text; }
   a { color: var(--ink); }
   @media (max-width: 720px) { #cats button { font-size: 12px; } #subs button { padding: 0 7px; font-size: 13px; } #tools button { padding: 0 8px; font-size: 13px; } }
@@ -68,10 +70,14 @@
 <script src="../fullbody.js?v=1798818888"></script>
 <script src="roster.js?v=1798818888"></script>
 <script src="kits.js?v=1798818888"></script>
-<script src="looks.js?v=1798820073"></script>
+<script src="looks.js?v=1798821357"></script>
+<script src="livelooks.js?v=1798821357"></script>
 <script src="audio.js?v=1798819490"></script>
 <script src="ui.js?v=1798818888"></script>
+<script src="raid.js?v=1798821357"></script>
+<script src="social.js?v=1798821357"></script>
+<script src="looknet.js?v=1798821357"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="look.js?v=1798820073"></script>
+<script type="module" src="look.js?v=1798821357"></script>
 </body>
 </html>

@@ -29,19 +29,23 @@
   for (const p of Object.values(PARTS)) p.items.forEach(i => { i[1] = i[1].replace(/_/g, ' '); });
   const has = (k, v) => Object.prototype.hasOwnProperty.call(PARTS, k) && PARTS[k].items.some(i => i[0] === v);
   const clean = s => String(s || '').replace(/[|\r\n]+/g, '/').trim();
+  // 서버에 저장하는 짧은 글: 목록에 있는 값만
+  const pack = (av, sep = ',') => Object.keys(PARTS).filter(k => has(k, String(av[k]))).map(k => `${k}=${av[k]}`).join(sep);
+  function unpack(body) {
+    const av = {};
+    String(body || '').split(',').forEach(s => { const [k, v] = s.split('=').map(x => x.trim()); if (has(k, v)) av[k] = v; });
+    return av;
+  }
   function code(name, av, memo = '') {
-    const parts = Object.keys(PARTS).filter(k => has(k, String(av[k]))).map(k => `${k}=${av[k]}`);
-    return `양일외모 v2 | ${clean(name) || '이름 없음'} | ${parts.join(', ')} | ${clean(memo)}`;
+    return `양일외모 v2 | ${clean(name) || '이름 없음'} | ${pack(av, ', ')} | ${clean(memo)}`;
   }
   function parse(text) {
     const t = String(text || ''), at = t.indexOf('양일외모 v2');
     if (at < 0) return null;
     // 붙여 넣다가 코드 중간에 줄이 바뀌어도 읽는다. 특징은 첫 줄까지만
     const [, name = '', body = '', memo = ''] = t.slice(at).split('|').map(s => s.trim().split('\n')).map((l, i) => i === 3 ? l[0].trim() : l.join(' ').trim());
-    const av = {};
-    body.split(',').forEach(s => { const [k, v] = s.split('=').map(x => x.trim()); if (has(k, v)) av[k] = v; });
-    return { name, av, memo };
+    return { name, av: unpack(body), memo };
   }
-  globalThis.LOOKS = { PARTS, code, parse };
+  globalThis.LOOKS = { PARTS, code, parse, pack, unpack };
   if (typeof module !== 'undefined') module.exports = globalThis.LOOKS;
 })();
