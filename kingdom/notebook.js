@@ -52,7 +52,7 @@ document.body.append(tutEl, arrow);
 let tutStarted = -1;
 function endTut() { G.tut = 99; tutEl.hidden = arrow.hidden = true; K.save(); }
 tutEl.querySelector('button').onclick = () => { KS.fx('click'); endTut(); };
-const facTop = t => { const m = K.meshes.get(t); return m ? m.position.clone().add(new THREE.Vector3(0, (m.userData.h || 2) + .6, 0)) : null; };
+const facTop = t => { const m = K.meshes.get(t); return m ? K.hillUp(m.position.clone().setY((m.userData.h || 2) + .6)) : null; };
 function pointAt(x, y, dir) { arrow.hidden = false; arrow.className = 'tut-arrow ' + dir; arrow.style.left = x + 'px'; arrow.style.top = y + 'px'; }
 function stepTut() {
   if (G.tut == null) G.tut = 0;
@@ -65,7 +65,7 @@ function stepTut() {
   const up = $('i-up'), info = $('info');
   if (s.fac && info.classList.contains('show') && up && !up.disabled) { const r = up.getBoundingClientRect(); pointAt(r.left + r.width / 2, r.top - 4, 'down'); return; }
   let v = null;
-  if (s.fac) v = facTop(s.fac); else if (s.bubble) v = K.bubbles.has(s.bubble) ? K.bubbles.get(s.bubble).position.clone().add(new THREE.Vector3(0, .9, 0)) : null;
+  if (s.fac) v = facTop(s.fac); else if (s.bubble) v = K.bubbles.has(s.bubble) ? K.hillUp(K.bubbles.get(s.bubble).position.clone().add(new THREE.Vector3(0, .9, 0))) : null;
   if (v) { const [x, y] = K.toScreen(v); pointAt(x, y, 'down'); return; }
   if (s.el) { const el = $(s.el), r = el.getBoundingClientRect(); if (r.width) { if (s.el === 'lv') pointAt(r.left + r.width / 2, r.bottom + 50, 'up'); else if (el.closest('.dock')) pointAt(r.left + r.width / 2, r.top - 4, 'down'); else pointAt(r.left - 6, r.top + r.height / 2, 'right'); return; } }
   arrow.hidden = true;

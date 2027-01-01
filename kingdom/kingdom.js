@@ -158,8 +158,22 @@ const groundTex = canvasTex(N * 32, N * 32, (g, w) => {
   brick(20, 7, 1, N - 7); brick(13, 7, 8, 1); brick(0, 16, 7, 1);
   g.fillStyle = 'rgba(240,190,40,.5)'; for (let k = 0; k < 160; k++) { g.beginPath(); g.ellipse(20 * 32 + Math.random() * 32, 7 * 32 + Math.random() * (N - 7) * 32, 3, 2, Math.random() * 3, 0, 7); g.fill(); }
 });
-const ground = new THREE.Mesh(new THREE.BoxGeometry(N, .4, N), [toon('#b9895a'), toon('#b9895a'), new THREE.MeshToonMaterial({ map: groundTex, gradientMap: gradMap() }), toon('#8a6440'), toon('#b9895a'), toon('#b9895a')]);
-ground.position.set(N / 2, -.2, N / 2); ground.receiveShadow = true; scene.add(ground);
+// 언덕 (campus.js campusHill): 높이가 바뀌는 곳은 촘촘하게 나눈 그물. 가파른 곳은 돌 색
+{
+  const cut = (a, b, st, extra) => { const o = []; for (let v = a; v < b - 1e-6; v += st) o.push(v); return [...o, b, ...extra]; }, S = HILL_SKIRT, line = v => [...new Set(v.map(q => Math.round(q * 1000) / 1000))].sort((a, b) => a - b);
+  const xs = line([...cut(-S.w, 0, 1, []), ...cut(0, 24, .8, [7, 7.08, 7.17, 7.25, 17.8, 17.9, 18, 20, 20.1, 20.2, 21, 21.12, 21.25]), ...cut(24, 24 + S.e, .5, [])]), zs = line([...cut(-12 - S.n, 0, 1, []), ...cut(0, 24, .8, [2.9, 3.3, 3.7, 7.9, 8, 10.95, 11.03, 11.12, 11.2, 13.1, 14.6, 21.9, 22.1, 22.3, 22.5]), ...cut(24, 24 + S.s, .26, [])]);
+  const pos = [], uv = [], col = [], core = [], rest = [], a = new THREE.Color('#8fcf6d'), b = new THREE.Color('#e0d3b8'), e = .06, c = new THREE.Color(), steep = (x, z) => Math.hypot(campusHill(x + e, z) - campusHill(x - e, z), campusHill(x, z + e) - campusHill(x, z - e)) / (2 * e);
+  zs.forEach(z => xs.forEach(x => { pos.push(x, campusHill(x, z), z); uv.push(x / N, 1 - z / N); c.copy(a).lerp(b, THREE.MathUtils.smoothstep(steep(x, z), .75, 1.2)); col.push(c.r, c.g, c.b); }));
+  for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) { const q = j * xs.length + i, mx = (xs[i] + xs[i + 1]) / 2, mz = (zs[j] + zs[j + 1]) / 2; (mx > 0 && mx < N && mz > 0 && mz < N && steep(mx, mz) < 1.2 ? core : rest).push(q, q + xs.length, q + 1, q + 1, q + xs.length, q + xs.length + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex([...core, ...rest]); g.addGroup(0, core.length, 0); g.addGroup(core.length, rest.length, 1); g.computeVertexNormals();
+  const ground = new THREE.Mesh(g, [new THREE.MeshToonMaterial({ map: groundTex, gradientMap: gradMap() }), new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: gradMap(), vertexColors: true })]); ground.receiveShadow = true; scene.add(ground);
+}
+// 학교 안 물건은 제자리 땅 높이만큼 올린다 (position.y 는 땅에서 잰 높이 그대로)
+function lift(o) { if (o.userData.lifted) return o; o.userData.lifted = true; const base = o.updateMatrix; o.updateMatrix = function () { base.call(this); this.matrix.elements[13] += campusHill(this.position.x, this.position.z); }; return o; }
+const liftAll = g => { const add = g.add; g.add = function (...a) { a.forEach(lift); return add.apply(this, a); }; return g; };
+const flat = o => { delete o.updateMatrix; };   // 합쳐 구운 것은 이미 올라가 있다
+const hillUp = v => { v.y += campusHill(v.x, v.z); return v; };   // 화면 글자 자리를 구할 때
+const footing = (w, d) => mesh(new THREE.BoxGeometry(w - .25, 1.3, d - .35), toon('#cbbfa6'), 0, -.62, 0);   // 비탈에 선 건물 밑 축대
 
 const outside = new THREE.Group(); scene.add(outside);
 /* ───────── 바깥: 양평읍 실제 지도 (OpenStreetMap · yangpyeong.js) ───────── */
@@ -468,7 +482,6 @@ function syncProgress() {
 /* ───────── 가게: 스테이지를 깰 때마다 정해진 건물이 하나씩 들어선다 ───────── */
 // [이름, 모양, 벽색, 지붕 · 천막색] (동네 순서 × 스테이지 1~5)
 const streetG = new THREE.Group(); outside.add(streetG);
-const ST_Z = 28.7, LANE_Z = 35.4;
 const shopIdx = (i, st) => i * 5 + st - 1;
 // 간판은 한 장에 모아 그린다
 const signAt = k => [(k % 4) * 256, Math.floor(k / 4) * 72];
@@ -539,22 +552,15 @@ function buildShop(k) {
   shopDeco(g, k, kind, fl, { add, box, W, T, ink, glass, wood, white });
   return g;
 }
-const builtList = () => { const out = []; DISTRICTS.forEach((d, i) => { for (let st = 1; st <= distShown(d); st++) out.push(shopIdx(i, st)); }); return out; };
 let streetSig = '', pendB = -1, streetAll = null, nextLab = null;
 function nextShop() { for (let i = 0; i < DISTRICTS.length; i++) { const d = DISTRICTS[i], n = distShown(d); if (n < 5 && progOf(G, distChap(d).n) > 0) return [i, n + 1]; } return null; }
 function syncStreet() {
-  const L = builtList().filter(k => k !== pendB), n = stageSum(), nx = nextShop(), sig = L.join() + '|' + (nx || '') + pendB; if (sig === streetSig) return; streetSig = sig;
-  if (streetAll) { streetG.remove(streetAll); streetAll.traverse(o => o.isMesh && o.geometry.dispose()); }
-  const g = streetAll = new THREE.Group(), flat = (w, dd, c, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, dd), toon(c)); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); g.add(m); };
-  // 거리 바닥: 처음엔 흙길, 가게가 5개 넘으면 보도블럭
-  const paved = L.length >= 5; flat(50, 12.4, paved ? '#b9d99a' : '#b8a684', 14.5, -.392, 31.2); flat(50, 2.1, paved ? '#8d9198' : '#a08c68', 14.5, -.38, ST_Z); flat(50, 1.3, paved ? '#b5b0a6' : '#a08c68', 14.5, -.38, LANE_Z); if (paved) { flat(50, .5, '#e6dcc4', 14.5, -.375, ST_Z - 1.2); flat(50, .5, '#e6dcc4', 14.5, -.375, ST_Z + 1.2); for (let x = -9; x < 39; x += 2.4) flat(1.1, .1, '#fffaf0', x, -.37, ST_Z); } flat(3.4, 3.6, paved ? '#e6c98a' : '#b39a6a', 12, -.374, 26);
-  // 가로수 · 가로등은 가게가 늘수록
-  const tr = toon('#7a4a2a'), lf = toon('#5fae4e'); for (let q = 0; q < Math.min(20, Math.floor(L.length * .7)); q++) { const x = 12 + (q % 2 ? 1 : -1) * (1.1 + Math.floor(q / 2) * 2.25) * 1, z = 32.2; if (x < -9 || x > 38) continue; const a = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, .6, 5), tr); a.position.set(x, -.1, z); const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.42, 0), lf); b.position.set(x, .5, z); a.castShadow = b.castShadow = true; g.add(a, b); }
-  // 가게 9곳: 만국기 · 19곳: 가로등
-  const POP = ['#e5484d', '#ffd23f', '#5b8def', '#6fc95a', '#ff9a3c'];
-  if (n >= 19) for (let x = -6; x < 38; x += 4.5) { const a = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 1.9, 6), toon('#3a3f4a')); a.position.set(x, .55, ST_Z + 1.2); const b = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), toon('#fff0b0')); b.position.set(x, 1.6, ST_Z + 1.2); g.add(a, b); }
-  if (n >= 9) for (let x = -4; x < 36; x += 6) for (let q = 0; q < 9; q++) { const t = q / 8, f = new THREE.Mesh(new THREE.ConeGeometry(.16, .34, 3), toon(POP[q % 5])); f.rotation.x = Math.PI; f.position.set(x + t * 2.4, 2.5 - Math.sin(t * Math.PI) * .5, ST_Z - 2.1 + t * 4.2); g.add(f); }
-  bake(g); streetG.add(g);
+  const nx = nextShop(), sig = (nx || '') + '|' + pendB; if (sig === streetSig) return; streetSig = sig;
+  if (!streetAll) {   // 정문 진입로: 정문에서 진짜 길까지
+    const g = streetAll = new THREE.Group(), P = [[21.1, 24.9], [20.4, 27.2], [18.4, 29.4], [17.4, 31.6]];
+    [[1.25, '#d6cfc0', -.386], [.95, '#8d9198', -.378]].forEach(([w, c, y]) => { const pos = [], idx = []; P.forEach(([x, z], k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx2 = -(b[1] - a[1]) / l * w, nz = (b[0] - a[0]) / l * w; pos.push(x + nx2, y, z + nz, x - nx2, y, z - nz); if (k) idx.push(k * 2 - 2, k * 2, k * 2 - 1, k * 2 - 1, k * 2, k * 2 + 1); }); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); g.add(m); });
+    streetG.add(g);
+  }
   // 다음에 들어설 건물 안내
   if (nextLab) { streetG.remove(nextLab); nextLab.material.map.dispose(); nextLab.material.dispose(); nextLab = null; }
   if (nx && pendB < 0) { const [i, st] = nx, t = sharpTex(300, 96, (c, w) => { c.clearRect(0, 0, w, 96); const cx = w / 2; c.fillStyle = '#fffaf0'; c.strokeStyle = '#231c17'; c.lineWidth = 5; c.beginPath(); c.roundRect(cx - 46, 8, 92, 58, 16); c.fill(); c.stroke(); c.beginPath(); c.moveTo(cx - 9, 66); c.lineTo(cx, 82); c.lineTo(cx + 9, 66); c.fill(); c.stroke();
@@ -760,10 +766,10 @@ function stepShopLabels(now) {
 function stepLabels() {
   stepShopLabels(performance.now()); const k = 1 / camera.zoom; flagSps.forEach(s => { const h = Math.min(9, 1.9 * k); s.scale.set(h * .86, h, 1); s.visible = camera.zoom > .19; }); mapLabels.forEach(s => { const b = s.userData.base * 5.2 * k * Math.max(.52, Math.min(1, camera.zoom / .24)); s.scale.set(b, b / (s.userData.w || 3.75), 1); const dd = s.userData.dist && DISTRICTS.find(o => o.id === s.userData.dist); s.visible = (camera.zoom < 1.4 || s.userData.base > 1) && (dd ? distShown(dd) > 0 || progOf(G, distChap(dd).n) > 0 : landOpen(s.position.x, s.position.z)); }); }
 // 담장 · 산울타리 · 정문
-const fixed = new THREE.Group(); scene.add(fixed);
+const fixed = liftAll(new THREE.Group()); scene.add(fixed);
 {
   const fence = toon('#e7e1d2'), hedge = toon('#4f9a45');
-  [[9.6, N - .55, 19.2, .55]].forEach(([x, z, w, d]) => fixed.add(mesh(new THREE.BoxGeometry(w, .55, d), hedge, x, .28, z)));
+  for (let x = .5; x < 17.5; x++) fixed.add(mesh(new THREE.BoxGeometry(1.02, .55, .55), hedge, x, .28, N - .55));
   [[19.4], [23.8]].forEach(([x]) => fixed.add(mesh(new THREE.BoxGeometry(.5, 1.6, .5), toon('#d9d2c2'), x, .8, N - .2, .04)));   // 정문 (오른쪽 아래)
   [CAMPUS_BACKGATE.z0 - .1, CAMPUS_BACKGATE.z1 + 1.1].forEach(z => fixed.add(mesh(new THREE.BoxGeometry(.45, 1.3, .45), toon('#d9d2c2'), -.2, .65, z, .04)));   // 후문 (왼쪽)
   // 국기 게양대 · 자전거 거치대 · 본관 앞 화단 · 표지석
@@ -773,14 +779,16 @@ const fixed = new THREE.Group(); scene.add(fixed);
   [[11, 10.5], [14, 10.5]].forEach(([x, z]) => { fixed.add(mesh(new THREE.BoxGeometry(2, .25, .9), toon('#a5774b'), x, .12, z, .04)); ['#ff6b8b', '#ffd23f', '#ff9a3c', '#c86bff', '#ffffff'].forEach((c, i) => fixed.add(mesh(new THREE.SphereGeometry(.12, 6, 5), toon(c), x - .7 + i * .35, .32, z + (i % 2 ? .15 : -.15)))); });
   const stoneT = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#c9c2b4'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b4a3c'; g.font = '34px Maple, sans-serif'; g.textAlign = 'center'; g.fillText('양일', w / 2, 44); });
   const stone = mesh(new THREE.BoxGeometry(1.2, .8, .4), [toon('#c9c2b4'), toon('#c9c2b4'), toon('#c9c2b4'), toon('#c9c2b4'), new THREE.MeshToonMaterial({ map: stoneT, gradientMap: gradMap() }), toon('#c9c2b4')], 18.6, .4, N - 1.5, .05); stone.rotation.y = -.35; fixed.add(stone);
-  bake(fixed);
+  // 학교 뒤 · 왼쪽 비탈의 나무
+  { let sd = 53; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; for (let k = 0; k < 44; k++) { const left = R() < .55, x = left ? -1.2 - R() * 4.3 : R() * 24, z = left ? -12 + R() * 36 : -13.2 - R() * 4.3, q = .7 + R() * .6; if (left && Math.abs(z - 16.5) < 2) continue; fixed.add(mesh(new THREE.CylinderGeometry(.1 * q, .15 * q, .9 * q, 5), toon('#7a4a2a'), x, .4 * q, z), mesh(new THREE.IcosahedronGeometry(.68 * q, 0), toon(R() < .5 ? '#4f9a45' : '#62ad4e'), x, 1.25 * q, z, .05)); } }
+  bake(fixed); fixed.children.forEach(flat);
 }
 // 국기는 바람에 흔들리게 따로
 const flags = [];
-[[16.6, '#ffffff'], [17.4, '#2b4a3c'], [18.2, '#ffd23f'], [19, '#5b8def']].forEach(([x, c]) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(.7, .45, 6, 1), toon(c, { side: THREE.DoubleSide })); f.geometry.translate(.35, 0, 0); f.position.set(x, 2.95, 8.6); scene.add(f); flags.push(f); });
+[[16.6, '#ffffff'], [17.4, '#2b4a3c'], [18.2, '#ffd23f'], [19, '#5b8def']].forEach(([x, c]) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(.7, .45, 6, 1), toon(c, { side: THREE.DoubleSide })); f.geometry.translate(.35, 0, 0); f.position.set(x, 2.95, 8.6); scene.add(lift(f)); flags.push(f); });
 
 /* ───────── 재건에 따라 바뀌는 것: 정문 간판 · 은행나무길 · 잡초 ───────── */
-const decay = new THREE.Group(); scene.add(decay);
+const decay = liftAll(new THREE.Group()); scene.add(decay);
 const treesAlive = () => (G.stage || 1) >= 2 || lvOfFac('main') >= 3;   // 은행 도깨비(1-1)를 물리치면 은행나무길이 살아난다
 function bareTree(x, z, s = 1) {
   const g = new THREE.Group(), br = toon('#6a4a30');
@@ -799,7 +807,7 @@ function refreshDecay(force) {
   const sign = mesh(new THREE.BoxGeometry(3.6, .55, .14), [side, side, side, side, sm, sm], 21.6, signOk ? 1.7 : 1.5, N - .2, .03); if (!signOk) sign.rotation.z = -.12; decay.add(sign);
   let sd = 7; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280, wm = toon('#5f9a3e'), wm2 = toon('#7ab04a');
   for (let i = 0, n = 0; n < weeds && i < 900; i++) { const x = -11 + R() * 46, z = -11 + R() * 34, c = Math.floor(x) + ',' + Math.floor(z); if (!interior(Math.floor(x), Math.floor(z)) || FAC_CELLS.has(c) || isPath(Math.floor(x), Math.floor(z))) continue; n++; const tuft = new THREE.Group(); for (let k = 0; k < 3; k++) { const b = mesh(new THREE.ConeGeometry(.06, .25 + R() * .2, 4), k % 2 ? wm : wm2, (R() - .5) * .2, .12, (R() - .5) * .2); b.rotation.z = (R() - .5) * .6; tuft.add(b); } tuft.position.set(x, 0, z); decay.add(tuft); }
-  bake(decay);
+  bake(decay); decay.children.forEach(flat);
   if (typeof leafPts !== 'undefined') leafPts.visible = alive;
 }
 function ginkgoTree(x, z, s = 1) {
@@ -1091,14 +1099,14 @@ function fits(b) { const s = decoBlocked(b); return cellsOf(b).every(c => { cons
 // 친구가 걸을 수 없는 칸 (건물 · 꾸미기, 운동장은 걸을 수 있음)
 function walkBlocked() { const s = new Set([...FAC_CELLS].filter(c => !FIELD_CELLS.has(c) || !lvOfFac('field'))); G.b.forEach(b => cellsOf(b).forEach(c => s.add(c))); TREE_CELLS.forEach(c => s.add(c)); return s; }
 
-const world = new THREE.Group(); scene.add(world);
+const world = liftAll(new THREE.Group()); scene.add(world);
 const meshes = new Map();   // key: 시설 id 또는 꾸미기 객체
-function addFac(t) { const m = makeFacility(t); world.add(m); meshes.set(t, m); return m; }
+function addFac(t) { const m = makeFacility(t); if (!FAC[t].ground && !FAC[t].room) m.add(footing(...FAC[t].size)); world.add(m); meshes.set(t, m); return m; }
 function setDecoPos(b, m) { const [w, d] = footprint(b); m.position.set(b.x + w / 2, 0, b.z + d / 2); m.rotation.y = -b.r * Math.PI / 2; }
 function addDeco(b) { const m = makeDeco(b.t); setDecoPos(b, m); m.userData.b = b; world.add(m); meshes.set(b, m); return m; }
 FAC_ORDER.forEach(t => { if (facOpen(t)) addFac(t); });
 // 누를 수 없는 배경: 양일중 건물들 · 스탠드 (campus.js CAMPUS_SCENERY)
-const scenery = new THREE.Group(); scene.add(scenery); let sceneryKey = '';
+const scenery = liftAll(new THREE.Group()); scene.add(scenery); let sceneryKey = '';
 function buildScenery() {   // 본관이 Lv.2가 되기 전엔 양일중 건물도 무너진 채로
   const ok = lvOfFac('main') >= 2; if (sceneryKey === String(ok)) return; sceneryKey = String(ok); scenery.clear();
 CAMPUS_SCENERY.forEach(sc => {
@@ -1109,9 +1117,9 @@ CAMPUS_SCENERY.forEach(sc => {
     for (let i = 0; i < Math.floor(L / 1.2); i++) { const c = ['#5b8def', '#e5484d', '#ffd23f'][i % 3], p = -L / 2 + .6 + i * 1.2; g.add(mesh(new THREE.BoxGeometry(along ? .5 : .24, .06, along ? .24 : .5), toon(c), along ? p : -.3, .7, along ? -.3 : p, 0)); }   // 낮은 줄이 운동장 쪽
   } else {
     const d = { name: sc.name, size: sc.size, wall: sc.wall, roof: sc.roof };
-    g = ok ? building(d, 0, sc.h, sc.h > 1) : construction(d);
+    g = ok ? building(d, 0, sc.h, sc.h > 1) : construction(d); g.add(footing(sx, sz));
   }
-  bake(g); g.position.set(sc.at[0] + sx / 2, 0, sc.at[1] + sz / 2); scenery.add(g);
+  bake(g); if (sc.stand) g.scale.y = 1.65; g.position.set(sc.at[0] + sx / 2, 0, sc.at[1] + sz / 2); scenery.add(g);
 });
 }
 buildScenery(); HOOK.tick.push(() => buildScenery());
@@ -1125,26 +1133,25 @@ function buildZone(k) {
   if (k === 'core') return;
   const Z = ZONES[k], w = Z.x1 - Z.x0, h = Z.z1 - Z.z0, g = new THREE.Group(); g.userData.zone = k;
   const open = zoneOpen(k);
-  const top = open ? new THREE.MeshToonMaterial({ map: plainGrass(w, h), gradientMap: gradMap() }) : toon('#6f9a55');
-  const gr = new THREE.Mesh(new THREE.BoxGeometry(w, .4, h), [toon('#b9895a'), toon('#b9895a'), top, toon('#8a6440'), toon('#b9895a'), toon('#b9895a')]); gr.position.set(Z.x0 + w / 2, -.2, Z.z0 + h / 2); gr.receiveShadow = true; g.add(gr);
+  liftAll(g);
   if (!open) {
-    const forest = new THREE.Group(); let sd = k.length * 97 + 13; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    const forest = liftAll(new THREE.Group()); let sd = k.length * 97 + 13; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
     const l1 = toon('#4f9a45'), l2 = toon('#3f8a3a'), l3 = toon('#62ad4e'), tr = toon('#6a4a30');
     for (let x = Z.x0 + .8; x < Z.x1; x += 1.6) for (let z = Z.z0 + .8; z < Z.z1; z += 1.6) { if (R() < .25) continue; const sc = .6 + R() * .6, t = new THREE.Group(); t.add(mesh(new THREE.CylinderGeometry(.1, .14, .6, 5), tr, 0, .3, 0)); t.add(mesh(new THREE.IcosahedronGeometry(.7 * sc, 0), [l1, l2, l3][Math.floor(R() * 3)], 0, .7 + .5 * sc, 0, .04)); t.position.set(x + (R() - .5) * .8, 0, z + (R() - .5) * .8); forest.add(t); }
-    bake(forest); g.add(forest); g.userData.forest = forest;
+    bake(forest); forest.children.forEach(flat); g.add(forest); flat(forest); g.userData.forest = forest;
     const lk = new THREE.Sprite(new THREE.SpriteMaterial({ map: lockTex(Z.name), depthTest: false })); lk.scale.set(4.8, 2.4, 1); lk.renderOrder = 12; lk.position.set(Z.x0 + w / 2, 3.8, Z.z0 + h / 2); lk.userData.zone = k; g.add(lk); g.userData.lock = lk;
   }
   if (open && k === 'back') {   // 학교공원: 나무 · 산책로
-    const park = new THREE.Group(); let sd = 41; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    const park = liftAll(new THREE.Group()); let sd = 41; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
     for (let i = 0; i < 26; i++) { const x = Z.x0 + 1 + R() * (w - 2), z = Z.z0 + 1 + R() * (h - 2.5); if (R() < .3) { park.add(ginkgoTree(x, z, .8 + R() * .3)); continue; } const sc = .7 + R() * .5; park.add(mesh(new THREE.CylinderGeometry(.1 * sc, .14 * sc, .8 * sc, 5), toon('#6a4a30'), x, .4 * sc, z)); park.add(mesh(new THREE.IcosahedronGeometry(.6 * sc, 0), toon(R() < .5 ? '#4f9a45' : '#62ad4e'), x, 1.1 * sc, z, .05)); }
     for (let i = 0; i < 12; i++) park.add(mesh(new THREE.CylinderGeometry(.28, .3, .04, 8), toon('#d9cdb0'), 4 + i * 1.2, .03, -2 - Math.sin(i * .6) * 1.5, 0));   // 산책로 돌
-    bake(park); g.add(park);
+    bake(park); park.children.forEach(flat); g.add(park); flat(park);
   }
   scene.add(g); zoneG[k] = g;
 }
 ZONE_ORDER.forEach(buildZone);
 // 담장: 열린 구역의 바깥 테두리만 (정문 자리는 비운다)
-const fenceG = new THREE.Group(); scene.add(fenceG);
+const fenceG = liftAll(new THREE.Group()); scene.add(fenceG);
 function buildFence() {
   fenceG.clear(); const fm = toon('#e7e1d2'), segs = [];
   ZONE_ORDER.filter(zoneOpen).forEach(k => { const Z = ZONES[k];
@@ -1152,7 +1159,7 @@ function buildFence() {
     for (let z = Z.z0; z < Z.z1; z++) { if (!allowedCell(Z.x0 - 1, z) && !(k === 'core' && z >= CAMPUS_BACKGATE.z0 && z <= CAMPUS_BACKGATE.z1)) segs.push(['v', Z.x0, z]); if (!allowedCell(Z.x1, z)) segs.push(['v', Z.x1, z]); }
   });
   segs.forEach(([o, a, b]) => fenceG.add(mesh(new THREE.BoxGeometry(o === 'h' ? 1.02 : .25, .5, o === 'h' ? .25 : 1.02), fm, o === 'h' ? a + .5 : a, .25, o === 'h' ? b : b + .5)));
-  bake(fenceG);
+  bake(fenceG); fenceG.children.forEach(flat);
 }
 buildFence();
 // 꾸미기는 뺐다: 예전에 놓은 꾸미기는 쓴 체력을 돌려준다
@@ -1174,7 +1181,7 @@ const leafTex = canvasTex(32, 32, g => { g.fillStyle = '#ffcf3a'; g.beginPath();
 const LN = 70, leafGeo = new THREE.BufferGeometry(), LP = new Float32Array(LN * 3);
 for (let i = 0; i < LN; i++) { LP[i * 3] = 9 + Math.random() * 6; LP[i * 3 + 1] = Math.random() * 3; LP[i * 3 + 2] = 7 + Math.random() * 17; }
 leafGeo.setAttribute('position', new THREE.BufferAttribute(LP, 3));
-const leafPts = new THREE.Points(leafGeo, new THREE.PointsMaterial({ map: leafTex, size: .3, transparent: true, depthWrite: false })); scene.add(leafPts);
+const leafPts = new THREE.Points(leafGeo, new THREE.PointsMaterial({ map: leafTex, size: .3, transparent: true, depthWrite: false })); leafPts.position.y = 1.2; scene.add(leafPts);
 refreshDecay(true);
 function stepLeaves(dt, t) { for (let i = 0; i < LN; i++) { let y = LP[i * 3 + 1] - dt * (.35 + (i % 5) * .05); LP[i * 3] += Math.sin(t + i) * dt * .3; if (y < .05) { y = 2.2 + Math.random(); LP[i * 3] = 9.5 + Math.random() * 5; LP[i * 3 + 2] = 7 + Math.random() * 17; } LP[i * 3 + 1] = y; } leafGeo.attributes.position.needsUpdate = true; }
 function stepSky() {}
@@ -1200,7 +1207,7 @@ const stockOf = (t, now = Date.now()) => { const p = prodOf(t); if (!p || !G.fac
 function collect(t) {
   const p = prodOf(t); if (!p) return; const now = Date.now(), n = Math.max(1, stockOf(t, now)); KS.fx('coin');
   G.res[p[0]] += p[1] * n; G.facAt[t] = n >= STOCK_MAX ? now : G.facAt[t] + n * p[2] * 1000; bump('col_' + p[0], p[1] * n); bump('col'); save(); hud();
-  const m = meshes.get(t), v = new THREE.Vector3(m.position.x, (m.userData.h || 2) + 1.2, m.position.z); floatText(`+${p[1] * n}${drawIcon(p[0], 20)}${n > 1 ? ` <small>×${n}</small>` : ''}`, v); const [sx, sy] = toScreen(v); flyRes(p[0], p[1] * n, sx, sy);
+  const m = meshes.get(t), v = new THREE.Vector3(m.position.x, (m.userData.h || 2) + 1.2, m.position.z); hillUp(v); floatText(`+${p[1] * n}${drawIcon(p[0], 20)}${n > 1 ? ` <small>×${n}</small>` : ''}`, v); const [sx, sy] = toScreen(v); flyRes(p[0], p[1] * n, sx, sy);
 }
 
 /* ───────── 손맛: 자원이 위로 날아가기 · 공사 먼지 · 반짝이 ───────── */
@@ -1283,11 +1290,11 @@ function takeGift(p) {
   world.remove(p.gift); p.gift = null;
   if (typeof WEAR !== 'undefined' && Math.random() < .12) {   // 가끔 옷을 준다
     const it = WEAR.roll(campusLv() / 6); WEAR.give(G, it); bump('gift'); save(); KS.fx('levelup');
-    floatText(`${drawIcon(WEAR.SLOT_ICON[it.s], 22)}+1`, p.spr.position.clone().add(new THREE.Vector3(0, 1.8, 0))); sayText(p, `${WEAR.nameOf(it)}… 안 입어서 가져왔어. 너 입어!`); return;
+    floatText(`${drawIcon(WEAR.SLOT_ICON[it.s], 22)}+1`, hillUp(p.spr.position.clone().setY(1.8))); sayText(p, `${WEAR.nameOf(it)}… 안 입어서 가져왔어. 너 입어!`); return;
   }
   const k = ['know', 'snack', 'power', 'coin'][Math.floor(Math.random() * 4)], n = Math.round((4 + Math.floor(campusLv() * 1.2 + Math.random() * 5)) * (k === 'coin' ? .5 : 1));
   G.res[k] += n; bump('gift'); G.bond = G.bond || {}; save(); hud(); KS.fx('coin');
-  const gv = p.spr.position.clone().add(new THREE.Vector3(0, 1.8, 0)); floatText(`+${n}${drawIcon(k, 20)}`, gv); { const [sx, sy] = toScreen(gv); flyRes(k, n, sx, sy); }
+  const gv = hillUp(p.spr.position.clone().setY(1.8)); floatText(`+${n}${drawIcon(k, 20)}`, gv); { const [sx, sy] = toScreen(gv); flyRes(k, n, sx, sy); }
   sayText(p, ['이거 너 줄게!', '매점에서 하나 더 샀어. 너 가져!', '오다 주웠다.', '선물이야!'][Math.floor(Math.random() * 4)]);
 }
 
@@ -1305,7 +1312,7 @@ function sayText(p, line) {
 // 친구를 톡: 깡충 뛰며 하트 · 하루에 한 번 친밀도 +1 · 가끔(15%) 작은 선물
 function poke(p) {
   p.react = 1.3; p.target = null; p.wait = 2.5; p.ch.face('happy', 1.4); KS.fx('pop');
-  const at = p.spr.position.clone().add(new THREE.Vector3(0, 1.6, 0));
+  const at = hillUp(p.spr.position.clone().setY(1.6));
   const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   G.pokeDay = G.pokeDay && G.pokeDay.day === day ? G.pokeDay : { day, ids: [] };
   if (!G.pokeDay.ids.includes(p.id)) {
@@ -1396,7 +1403,7 @@ function showFac(t) {
   const ub = $('i-up'); if (ub) ub.onclick = () => doUpgrade(t);
   const rb = $('i-rec'); if (rb) rb.onclick = () => { hideInfo(); window.__kingdom.openGacha && window.__kingdom.openGacha(); };
 }
-function focusFac(t) { const d = FAC[t]; controls.target.set(d.at[0] + d.size[0] / 2, 0, d.at[1] + d.size[1] / 2); placeCamera(); camera.zoom = Math.max(camera.zoom, 1); camera.updateProjectionMatrix(); showFac(t); }
+function focusFac(t) { const d = FAC[t]; const fx = d.at[0] + d.size[0] / 2, fz = d.at[1] + d.size[1] / 2, up = campusHill(fx, fz) * camDist / camH; controls.target.set(fx - Math.cos(camAngle) * up, 0, fz - Math.sin(camAngle) * up); placeCamera(); camera.zoom = Math.max(camera.zoom, 1); camera.updateProjectionMatrix(); showFac(t); }
 function doUpgrade(t) {
   const up = upgradeBlock(t); if (!up.ok) { if (up.why === '자원 부족' && window.__kingdom.lackHint) window.__kingdom.lackHint(up.cost); else toast(up.why); return; }
   Object.entries(up.cost).forEach(([k, n]) => { G.res[k] -= n; });
@@ -1558,7 +1565,7 @@ function loop() {
   controls.update(); stepLabels(); stepTown(dt); stepFog(dt, t); stepStreet(dt); stepLand(dt, t); stepPeople(dt); stepGifts(dt); perfCheck(); stepAnimated(dt, t); stepLeaves(dt, t); stepSky(dt, t);
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.f(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
   FAC_ORDER.forEach(f => syncBubble(f, now)); HOOK.tick.forEach(f => f(dt, t));
-  if (talk) { if (performance.now() > talk.until) { talk.el.remove(); talk = null; } else { const [x, y] = toScreen(talk.p.spr.position.clone().add(new THREE.Vector3(0, 2.1, 0))); talk.el.style.left = x + 'px'; talk.el.style.top = y + 'px'; } }
+  if (talk) { if (performance.now() > talk.until) { talk.el.remove(); talk = null; } else { const [x, y] = toScreen(hillUp(talk.p.spr.position.clone().setY(2.1))); talk.el.style.left = x + 'px'; talk.el.style.top = y + 'px'; } }
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
@@ -1620,5 +1627,5 @@ else if (window.__showStory && !window.__opening) setTimeout(() => showStory(sto
 if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() => toast('은행 도깨비를 물리쳐서 은행나무길이 다시 노랗게 물들었어요'), 1500); }
 checkMilestone();
 save();
-window.__kingdom = { LANDMARK, DIST_LM, lmLot, lmReveal, viewAll, lotsOf, spotOf, HOME, SPOT, shopCard, shopSps, ownBld, syncOwn, dropShop, distShown, stageSum, fogs, playUnlocks, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, DIST_LM, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
+window.__kingdom = { hillUp, LANDMARK, DIST_LM, lmLot, lmReveal, viewAll, lotsOf, spotOf, HOME, SPOT, shopCard, shopSps, ownBld, syncOwn, dropShop, distShown, stageSum, fogs, playUnlocks, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, DIST_LM, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
 if (window.__opening) import('./opening.js?v=1798830002').then(m => m.runOpening(window.__kingdom));
