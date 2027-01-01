@@ -55,7 +55,7 @@ export function shootAll(jobs, each, done) {
 
 /* ───────── 프로필 3D 보기 ───────── */
 let V = null;
-export function openViewer(id, host) {
+export function openViewer(id, host, { calm = false } = {}) {
   closeViewer();
   const canvas = document.createElement('canvas'); canvas.className = 'viewer3d'; canvas.setAttribute('aria-label', '3D로 돌려 보기'); host.appendChild(canvas);
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0, 0);
@@ -71,7 +71,7 @@ export function openViewer(id, host) {
   const up = () => { if (st.drag != null) { st.drag = null; } }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('dblclick', () => { c.face('happy', 1.5); c.set('cheer'); setTimeout(() => c.set('idle'), 1200); });
   const clock = new THREE.Clock(); let alive = true;
-  c.face('happy', 1.4); c.habitNow();
+  if (!calm) { c.face('happy', 1.4); c.habitNow(); }
   r.setAnimationLoop(() => {
     if (!alive) return; const dt = Math.min(clock.getDelta(), .05);
     if (st.drag == null) { st.vel *= .92; st.yaw += st.vel; st.idleT += dt; if (st.idleT > 1.5) st.yaw += dt * .45; }

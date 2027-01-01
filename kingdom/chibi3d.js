@@ -74,6 +74,12 @@ function faceTex(av, v, expr) {
   else if (face === 'wink') { g.beginPath(); g.moveTo(cx - mw, my); g.quadraticCurveTo(cx, my + 22, cx + mw, my); g.stroke(); g.fillStyle = '#ff8a9a'; g.beginPath(); g.ellipse(cx + 8, my + 12, 8, 9, 0, 0, 7); g.fill(); }
   else if (face === 'sleepy') { g.beginPath(); g.ellipse(cx, my + 4, 9, 11, 0, 0, 7); g.stroke(); }
   else { g.beginPath(); g.moveTo(cx - mw * .7, my + 4); g.lineTo(cx + mw * .7, my + 4); g.stroke(); }
+  if (av.nose === 'dot' || av.nose === 'button' || av.nose === 'high') {
+    g.strokeStyle = 'rgba(35,28,23,.6)'; g.fillStyle = 'rgba(35,28,23,.55)'; g.lineWidth = 6; g.beginPath();
+    if (av.nose === 'dot') { g.arc(cx, ey + 34, 5, 0, 7); g.fill(); }
+    else if (av.nose === 'button') { g.arc(cx, ey + 28, 12, .4, 2.75); g.stroke(); }
+    else { g.moveTo(cx + 3, ey + 6); g.lineTo(cx - 7, ey + 36); g.lineTo(cx + 8, ey + 38); g.stroke(); }
+  }
   if (av.mark === 'mole') { g.fillStyle = '#4a2f22'; g.beginPath(); g.arc(cx + mw + 20, my + 8, 6, 0, 7); g.fill(); }
   if (av.mark === 'dimple') { g.strokeStyle = 'rgba(35,28,23,.55)'; g.lineWidth = 5; [-1, 1].forEach(s => { g.beginPath(); g.arc(cx + s * (mw + 18), my + 2, 9, s > 0 ? -.9 : 2.24, s > 0 ? .9 : 4.04); g.stroke(); }); }
   if (av.mark === 'freckle') { g.fillStyle = 'rgba(150,80,40,.7)'; [-1, 1].forEach(s => [[0, 0], [14, -7], [-13, -5], [6, 9]].forEach(([a, b]) => { g.beginPath(); g.arc(cx + s * (dx + 24) + a, ey + 44 + b, 3.5, 0, 7); g.fill(); })); }
@@ -89,7 +95,7 @@ function hair(av, head, v, skinM) {
   const add = (geo, line = .03) => { const p = part(geo, m, line); head.add(p); return p; };
   const bangs = v.bangs, own = bangs !== 'round' && style !== 'curly' && style !== 'buzz';   // round = 원래 모양
   const back = thEnd => add(capGeo(R, FRONT + .95, Math.PI * 2 - 1.9, 0, thEnd));
-  const top = (thEnd = .42, r = R) => add(capGeo(r, 0, Math.PI * 2, 0, Math.PI * (own ? Math.min(thEnd, .27) : thEnd)));
+  const top = (thEnd = .42, r = R * (av.volume === 'high' ? 1.09 : 1)) => add(capGeo(r, 0, Math.PI * 2, 0, Math.PI * (own ? Math.min(thEnd, .27) : thEnd)));
   const front = (from, to, t0, t1, r = R * 1.012) => add(capGeo(r, FRONT + from, to - from, Math.PI * t0, Math.PI * (t1 - t0)));
   const tuft = (pos, sx, sy, sz, tilt = 0, r = .15) => { const t = part(new THREE.SphereGeometry(r, 8, 6), m, .05); t.scale.set(sx, sy, sz); t.position.copy(pos); t.lookAt(pos.clone().multiplyScalar(2)); t.rotateZ(tilt); head.add(t); return t; };
   const fringe = (th, n, spread, skew = 0, len = 1.35) => { if (own) return; for (let i = 0; i < n; i++) { const k = n === 1 ? 0 : i / (n - 1) - .5, ph = FRONT + k * spread + skew; tuft(onSphere(R * .99, Math.PI * (th + (i % 2 ? .025 : 0)), ph), 1, len, .55, k * .5); } };
@@ -208,6 +214,13 @@ export function makeChibi(id, opts = {}) {
     vol: r() * .06, side: r() < .5 ? -1 : 1, spiky: r() < .35, ahoge: r() < .3,
     height: .93 + r() * .14, headW: 1 + r() * .1, bangs: look.bangs || defaultBangs(id), layer: kit.top ? 'club' : pick(['jacket', 'jacket', 'vest', 'shirt']),
   };
+  // 직접 고른 세부 값 (안 고르면 id에서 뽑은 값 그대로)
+  const pickv = (k, map) => { if (map[look[k]] !== undefined) return map[look[k]]; };
+  v.eyeSize = pickv('eyeSize', { small: .72, big: 1.34 }) ?? v.eyeSize;
+  v.eyeGap = pickv('eyeGap', { close: 50, far: 84 }) ?? v.eyeGap;
+  v.mouthW = pickv('mouthSize', { small: 11, big: 33 }) ?? v.mouthW;
+  v.blush = pickv('blush', { none: 0, strong: .6 }) ?? v.blush;
+  v.vol = pickv('volume', { low: -.02, high: .13 }) ?? v.vol;
   const top = kit.top && typeof TOP_COLOR !== 'undefined' ? TOP_COLOR[kit.top] : v.layer === 'jacket' ? UNIFORM : v.layer === 'vest' ? VEST : SHIRT;
   const sleeve = v.layer === 'vest' || v.layer === 'shirt' ? SHIRT : top;
   const skin = look.skin || '#f6dcc6', skinM = toon(skin);
@@ -235,7 +248,7 @@ export function makeChibi(id, opts = {}) {
   [-1, 1].forEach(s => { const ear = part(new THREE.SphereGeometry(.11, 10, 8), skinM, .08); ear.scale.set(.6, 1, .8); ear.position.set(s * HEAD_R * v.headW * 1.0, -.04, 0); head.add(ear); });
   hair(look, head, v, skinM);
   if (look.acc === 'glasses') {
-    const eyeH = HEAD_R * .96 * Math.cos(v.eyeY * Math.PI), gm = toon('#2a2420'), frame = look.frame || 'round', gx = (v.eyeGap / 1024) * Math.PI * 2 * HEAD_R * 1.05;
+    const eyeH = HEAD_R * .96 * Math.cos(v.eyeY * Math.PI), gm = toon({ brown: '#7a4b2a', silver: '#9aa2aa', gold: '#c9a227', red: '#c23b3b' }[look.frameColor] || '#2a2420'), frame = look.frame || 'round', gx = (v.eyeGap / 1024) * Math.PI * 2 * HEAD_R * 1.05;
     [-1, 1].forEach(s => {
       const lens = new THREE.Group(); lens.position.set(s * gx, eyeH, HEAD_R * .93); lens.rotation.y = s * .25; head.add(lens);
       const ring = (geo, mat = gm, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.rotation.z = rz; lens.add(o); };

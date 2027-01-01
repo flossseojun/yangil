@@ -18,3 +18,9 @@ test('separators in free text', () => {
   assert.equal(r.av.eyes, 'thin'); assert.ok(!r.name.includes('|'));
 });
 test('not a code', () => assert.equal(LOOKS.parse('안녕'), null));
+test('detail parts', () => {
+  const av = { eyeSize: 'big', eyeGap: 'far', face: 'wink', mouthSize: 'small', nose: 'button', blush: 'none', volume: 'high', frameColor: 'gold' };
+  const r = LOOKS.parse(LOOKS.code('가', av));
+  assert.deepEqual(r.av, av);
+});
+test('old true nose value is not written', () => assert.ok(!LOOKS.code('가', { nose: true }).includes('nose')));

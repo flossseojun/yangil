@@ -27,7 +27,9 @@ await p.click('#tab-body');
 const before = await p.textContent('[data-val=bangs]');
 await p.click('[data-step="bangs|1"]');
 assert.notEqual(await p.textContent('[data-val=bangs]'), before);
-await p.click('[data-step="tall|1"]');
+await p.click('#tab-etc'); await p.click('[data-step="tall|1"]');
+for (const t of ['face', 'eyes', 'body', 'etc']) { await p.click('#tab-' + t); assert.ok(await fits(), t + ' 탭 한 화면'); }
+await p.click('#tab-eyes'); await p.click('[data-step="nose|1"]');
 assert.ok(await fits(), '한 화면');
 await p.click('#copy');
 const code = await p.inputValue('#code');
