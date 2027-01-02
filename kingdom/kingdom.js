@@ -1762,4 +1762,4 @@ if (treesAlive() && !G.story.trees) { G.story.trees = 1; save(); setTimeout(() =
 checkMilestone();
 save();
 window.__kingdom = { inRiver, hillUp, bridgeY, LANDMARK, DIST_LM, lmLot, lmReveal, viewAll, lotsOf, spotOf, HOME, SPOT, shopCard, shopSps, ownBld, syncOwn, dropShop, distShown, stageSum, fogs, playUnlocks, distOpen, distChap, townU, flyTo, flyRes, dust, sparkle, GFX, lmAlive, DISTRICTS, DIST_MAX, distLv, distOf, townAlive, campusRestore, refreshTown, distMarks, focusFac, syncEventCards, DECO, sun, recruitCost, recruitCap, hideInfo, HOOK, THREE, scene, world, save, hud, toast, say, sayText, faceOf, restore, campusLv, lvOfFac, prodOf, facOpen, FAC_ORDER, mapLabels, DIST_LM, recruit, rosterOf, floatText, resText, toScreen, G, FAC, ZONES, unlockZone, showZone, zoneCheck, people, meshes, bubbles, camera, controls, renderer, showFac, doUpgrade, openReqs, showStory, storyPages };
-if (window.__opening) import('./opening.js?v=1798830002').then(m => m.runOpening(window.__kingdom));
+if (window.__opening) import('./opening.js?v=1798830002').then(m => A2HS.open(false, () => m.runOpening(window.__kingdom)));   // 처음 온 친구에겐 오프닝보다 앱 안내 먼저

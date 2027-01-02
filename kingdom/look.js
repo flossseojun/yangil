@@ -60,7 +60,7 @@ function showNames() {
   job++; id = friends[Math.floor(Math.random() * friends.length)].id; studio.focus('body'); studio.set(id, current(id)); studio.act('wave', 2600);
   $('#say').textContent = '안녕! 게임에 나올 네 모습을 만들자. 이름이 뭐야?'; $('#tools').innerHTML = '';
   const pages = Math.ceil(friends.length / PER);
-  $('#panel').innerHTML = `<div class="bar"><a href="../index.html">게임으로</a><span class="sp"></span><button class="btn" id="prev" aria-label="앞 이름들" ${page ? '' : 'disabled'}>◀</button><span>${page + 1}/${pages}</span><button class="btn" id="next" aria-label="다음 이름들" ${page < pages - 1 ? '' : 'disabled'}>▶</button></div>
+  $('#panel').innerHTML = `<div class="bar"><a href="../index.html">게임으로</a>${A2HS.can() ? '<a class="btn" href="./?a2hs=1">앱으로 만들기</a>' : ''}<span class="sp"></span><button class="btn" id="prev" aria-label="앞 이름들" ${page ? '' : 'disabled'}>◀</button><span>${page + 1}/${pages}</span><button class="btn" id="next" aria-label="다음 이름들" ${page < pages - 1 ? '' : 'disabled'}>▶</button></div>
     <div id="names">${friends.slice(page * PER, page * PER + PER).map(f => `<button data-id="${f.id}"${LIVE.done(f.id) ? ' class="set"' : ''}>${f.name}${LIVE.done(f.id) ? drawIcon('check', 13) : ''}</button>`).join('')}</div>`;
 }
 function start(fid) {
@@ -121,7 +121,7 @@ async function save() {
   if (r === 'ok') {
     try { localStorage.removeItem(DRAFT); } catch (e) {}
     fx('sparkle'); studio.act('cheer'); $('#say').textContent = '저장 끝! 이제 게임에서 만나';
-    $('#send').innerHTML = '<h1>게임에 들어갔어</h1><p>친구들 화면에는 게임을 다시 켜면 나와. 이 폰에서 언제든 다시 바꿀 수 있어.</p><a class="btn go" href="./">캠퍼스에서 보기</a>';
+    $('#send').innerHTML = '<h1>게임에 들어갔어</h1><p>친구들 화면에는 게임을 다시 켜면 나와. 이 폰에서 언제든 다시 바꿀 수 있어.</p><a class="btn go" href="./">캠퍼스에서 보기</a>' + (A2HS.can() ? '<a class="btn" href="./?a2hs=1">홈 화면에 앱으로 만들기</a>' : '');
     return;
   }
   // 인터넷이 안 되거나 서버가 거절하면 코드로 보낼 수 있게
@@ -162,3 +162,4 @@ document.addEventListener('click', e => {
 });
 const asked = new URLSearchParams(location.search).get('id');
 if (friends.some(f => f.id === asked)) start(asked); else showNames();
+A2HS.outside();   // 인스타 · 카톡 안이면 고르기 전에 외부 브라우저부터 (저장한 브라우저에서만 다시 고칠 수 있다)

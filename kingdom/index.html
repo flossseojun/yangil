@@ -7,6 +7,7 @@
 (function () {
   var q = location.search, op = /[?&]opening=1/.test(q); window.__opening = op;
   if (op) { window.__noSave = true; document.documentElement.className += ' opening'; return; }
+  if (/[?&]a2hs=1/.test(q)) { try { sessionStorage.setItem('yangil.kingdom.a2now', '1'); history.replaceState(null, '', location.pathname); } catch (e) {} }   // 외모 화면의 「앱으로 만들기」
   if (/[?&]seen=1/.test(q)) { window.__showStory = true; try { history.replaceState(null, '', location.pathname); } catch (e) {} return; }
   try { var s = JSON.parse(localStorage.getItem('yangil.kingdom.v1') || 'null'); if (!(s && s.story && s.story.intro2) && !localStorage.getItem('yangil.kingdom.openingSeen')) location.replace('?opening=1'); } catch (e) {}
 })();
@@ -236,7 +237,7 @@
   .dex-d .hearts { display: flex; align-items: center; gap: 2px; font-size: 12px; } .dex-d .mem { background: #fffaf0; border-left: 3px solid var(--yellow); padding: 3px 6px; }
   .sv { font-size: 13px; line-height: 1.6; margin: 4px 0 8px; } .sv.warn { color: var(--red); font-size: 12px; }
   .cl-on b.red, .sv .red { color: var(--red); } .cl-g .g-ic { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #4285f4; font: 700 14px Arial, sans-serif; margin-right: 4px; vertical-align: -3px; }
-  .a2hs { z-index: 90; } .a2hs .sheet { max-width: 440px; } .a2-step { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 8px; font-size: 15px; line-height: 1.45; } .a2-step small { display: block; font-size: 12px; color: var(--sub); margin-top: 2px; } .a2-no { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); display: grid; place-items: center; font: 16px Maple, sans-serif; }
+  .modal.a2hs { z-index: 10000; } .a2hs .sheet { max-width: 440px; } .a2-step { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 8px; font-size: 15px; line-height: 1.45; } .a2-step small { display: block; font-size: 12px; color: var(--sub); margin-top: 2px; } .a2-no { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); display: grid; place-items: center; font: 16px Maple, sans-serif; }
   .a2-pic { display: block; width: auto; max-width: 100%; height: min(150px, 34vh); margin: 0 auto 8px; } .a2-nav { display: flex; align-items: center; gap: 8px; } .a2-nav .claim { flex: 0 0 auto; min-width: 84px; text-align: center; } .a2-dots { flex: 1; display: flex; gap: 5px; } .a2-dots i { width: 8px; height: 8px; border-radius: 50%; background: #0002; } .a2-dots i.on { background: var(--ink); }
   .a2-never { display: block; margin: 8px auto 0; font-size: 12px; background: none; border: 0; color: var(--sub); text-decoration: underline; cursor: pointer; } .a2-why { margin: 0 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.7; } .a2-note { font-size: 12px; color: var(--sub); margin-top: 8px; }
   .cl-ask { z-index: 80; } .cl-ask .sheet { max-width: 420px; } .cl-pick { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin: 6px 0; text-align: left; } .cl-pick small { font-size: 12px; opacity: .8; } .cl-later { display: block; margin: 8px auto 0; font-size: 12px; background: none; border: 0; color: var(--sub); text-decoration: underline; cursor: pointer; }
@@ -656,7 +657,7 @@
   .gl-t { display: flex; flex-direction: column; min-width: 0; } .gl-t small { font: 11px MapleL, sans-serif; color: #5e4a10; } .gl-t b { font: 15px/1.15 Maple, sans-serif; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gl-t em { font: 11px MapleL, sans-serif; font-style: normal; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gl-t em .ico { display: inline-block; }
   #prog .pg-rk { display: flex !important; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; padding: 4px 8px !important; font-size: 13px !important; border: 0 !important; border-top: 2px dashed #e0d6c2 !important; border-radius: 0 !important; margin: 0 !important; background: #fffaf0 !important; } #prog .pg-rk b { font-size: 13px !important; } #prog .pg-rk em { font-size: 11px !important; color: #7b7266; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
   /* 오프닝 */
-  html.opening body > :not(canvas):not(#op):not(#loading):not(script) { display: none !important; }
+  html.opening body > :not(canvas):not(#op):not(#loading):not(script):not(.a2hs) { display: none !important; }
   #op { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
   #op .op-red { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(180, 30, 20, .15), rgba(90, 10, 10, .85)); opacity: 0; }
   #op .op-black { position: absolute; inset: 0; background: #0b0a09; opacity: 0; }
@@ -723,7 +724,7 @@
     #town .town-grid.pg { padding: 7px 7px 4px 0; gap: 6px; } #town .tw { padding: 4px 9px; } .ev-bar { margin: 12px 40px 40px 18px; } #ev .sh-top { margin-bottom: 2px !important; } .ev-hero { padding: 1px 8px; border-top-width: 5px; } #ev .pg { gap: 5px !important; }
     #lm .rw small { white-space: nowrap; }
     #set .sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; } #set .sh-top, #set .set-row:has(.seg), #set .sv { grid-column: 1 / -1; } #set .sh-top, #set .set-row, #set .sv { margin: 0; }
-    #set .set-row { min-width: 0; padding: 6px 10px; border-width: 2px; } #set .set-row > b { min-width: 46px; font-size: 15px; } #set .set-row small { min-width: 0; line-height: 1.3; font-size: 11px; } #set .set-row input { min-width: 0; } #set .mini { flex: 0 0 auto; white-space: nowrap; } #set .tog { flex: 0 0 auto; } #set .set-row:has([data-opening]) { grid-column: 1 / -1; }
+    #set .set-row { min-width: 0; padding: 6px 10px; border-width: 2px; } #set .set-row > b { min-width: 46px; font-size: 15px; } #set .set-row small { min-width: 0; line-height: 1.3; font-size: 11px; } #set .set-row input { min-width: 0; } #set .mini { flex: 0 0 auto; white-space: nowrap; } #set .tog { flex: 0 0 auto; } #set .set-row:has([data-opening]) { grid-column: 1 / -1; } #set .set-row:has([data-a2open]) + .set-row { grid-column: auto; } #set .set-row:has([data-a2open]) + .set-row small { display: none; }
   }
 </style>
 </head>
@@ -777,6 +778,7 @@
 <script src="cardui.js?v=1798830005"></script>
 <script src="push.js?v=1798824133"></script>
 <script src="cloud.js?v=1798824133"></script>
+<script src="a2hs.js?v=1798883000"></script>
 <script src="audio.js?v=1798866385"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
@@ -789,7 +791,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1798874825"></script>
-<script type="module">if (!window.__opening) import('./notebook.js?v=1798876800');</script>
+<script type="module" src="kingdom.js?v=1798883000"></script>
+<script type="module">if (!window.__opening) import('./notebook.js?v=1798883000');</script>
 </body>
 </html>
