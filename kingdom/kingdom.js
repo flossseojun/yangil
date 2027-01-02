@@ -118,7 +118,7 @@ function placeCamera() { const t = controls.target; camera.position.set(t.x + Ma
 let lastCW = 0, lastCH = 0;
 function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; lastCW = w; lastCH = h; const a = w / h, view = a < 1 ? 15 : 11.5; camera.left = -view * a; camera.right = view * a; camera.top = view; camera.bottom = -view; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
 addEventListener('resize', resize); resize(); camera.zoom = innerWidth / innerHeight < 1 ? .95 : HOME[2]; camera.updateProjectionMatrix(); placeCamera();
-controls.addEventListener('change', () => { const t = controls.target, cx = THREE.MathUtils.clamp(t.x, -340, 360), cz = THREE.MathUtils.clamp(t.z, -340, 320); if (cx !== t.x || cz !== t.z) { const dx = cx - t.x, dz = cz - t.z; t.x = cx; t.z = cz; camera.position.x += dx; camera.position.z += dz; } });
+controls.addEventListener('change', () => { const t = controls.target, cx = THREE.MathUtils.clamp(t.x, -340, 360), cz = THREE.MathUtils.clamp(t.z, -220, 320); if (cx !== t.x || cz !== t.z) { const dx = cx - t.x, dz = cz - t.z; t.x = cx; t.z = cz; camera.position.x += dx; camera.position.z += dz; } });
 
 scene.add(new THREE.HemisphereLight('#fff7e0', '#7fa86a', 1.15));
 const sun = new THREE.DirectionalLight('#fff3d6', 1.7);
@@ -189,26 +189,6 @@ const hillUp = v => { v.y += campusHill(v.x, v.z); return v; };   // 화면 글�
 const footing = (w, d) => mesh(new THREE.BoxGeometry(w - .25, 1.3, d - .35), toon('#cbbfa6'), 0, -.62, 0);   // 비탈에 선 건물 밑 축대
 
 const outside = new THREE.Group(); scene.add(outside);
-// 양평을 둘러싼 산 (hills.js, 진짜 높이). 각진 종이접기 산 + 구름바다 위로 솟은 봉우리
-function buildHills() {
-  const M = YP_HILL, cells = new Map(), C = ['#8fca69', '#6fb255', '#559a49', '#47883f'].map(c => new THREE.Color(c)), c = new THREE.Color();
-  const P = (i, j) => [M.x + i * M.s, M.h[j * M.n + i], M.z + j * M.s];
-  for (let j = 0; j < M.n - 1; j++) for (let i = 0; i < M.n - 1; i++) [[[i, j], [i, j + 1], [i + 1, j]], [[i + 1, j], [i, j + 1], [i + 1, j + 1]]].forEach((T, q) => {
-    const V = T.map(t => P(...t)), top = (V[0][1] + V[1][1] + V[2][1]) / 3; if (top < .05) return;
-    const key = (i >> 5) + ',' + (j >> 5), o = cells.get(key) || cells.set(key, { p: [], c: [] }).get(key), h = Math.min(2.99, top / 8), k = h | 0; c.copy(C[k]).lerp(C[k + 1], h - k).offsetHSL(0, 0, (((i * 7 + j * 13 + q * 5) % 9) - 4) * .006 + Math.max(-.11, Math.min(.07, ((V[0][1] - V[2][1]) * (q ? 0 : 1) + (q ? V[1][1] - V[2][1] : 0)) * -.016 + ((q ? V[0][1] - V[2][1] : V[0][1] - V[1][1])) * -.012)));
-    V.forEach(v => { o.p.push(v[0], v[1] - .44, v[2]); o.c.push(c.r, c.g, c.b); });
-  });
-  const near = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradMap() });
-  // 봉우리: 구름 그림 다음에 한 번 더 그린다. 낮은 곳은 구름에 잠기고 높을수록 또렷하다
-  const peak = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexColors: true, vertexShader: 'varying vec3 vC; varying vec3 vW; varying vec3 vN; void main() { vC = color; vN = normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z -= .0002; }',
-    fragmentShader: 'varying vec3 vC; varying vec3 vW; varying vec3 vN; void main() { float l = .8 + .28 * clamp(dot(vN, normalize(vec3(.5, .8, .2))), 0.0, 1.0); vec3 c = mix(vec3(.74, .84, .9), vC * l, .72); gl_FragColor = vec4(c, smoothstep(2.5, 9.0, vW.y)); }' });
-  cells.forEach(o => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, near); m.receiveShadow = true; outside.add(m); const p = new THREE.Mesh(g, peak); p.renderOrder = 2.6; outside.add(p); });
-}
-function hillTrees() {   // 마을 가까운 산비탈의 나무
-  const out = []; let sd = 67; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-  for (let x = -400; x < 420; x += 9) for (let z = -330; z < 400; z += 9) { const a = x + R() * 8, b = z + R() * 8, h = townHill(a, b); if (h > .8 && h < 4.5 && R() < .55) out.push(a, b, 1 + R() * .9); }
-  return out;
-}
 /* ───────── 바깥: 양평읍 실제 지도 (OpenStreetMap · yangpyeong.js) ───────── */
 const mapLabels = [];
 // 양평 복구: 큰 장소는 재건 % 단계에서, 나머지 건물은 학교에서 가까운 곳부터 살아난다
@@ -235,13 +215,10 @@ const spotsOn = f => { const out = []; SPOT.forEach((p, k) => { let c = false, h
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); outside.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }))); };
   M.L.filter(l => l[0] === 'pitch').forEach(l => strip(l[1], .14, '#fffaf0', -.4));   // 운동장 흰 줄
   // 숲 · 공원 · 강가 나무 (tools/maptrees.mjs가 자리를 계산)
-  buildHills();
-  { const t = [...(M.TR || []), ...hillTrees()], step = GFX === 'low' ? 3 : 1, cells = new Map(), G4 = ['#4f9a44', '#5fae4e', '#6fbb58', '#468f4a'], tg = new THREE.CylinderGeometry(.12, .18, 1.2, 5), lg = new THREE.IcosahedronGeometry(1, 0), m4 = new THREE.Matrix4(), c = new THREE.Color();
-    for (let q = 0, k = 0; q + 2 < t.length; q += step * 3, k++) { const h = townHill(t[q], t[q + 1]), key = Math.floor(t[q] / 200) + ',' + Math.floor(t[q + 1] / 200) + ',' + (h < 2.5 ? 0 : h < 5 ? 1 : h < 7 ? 2 : 3); (cells.get(key) || cells.set(key, []).get(key)).push([t[q], t[q + 1], t[q + 2], k]); }
-    cells.forEach((L, key) => { const tr = new THREE.InstancedMesh(tg, toon('#7a4a2a'), L.length), lf = new THREE.InstancedMesh(lg, toon('#ffffff'), L.length); L.forEach(([x, z, e, n], k) => { tr.setMatrixAt(k, m4.makeScale(e, e, e).setPosition(x, .15 * e + townHill(x, z), z)); lf.setMatrixAt(k, m4.makeScale(e, e * 1.15, e).setPosition(x, 1.35 * e + townHill(x, z), z)); lf.setColorAt(k, c.set(G4[(n * 7) % 4])); });
-    tr.computeBoundingSphere(); lf.computeBoundingSphere(); lf.castShadow = GFX === 'high'; outside.add(tr, lf);
-      // 높은 산의 나무: 봉우리 그림에 구멍이 나지 않게 깊이를 안 쓰고, 구름 위로 봉우리와 같은 진하기로 한 번 더 그린다
-      const hi = +key.split(',')[2]; if (hi) [tr, lf].forEach(m => { m.material = toon(m === tr ? '#7a4a2a' : '#ffffff', { depthWrite: false }); m.renderOrder = .5; const o = new THREE.InstancedMesh(m.geometry, new THREE.MeshToonMaterial({ color: m === tr ? '#7a4a2a' : '#ffffff', gradientMap: gradMap(), transparent: true, opacity: [0, .12, .5, .95][hi], depthWrite: false }), L.length); o.instanceMatrix = m.instanceMatrix; o.instanceColor = m.instanceColor; o.renderOrder = 2.7; o.computeBoundingSphere(); outside.add(o); }); }); }
+  { const t = M.TR || [], step = GFX === 'low' ? 3 : 1, cells = new Map(), G4 = ['#4f9a44', '#5fae4e', '#6fbb58', '#468f4a'], tg = new THREE.CylinderGeometry(.12, .18, 1.2, 5), lg = new THREE.IcosahedronGeometry(1, 0), m4 = new THREE.Matrix4(), c = new THREE.Color();
+    for (let q = 0, k = 0; q + 2 < t.length; q += step * 3, k++) { const key = Math.floor(t[q] / 200) + ',' + Math.floor(t[q + 1] / 200); (cells.get(key) || cells.set(key, []).get(key)).push([t[q], t[q + 1], t[q + 2], k]); }
+    cells.forEach(L => { const tr = new THREE.InstancedMesh(tg, toon('#7a4a2a'), L.length), lf = new THREE.InstancedMesh(lg, toon('#ffffff'), L.length); L.forEach(([x, z, e, n], k) => { tr.setMatrixAt(k, m4.makeScale(e, e, e).setPosition(x, .15 * e, z)); lf.setMatrixAt(k, m4.makeScale(e, e * 1.15, e).setPosition(x, 1.35 * e, z)); lf.setColorAt(k, c.set(G4[(n * 7) % 4])); });
+    tr.computeBoundingSphere(); lf.computeBoundingSphere(); lf.castShadow = GFX === 'high'; outside.add(tr, lf); }); }
   const isles = M.I || []; M.W.forEach(f => strip(f, 1.6, '#e6d6a0', -.404));
   M.W.forEach(f => { const g = new THREE.ShapeGeometry(shapeOf(f)); g.rotateX(-Math.PI / 2); g.translate(0, -.4, 0);
     outside.add(new THREE.Mesh(g, waterM ||= new THREE.ShaderMaterial({ uniforms: waterU, vertexShader: 'varying vec2 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -321,7 +298,7 @@ const spotsOn = f => { const out = []; SPOT.forEach((p, k) => { let c = false, h
 const inRiver = (x, z) => YP_MAP.W.some(f => { let c = false; for (let a = 0, b = f.length - 2; a < f.length; b = a, a += 2) if ((f[a + 1] > z) !== (f[b + 1] > z) && x < (f[b] - f[a]) * (z - f[a + 1]) / (f[b + 1] - f[a + 1]) + f[a]) c = !c; return c; });
 const distGoal = new Array(12).fill(0), distDecoLv = new Array(12).fill(-1), distDeco = []; let townReady = false;
 const roadPts = (() => { const M = typeof YP_MAP !== 'undefined' ? YP_MAP : null, out = DISTRICTS.map(() => []); if (!M) return out;
-  M.R.forEach(r => { if (r[0] < 1) return; const p = r[2]; for (let i = 0; i + 3 < p.length; i += 2) { const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3], L = Math.hypot(bx - ax, bz - az); for (let t = 0; t < L; t += 7) { const k = t / L, x = ax + (bx - ax) * k, z = az + (bz - az) * k, di = distOf(x, z); if (di >= 0) { const nx = -(bz - az) / L, nz = (bx - ax) / L, side = (out[di].length % 2 ? 1 : -1) * (r[0] >= 2 ? 1.6 : 1.1), px = x + nx * side, pz = z + nz * side; if (!nearSpot(px, pz, .9) && !inRiver(px, pz) && townHill(px, pz) < .05) out[di].push([px, pz]); } } } });
+  M.R.forEach(r => { if (r[0] < 1) return; const p = r[2]; for (let i = 0; i + 3 < p.length; i += 2) { const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3], L = Math.hypot(bx - ax, bz - az); for (let t = 0; t < L; t += 7) { const k = t / L, x = ax + (bx - ax) * k, z = az + (bz - az) * k, di = distOf(x, z); if (di >= 0) { const nx = -(bz - az) / L, nz = (bx - ax) / L, side = (out[di].length % 2 ? 1 : -1) * (r[0] >= 2 ? 1.6 : 1.1), px = x + nx * side, pz = z + nz * side; if (!nearSpot(px, pz, .9) && !inRiver(px, pz)) out[di].push([px, pz]); } } } });
   return out; })();
 function buildDistDeco(i, grow) {
   const d = DISTRICTS[i], lv = distLv(d.id), n = distShown(d); distDecoLv[i] = n * 10 + lv;
@@ -768,7 +745,7 @@ function lotsOf(i) {
   const line = (p, w) => { for (let k = 0; k + 3 < p.length; k += 2) if (inR(p[k], p[k + 1], 30) || inR(p[k + 2], p[k + 3], 30)) sg.push([p[k], p[k + 1], p[k + 2], p[k + 3], w]); };
   M.R.forEach(r => line(r[2], [.25, .4, .7, 1.2][r[0]])); M.RL.forEach(p => line(p, 1));
   const water = (x, z) => M.W.some(f => { let c = false; for (let k = 0, j = f.length - 2; k < f.length; j = k, k += 2) if ((f[k + 1] > z) !== (f[j + 1] > z) && x < (f[j] - f[k]) * (z - f[k + 1]) / (f[j + 1] - f[k + 1]) + f[k]) c = !c; return c; });
-  const free = (x, z, h) => { if (townHill(x, z) > .05 || x > -14 && x < 41 && z > -14 && z < 38) return false; if (Math.hypot(x - X, z - Z) > R0 * .9 || distOf(x, z) !== i) return false; if (bx.some(b => x > b[0] - h && x < b[1] + h && z > b[2] - h && z < b[3] + h)) return false; if (sg.some(([a, b, c, e, w]) => { const dx = c - a, dz = e - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a - dx * t, z - b - dz * t) < h + w; })) return false; return !water(x, z); };
+  const free = (x, z, h) => { if (x > -14 && x < 41 && z > -14 && z < 38) return false; if (Math.hypot(x - X, z - Z) > R0 * .9 || distOf(x, z) !== i) return false; if (bx.some(b => x > b[0] - h && x < b[1] + h && z > b[2] - h && z < b[3] + h)) return false; if (sg.some(([a, b, c, e, w]) => { const dx = c - a, dz = e - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a - dx * t, z - b - dz * t) < h + w; })) return false; return !water(x, z); };
   const C = []; for (let x = X - R0; x <= X + R0; x += 1.7) for (let z = Z - R0; z <= Z + R0; z += 1.7) C.push([x, z, Math.hypot(x - X, z - Z)]); C.sort((a, b) => a[2] - b[2]);
   const apart = (x, z, L, m) => L.every(p => Math.abs(p[0] - x) > m || Math.abs(p[1] - z) > m);
   let sd = i * 53 + 7; const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
