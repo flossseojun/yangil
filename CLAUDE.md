@@ -53,7 +53,7 @@
 - 작업 폴더 /home/user/yangil 에서 고치고, 배포할 때 /home/user/yangil-repo(이 저장소)로 복사해 커밋 · push한다. (새 세션에서는 저장소에서 바로 작업해도 된다.)
 - 테스트: Playwright, `page.route('http://yangil.local/**')`로 로컬 파일을 내려 준다(로컬 서버는 안 됨). 전투는 `window.__battle`, 캠퍼스는 `window.__kingdom`으로 조작한다.
 - **토큰 아끼기:** 스크린샷은 꼭 필요할 때 1장만. 파일은 필요한 줄만 grep/sed로 본다(kingdom.js · battle.js가 크다). 테스트는 바뀐 부분만 돌린다. 답은 짧게.
-- 스테이지 순위(레이드 창 「스테이지 순위」 탭): raid.js campStats/campSend/campBoard. Firestore `camp/{uid}`에 깬 스테이지·별·탑 층·전력을 올림(캠퍼스 들어오고 6초 뒤, 값이 바뀌었을 때만, 레이드 닉네임·반을 정한 사람만). 규칙은 30초 간격, 값 감소 금지.
+- 스테이지 순위(레이드 창 「스테이지 순위」 탭): raid.js campStats/campSend/campBoard. Firestore `camp/{uid}`에 깬 스테이지·별·탑 층·전력을 올림(캠퍼스 들어오고 6초 뒤, 값이 바뀌었을 때만, 레이드 닉네임·반을 정한 사람만). 규칙은 30초 간격, 값 감소 금지. 순위에서 빼는 기록은 `CAMP_HIDE`(raid.js · tools/push/send.js 두 곳, uid).
 - 구글 계정 연동(수첩 → 저장 탭): kingdom/cloud.js. 익명 계정에 linkWithPopup으로 구글을 붙여 uid 유지(이미 쓰인 구글이면 signInWithCredential로 그 계정). Firestore `saves/{uid}`에 yangil.kingdom.* + yangil.nick 묶음(cloudBundle, 키 정렬) 저장. `yangil.kingdom.sync`={uid,h,t}로 마지막 동기화 기억 → 서버만 바뀌면 자동 받기, 이 폰만 바뀌면 올리기, 둘 다 바뀌면 고르기 창(cloudAsk). 캠퍼스에서 30초마다·앱 닫을 때 올림. 카톡 인앱은 kakaotalk://web/openExternal로 바깥 브라우저 열기. 파이어베이스 콘솔에서 구글 로그인 켜기 + 승인된 도메인 flossseojun.github.io 필요.
 - raidInit은 onAuthStateChanged로 저장된 로그인이 돌아온 뒤에만 익명 로그인한다(구글 로그인이 덮이지 않게). scene.js에 전역 CLOUD가 있어서 cloud.js 상태 객체 이름은 CLS.
 - 홈 화면 앱 안내(a2hs.js, 전역 `A2HS`: open · login · can): 처음 온 친구는 오프닝보다 먼저(인스타 → 외부 브라우저가 `?opening=1`로 열려도 뜨게), 그 뒤로는 창을 열 때마다 한 번씩 모두 6번. 설정 「앱」 줄과 외모 화면 「앱으로 만들기」(`./?a2hs=1`)로 언제든 연다. 아이폰·안드로이드 브라우저(앱 아님, 인앱 아님)만. 인앱(인스타·카톡 등)이면 대신 `A2HS.outside` 「외부 브라우저에서 열어 주세요」가 오프닝·캠퍼스·외모 화면에서 먼저 뜬다, 「다시 보지 않기」는 yangil.kingdom.a2hs='no'. 안드로이드는 beforeinstallprompt로 「지금 설치하기」. 아이폰 홈 화면 앱은 저장소가 사파리와 따로라 기록이 있으면 구글 연동 먼저 권함.

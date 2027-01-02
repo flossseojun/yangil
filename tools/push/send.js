@@ -14,7 +14,9 @@ console.log(`KST day ${today} hour ${H}${DRY ? ' (dry)' : ''}`);
 if (H < 8 || H >= 22) { console.log('조용한 시간이라 안 보냄'); process.exit(0); }
 
 const [pushSnap, campSnap] = await Promise.all([db.collection('push').get(), db.collection('camp').get()]);
-const rows = campSnap.docs.map(d => d.data()).sort((a, b) => b.stages - a.stages || b.stars - a.stars || b.tower - a.tower || b.power - a.power);
+// 스테이지 순위에서 뺀 기록 (kingdom/raid.js의 CAMP_HIDE와 같이 바꾼다)
+const CAMP_HIDE = ['qsn3KbTOKldndDnsiVi7Jjv0t3q2', 'Pa0StEixCCWiysLphxpIQNn2IhH3'];
+const rows = campSnap.docs.filter(d => !CAMP_HIDE.includes(d.id)).map(d => d.data()).sort((a, b) => b.stages - a.stages || b.stars - a.stars || b.tower - a.tower || b.power - a.power);
 const rankOf = new Map(rows.map((r, i) => [r.uid, i + 1]));
 let sent = 0;
 async function send(doc, d, msg, patch) {

@@ -115,12 +115,14 @@ async function campSend(g) {
     delete RAID.board.camp; return true;
   } catch (e) { console.warn(e); return false; }
 }
+// 스테이지 순위에서 뺀 기록 (서준 요청: 옛 기록 염서준 · 와우). tools/push/send.js의 CAMP_HIDE와 같이 바꾼다
+const CAMP_HIDE = ['qsn3KbTOKldndDnsiVi7Jjv0t3q2', 'Pa0StEixCCWiysLphxpIQNn2IhH3'];
 async function campBoard() {
   const c = RAID.board.camp; if (c && Date.now() - c.at < 30000) return c;
   if (!(await raidInit())) return null;
   try {
     const snap = await RAID.db.collection('camp').orderBy('stages', 'desc').limit(300).get(), rows = [];
-    snap.forEach(d => rows.push(d.data()));
+    snap.forEach(d => { if (!CAMP_HIDE.includes(d.id)) rows.push(d.data()); });
     rows.sort((a, b) => b.stages - a.stages || b.stars - a.stars || b.tower - a.tower || b.power - a.power);
     return (RAID.board.camp = { at: Date.now(), rows });
   } catch (e) { console.warn(e); RAID.err = '스테이지 순위를 불러오지 못했어요.'; return null; }
