@@ -114,7 +114,6 @@ function claimAtt() {
 }
 
 /* ───────── 4. 업적 ───────── */
-const ZK = ['back'];
 const ACH = [
   ['first', '첫 삽', '시설 하나를 복구했다', () => K.FAC_ORDER.filter(t => K.lvOfFac(t)).length ? 1 : 0, 1, { know: 20, snack: 10 }],
   ['main3', '본관 3층', '본관을 Lv.3으로', () => K.lvOfFac('main'), 3, { know: 60, snack: 30 }],
@@ -122,7 +121,7 @@ const ACH = [
   ['r25', '양평이 깨어난다', '양평 재건 25%', () => Math.round(K.restore() * 100), 25, { know: 40, snack: 20 }],
   ['r50', '절반이 돌아왔다', '양평 재건 50%', () => Math.round(K.restore() * 100), 50, { know: 80, snack: 50 }],
   ['r100', '다시 우리 동네', '양평 재건 100%', () => Math.round(K.restore() * 100), 100, { know: 300, snack: 200, power: 100 }],
-  ['zones', '캠퍼스 넓히기', '학교공원 열기', () => ZK.filter(z => G.zones[z]).length, 1, { know: 120, snack: 80, power: 40 }],
+  ['zones', '캠퍼스 넓히기', '천문대와 비닐하우스 복구하기', () => ['farm', 'greenhouse'].filter(t => K.lvOfFac(t)).length, 2, { know: 120, snack: 80, power: 40 }],
   ['f10', '친구 10명', '캠퍼스 친구 10명 모으기', () => G.friends.length, 10, { know: 40, snack: 30 }],
   ['f30', '친구 30명', '캠퍼스 친구 30명 모으기', () => G.friends.length, 30, { know: 120, snack: 80, power: 30 }],
   ['fall', '모두 모였다', `친구 ${ROSTER.length}명 모두 모으기`, () => G.friends.length, ROSTER.length, { know: 300, snack: 200, power: 100 }],
@@ -1221,6 +1220,7 @@ let evT = 0; K.HOOK.tick.push(dt => { if ((evT += dt) > 2) { evT = 0; syncEV(); 
   document.body.appendChild(dock);
 }
 
+if (G.parkRefund) { setTimeout(() => K.toast(`학교 뒤 공원이 없어져서 쓴 지식 ${G.parkRefund}을 돌려받았어요`), 2500); delete G.parkRefund; }
 if (G.decoRefund) { setTimeout(() => K.toast(`꾸미기가 없어져서 쓴 체력 ${G.decoRefund}을 돌려받았어요`), 2500); delete G.decoRefund; }
 K.save();
 Object.assign(K, { openRD, openTown, openDist, openADV, openEV, evState, openGacha, showJoin, openFR, openNB, openLM, daily, ACH, TUT, offline, refreshBadge });

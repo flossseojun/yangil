@@ -8,7 +8,7 @@ const rectCells = (at, size) => { const out = []; for (let i = 0; i < size[0]; i
 
 test('ids kept', () => {
   assert.deepEqual(FAC_ORDER, ['main', 'store', 'field', 'lab', 'library', 'cafe', 'gym', 'comp', 'broadcast', 'health', 'farm', 'greenhouse']);
-  assert.deepEqual(ZONE_ORDER, ['core', 'back']);
+  assert.deepEqual(ZONE_ORDER, ['core']);
   assert.ok(FAC.library.recruit, '친구 모집은 정경관');
   FAC_ORDER.forEach(t => assert.ok(FAC[t], t));
 });
@@ -29,8 +29,7 @@ test('inside zones · rooms have owners', () => {
   });
   ['comp', 'broadcast', 'health'].forEach(t => assert.equal(FAC[t].room, 'main'));
   assert.equal(FAC.greenhouse.room, 'lab'); assert.equal(FAC.farm.room, 'gym');
-  ['comp', 'broadcast', 'health'].forEach(t => assert.equal(FAC[t].zone, undefined));
-  ['farm', 'greenhouse'].forEach(t => assert.equal(FAC[t].zone, 'back'));
+  FAC_ORDER.forEach(t => assert.equal(FAC[t].zone, undefined, t + ' 는 바로 열림'));
 });
 
 test('path/trees avoid buildings', () => {
@@ -51,7 +50,7 @@ test('path/trees avoid buildings', () => {
 test('real names', () => {
   assert.equal(FAC.cafe.name, '학생식당'); assert.equal(FAC.library.name, '정경관'); assert.equal(FAC.lab.name, '별관');
   assert.equal(FAC.greenhouse.name, '비닐하우스'); assert.equal(FAC.farm.name, '천문대');
-  assert.equal(ZONES.back.name, '학교공원');
+  assert.equal(ZONES.back, undefined, '학교 뒤 공원 없앰');
   ['club', 'dorm', 'pool', 'hall', 'pavilion'].forEach(t => assert.ok(!FAC[t], t + ' 없앰'));
   assert.equal(FAC.gym.at[0] + FAC.gym.size[0], 24, '다목적관은 오른쪽 위 모서리'); assert.deepEqual(FAC.gym.at.slice(1), [0]);
   assert.ok(CAMPUS_SCENERY.filter(s => /중학교/.test(s.name)).length >= 3, '양일중 건물 여러 동');
@@ -71,5 +70,5 @@ test('학교는 언덕: 정문에서 본관으로 오르막, 건물 터는 평�
   for (let i = 1; i < up.length; i++) assert.ok(up[i] > up[i - 1], '길이 오르막');
   assert.ok(h(22.5, 1) > h(17, 5) && h(17, 5) > h(14, 17) && h(14, 17) > h(21, 23.5));   // 다목적관 > 본관 > 운동장 > 정문
   for (const [x0, z0, x1, z1] of [[8.1, 12, 19.9, 21.8], [13, 4, 20, 7], [12, 0, 15, 2.9]]) { const v = []; for (let x = x0; x <= x1; x += .5) for (let z = z0; z <= z1; z += .5) v.push(h(x, z)); assert.ok(Math.max(...v) - Math.min(...v) < .05); }
-  assert.ok(h(-7, 10) < -.4 && h(12, 25.4) < -.4 && h(12, -19) < -.4);   // 밖에서는 동네 땅까지 내려온다
+  assert.ok(h(-7, 10) < -.4 && h(12, 25.4) < -.4 && h(12, -7) < -.4);   // 밖에서는 동네 땅까지 내려온다
 });
