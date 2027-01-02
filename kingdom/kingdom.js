@@ -137,14 +137,27 @@ const toon = (c, o = {}) => { const k = c + JSON.stringify(Object.keys(o)) + (o.
 const lineM = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
 const sh = o => { o.castShadow = true; o.receiveShadow = true; return o; };
 function mesh(geo, mat, x = 0, y = 0, z = 0, line = 0) { const m = sh(new THREE.Mesh(geo, mat)); m.position.set(x, y, z); if (line) { const o = new THREE.Mesh(geo, lineM); o.scale.setScalar(1 + line); m.add(o); } return m; }
-// 움직이지 않는 장식을 재질별로 합쳐 그리기 횟수를 줄인다
+// 움직이지 않는 장식을 합쳐 그리기 횟수를 줄인다: 무늬 없는 색은 꼭짓점 색으로 한 덩이에, 무늬 있는 것은 재질별로
+let paintM = null;
+const plainMat = m => m.isMeshToonMaterial && !m.map && !m.transparent && m.side === THREE.FrontSide && !m.vertexColors && m.gradientMap === grad && !m.emissive.getHex() && !Object.hasOwn(m, 'onBeforeCompile');
 function bake(group, keep = new Set()) {
   group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert(), buckets = new Map(), dead = [];
-  group.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || keep.has(o) || [...keep].some(k => k !== o && isChild(o, k))) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n); if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); g.applyMatrix4(inv.clone().multiply(o.matrixWorld)); const k = o.material.uuid; if (!buckets.has(k)) buckets.set(k, { m: o.material, gs: [] }); buckets.get(k).gs.push(g); dead.push(o); });
+  const put = (g, m, cast) => { const plain = plainMat(m), k = (plain ? 'paint' : m.uuid) + cast; if (plain) { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let q = 0; q < n; q++) { a[q * 3] = m.color.r; a[q * 3 + 1] = m.color.g; a[q * 3 + 2] = m.color.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); } if (!buckets.has(k)) buckets.set(k, { m: plain ? (paintM || (paintM = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradMap() }))) : m, gs: [], cast }); buckets.get(k).gs.push(g); };
+  group.traverse(o => { if (!o.isMesh || keep.has(o) || [...keep].some(k => k !== o && isChild(o, k))) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), cast = o.castShadow; for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n); if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); g.applyMatrix4(inv.clone().multiply(o.matrixWorld)); dead.push(o);
+    if (!Array.isArray(o.material)) { g.clearGroups(); return put(g, o.material, cast); }
+    o.geometry.groups.forEach(r => { const q = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) { const a = g.attributes[n]; q.setAttribute(n, new THREE.BufferAttribute(a.array.slice(r.start * a.itemSize, (r.start + r.count) * a.itemSize), a.itemSize)); } put(q, o.material[r.materialIndex], cast); }); });
   dead.forEach(o => { o.parent && o.parent.remove(o); });
   const prune = o => { [...o.children].forEach(c => { prune(c); if (c.type === 'Group' && !c.children.length && !keep.has(c)) o.remove(c); }); }; prune(group);
-  buckets.forEach(({ m, gs }) => { const g = mergeGeometries(gs, false); if (g) { const x = new THREE.Mesh(g, m); x.castShadow = m !== lineM; x.receiveShadow = true; group.add(x); } });
+  buckets.forEach(({ m, gs, cast }) => { const g = mergeGeometries(gs, false); if (g) { const x = new THREE.Mesh(g, m); x.castShadow = cast && m !== lineM; x.receiveShadow = true; group.add(x); } });
   return group;
+}
+// 온 동네를 한 덩이로 합친 큰 그림을 바둑판으로 나눠, 화면 밖 조각은 그리지 않게 한다
+function chunk(mesh, size = 200) {
+  const src = mesh.geometry, g = src.index ? src.toNonIndexed() : src, P = g.attributes.position, cells = new Map();
+  for (let t = 0; t < P.count; t += 3) { const k = Math.floor((P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3 / size) + ',' + Math.floor((P.getZ(t) + P.getZ(t + 1) + P.getZ(t + 2)) / 3 / size); (cells.get(k) || cells.set(k, []).get(k)).push(t); }
+  if (cells.size < 2) return; const par = mesh.parent;
+  cells.forEach(ts => { const q = new THREE.BufferGeometry(); for (const n of Object.keys(g.attributes)) { const a = g.attributes[n], w = a.itemSize * 3, out = new a.array.constructor(ts.length * w); ts.forEach((t, k) => out.set(a.array.subarray(t * a.itemSize, t * a.itemSize + w), k * w)); q.setAttribute(n, new THREE.BufferAttribute(out, a.itemSize, a.normalized)); } const m = new THREE.Mesh(q, mesh.material); m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.renderOrder = mesh.renderOrder; m.userData = mesh.userData; q.computeBoundingSphere(); q.boundingSphere.radius += 12; par.add(m); });
+  par.remove(mesh); src.dispose();
 }
 const isChild = (o, p) => { while (o) { if (o === p) return true; o = o.parent; } return false; };
 
@@ -202,9 +215,10 @@ const spotsOn = f => { const out = []; SPOT.forEach((p, k) => { let c = false, h
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); outside.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }))); };
   M.L.filter(l => l[0] === 'pitch').forEach(l => strip(l[1], .14, '#fffaf0', -.4));   // 운동장 흰 줄
   // 숲 · 공원 · 강가 나무 (tools/maptrees.mjs가 자리를 계산)
-  { const t = M.TR || [], n = Math.floor(t.length / 3), step = GFX === 'low' ? 3 : 1, N2 = Math.ceil(n / step), tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(.12, .18, 1.2, 5), toon('#7a4a2a'), N2), lf = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), toon('#ffffff'), N2), m4 = new THREE.Matrix4(), c = new THREE.Color(), G4 = ['#4f9a44', '#5fae4e', '#6fbb58', '#468f4a'];
-    for (let k = 0; k < N2; k++) { const q = k * step * 3, x = t[q], z = t[q + 1], e = t[q + 2]; tr.setMatrixAt(k, m4.makeScale(e, e, e).setPosition(x, .15 * e, z)); lf.setMatrixAt(k, m4.makeScale(e, e * 1.15, e).setPosition(x, 1.35 * e, z)); lf.setColorAt(k, c.set(G4[(k * 7) % 4])); }
-    tr.frustumCulled = lf.frustumCulled = false; lf.castShadow = GFX === 'high'; outside.add(tr, lf); }
+  { const t = M.TR || [], step = GFX === 'low' ? 3 : 1, cells = new Map(), G4 = ['#4f9a44', '#5fae4e', '#6fbb58', '#468f4a'], tg = new THREE.CylinderGeometry(.12, .18, 1.2, 5), lg = new THREE.IcosahedronGeometry(1, 0), m4 = new THREE.Matrix4(), c = new THREE.Color();
+    for (let q = 0, k = 0; q + 2 < t.length; q += step * 3, k++) { const key = Math.floor(t[q] / 200) + ',' + Math.floor(t[q + 1] / 200); (cells.get(key) || cells.set(key, []).get(key)).push([t[q], t[q + 1], t[q + 2], k]); }
+    cells.forEach(L => { const tr = new THREE.InstancedMesh(tg, toon('#7a4a2a'), L.length), lf = new THREE.InstancedMesh(lg, toon('#ffffff'), L.length); L.forEach(([x, z, e, n], k) => { tr.setMatrixAt(k, m4.makeScale(e, e, e).setPosition(x, .15 * e, z)); lf.setMatrixAt(k, m4.makeScale(e, e * 1.15, e).setPosition(x, 1.35 * e, z)); lf.setColorAt(k, c.set(G4[(n * 7) % 4])); });
+    tr.computeBoundingSphere(); lf.computeBoundingSphere(); lf.castShadow = GFX === 'high'; outside.add(tr, lf); }); }
   const isles = M.I || []; M.W.forEach(f => strip(f, 1.6, '#e6d6a0', -.404));
   M.W.forEach(f => { const g = new THREE.ShapeGeometry(shapeOf(f)); g.rotateX(-Math.PI / 2); g.translate(0, -.4, 0);
     outside.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: waterU, vertexShader: 'varying vec2 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -470,17 +484,19 @@ function syncProgress() {
   const trail = p => { const mine = [], dash = [], edge = []; let gap = 0; const quad = (o, ax, az, bx, bz, w, e) => { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; ax -= ux * e; az -= uz * e; bx += ux * e; bz += uz * e; const nx = -uz * w, nz = ux * w; o.push(ax + nx, 0, az + nz, bx + nx, 0, bz + nz, bx - nx, 0, bz - nz, ax + nx, 0, az + nz, bx - nx, 0, bz - nz, ax - nx, 0, az - nz); };
     for (let k = 0; k + 3 < p.length; k += 2) { const dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1], L = Math.hypot(dx, dz); let t = gap; for (; t < L; t += 3.2) { const e = Math.min(L, t + 1.7), q = [p[k] + dx * t / L, p[k + 1] + dz * t / L, p[k] + dx * e / L, p[k + 1] + dz * e / L]; const key = fresh((q[0] + q[2]) / 2, (q[1] + q[3]) / 2); if (!key) continue; mine.push(key); quad(edge, ...q, .34, .1); quad(dash, ...q, .22, 0); } gap = t - L; }
     [[edge, '#231c17', .55, -.3], [dash, '#ffd23f', 1, -.28]].forEach(([v, c, o, y]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); const m = flat(g, c, o, 0, y, 0); m.rotation.x = 0; }); mine.forEach(k => drawn.add(k)); };
+  const rings = new Map();
   DISTRICTS.forEach((d, i) => {
     const n = ns[i]; if (!n) return; const full = n === 5, [x, z] = d.at; trail(TRAIL[i]);
     for (let st = 1; st <= 5; st++) {
       const on = st <= n, a = segAt(i, st), g = Math.PI * 2 / 5;
-      flat(new THREE.RingGeometry(d.r * .965, d.r, 16, 1, -a - g / 2 + .05, g - .1), on ? (full ? '#fffaf0' : '#ffd23f') : '#6d675c', on ? .55 : .25, x, -.2, z);
-      if (false) { const sp = new THREE.Sprite(flagMat(st, full)); sp.center.set(.17, 0); sp.renderOrder = 13; sp.position.set(x + Math.cos(a) * d.r * .95, 0, z + Math.sin(a) * d.r * .95); progG.add(sp); flagSps.push(sp); }
+      const c = on ? (full ? '#fffaf0' : '#ffd23f') : '#6d675c'; (rings.get(c) || rings.set(c, []).get(c)).push(new THREE.RingGeometry(d.r * .965, d.r, 16, 1, -a - g / 2 + .05, g - .1).translate(x, -z, 0));
     }
   });
+  rings.forEach((gs, c) => flat(mergeGeometries(gs), c, c === '#6d675c' ? .25 : .55, 0, -.2, 0));
 }
 /* ───────── 가게: 스테이지를 깰 때마다 정해진 건물이 하나씩 들어선다 ───────── */
 // [이름, 모양, 벽색, 지붕 · 천막색] (동네 순서 × 스테이지 1~5)
+outside.children.filter(o => o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && !o.userData.own && (o.geometry.index || o.geometry.attributes.position).count > 9000).forEach(o => chunk(o));
 const streetG = new THREE.Group(); outside.add(streetG);
 const shopIdx = (i, st) => i * 5 + st - 1;
 // 간판은 한 장에 모아 그린다
@@ -1559,6 +1575,7 @@ function perfCheck() {
 }
 // 아이폰은 켜는 순간·돌리는 중에 화면 크기를 늦게 알려 줄 때가 있다 → 매 프레임 실제 크기를 보고 달라지면 다시 맞춘다
 ['orientationchange', 'pageshow'].forEach(ev => addEventListener(ev, () => [50, 300, 800].forEach(t => setTimeout(resize, t))));
+let shadowTick = 0; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 function loop() {
   if (canvas.clientWidth !== lastCW || canvas.clientHeight !== lastCH) resize();
   const dt = Math.min(clock.getDelta(), .05), now = Date.now(), t = performance.now() / 1000;
@@ -1566,6 +1583,8 @@ function loop() {
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.f(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
   FAC_ORDER.forEach(f => syncBubble(f, now)); HOOK.tick.forEach(f => f(dt, t));
   if (talk) { if (performance.now() > talk.until) { talk.el.remove(); talk = null; } else { const [x, y] = toScreen(hillUp(talk.p.spr.position.clone().setY(2.1))); talk.el.style.left = x + 'px'; talk.el.style.top = y + 'px'; } }
+  // 그림자는 거의 안 움직이니 가끔만 다시 그린다 (건물이 솟는 중엔 매번)
+  if (tweens.length || ++shadowTick % 10 === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
