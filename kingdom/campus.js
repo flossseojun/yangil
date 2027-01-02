@@ -40,5 +40,18 @@ const CAMPUS_SCENERY = [
   { id: 'standTop', name: '스탠드', at: [8, 11], size: [12, 1], stand: true },
   { id: 'standLeft', name: '스탠드', at: [7, 12], size: [1, 10], stand: true },
 ];
+// 언덕: 실제 높이(정문 약 42m → 본관 뒤 약 55m)를 줄여 옮긴 학교 땅 높이. 정문이 제일 낮고 길이 오르막, 운동장은 한 단 아래, 다목적관 · 학교공원이 제일 높다
+// 학교 밖은 비탈로 내려가 동네 땅(HILL_OUT)과 만난다
+const HILL_OUT = -.55, HILL_SKIRT = { w: 7, e: 2.5, n: 7, s: 1.3 };
+function campusHill(x, z) {
+  const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+  const X = Math.max(0, Math.min(24, x)), Z = Math.max(-12, Math.min(24, z));
+  let h = 2 + .7 * (1 - ss(2.9, 3.7, Z)) + .7 * (1 - ss(-12, 0, Z)) - .6 * ss(17.5, 23, Z);   // 본관 터 → 윗단 → 학교공원
+  h = mix(h, .9, ss(7, 7.25, X) * ss(10.95, 11.2, Z));   // 운동장
+  const road = 2 * (1 - Math.max(0, Math.min(1, (Z - 8) / 14.5))), east = mix(2, road, ss(13.1, 14.6, Z)), edge = mix(20, 17.8, ss(21.9, 22.3, Z));
+  if (Z > 7.9) h = mix(h, mix(road, east, ss(21, 21.25, X)), ss(edge, edge + .2, X));   // 정문 오르막길 · 별관 옆
+  const dx = x < 0 ? -x / HILL_SKIRT.w : x > 24 ? (x - 24) / HILL_SKIRT.e : 0, dz = z < -12 ? (-12 - z) / HILL_SKIRT.n : z > 24 ? (z - 24) / HILL_SKIRT.s : 0;
+  return mix(h, HILL_OUT, ss(0, 1, Math.hypot(dx, dz)));
+}
 function facCells(t) { const d = FAC[t], out = []; if (d.room) return out; for (let i = 0; i < d.size[0]; i++) for (let j = 0; j < d.size[1]; j++) out.push((d.at[0] + i) + ',' + (d.at[1] + j)); return out; }
-Object.assign(window, { FAC, FAC_ORDER, ZONES, ZONE_ORDER, CAMPUS_GATE, CAMPUS_BACKGATE, campusPath, CAMPUS_TREES, CAMPUS_SCENERY, facCells });
+Object.assign(window, { FAC, FAC_ORDER, ZONES, ZONE_ORDER, CAMPUS_GATE, CAMPUS_BACKGATE, campusPath, CAMPUS_TREES, CAMPUS_SCENERY, campusHill, HILL_SKIRT, facCells });

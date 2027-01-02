@@ -65,3 +65,11 @@ test('no old facility names', async () => {
     for (const w of ['텃밭', '수영장', '뒷동산', '기숙사 구역', '별관 구역', '유리 온실']) assert.ok(!src.includes(w), `${f}에 예전 이름 '${w}'`);
   }
 });
+
+test('학교는 언덕: 정문에서 본관으로 오르막, 건물 터는 평평', () => {
+  const h = globalThis.campusHill, up = [23, 20, 17, 14, 11, 8].map(z => h(20.6, z));
+  for (let i = 1; i < up.length; i++) assert.ok(up[i] > up[i - 1], '길이 오르막');
+  assert.ok(h(22.5, 1) > h(17, 5) && h(17, 5) > h(14, 17) && h(14, 17) > h(21, 23.5));   // 다목적관 > 본관 > 운동장 > 정문
+  for (const [x0, z0, x1, z1] of [[8.1, 12, 19.9, 21.8], [13, 4, 20, 7], [12, 0, 15, 2.9]]) { const v = []; for (let x = x0; x <= x1; x += .5) for (let z = z0; z <= z1; z += .5) v.push(h(x, z)); assert.ok(Math.max(...v) - Math.min(...v) < .05); }
+  assert.ok(h(-7, 10) < -.4 && h(12, 25.4) < -.4 && h(12, -19) < -.4);   // 밖에서는 동네 땅까지 내려온다
+});
