@@ -20,6 +20,9 @@ const A2_PICS = {
     <rect x="262" y="116" width="44" height="40" rx="20" fill="#fff" stroke="#bbb"/><rect x="275" y="127" width="16" height="16" rx="3" fill="none" stroke="#888" stroke-width="2"/>${a2Tap(88, 136)}`),
   ipMenu2: a2Svg(`<rect x="40" y="16" width="240" height="138" rx="14" fill="#fff" stroke="#ccc"/>${a2Row(50, 58, 220)}${['북마크 추가', '공유', '페이지에서 찾기', '데스크톱 웹사이트 요청'].map((t, i) => `<text x="62" y="${46 + i * 32}" font-size="15" fill="${i === 1 ? A2_INK : '#777'}" font-weight="${i === 1 ? 700 : 400}">${t}</text>${i === 1 ? '<path d="M252 34v14M246 40l6-6 6 6M247 44h-4v10h18V44h-4" stroke="#231c17" stroke-width="2" fill="none" stroke-linejoin="round"/>' : ''}`).join('')}`),
   // 아이패드 · 다른 아이폰 브라우저: 위쪽 공유 버튼
+  // 아이폰을 가로로 들었을 때: 주소창이 위로 가고 공유 버튼이 오른쪽 위에 바로 보인다
+  ipLand: a2Svg(`<g fill="#fff" stroke="#bbb"><rect x="14" y="14" width="34" height="34" rx="17"/><rect x="58" y="14" width="140" height="34" rx="17"/><rect x="208" y="14" width="98" height="34" rx="17"/></g><path d="M34 24l-7 7 7 7" stroke="#888" stroke-width="3" fill="none"/><text x="128" y="36" text-anchor="middle" font-size="12" fill="#555">flossseojun.github.io</text>
+    <path d="M228 21v14M222 27l6-6 6 6M223 30h-4v11h18V30h-4" stroke="${A2_INK}" stroke-width="2.4" fill="none" stroke-linejoin="round"/><path d="M252 31h12M258 25v12" stroke="#888" stroke-width="2.4"/><rect x="276" y="26" width="12" height="12" rx="2.5" fill="none" stroke="#888" stroke-width="2"/><path d="M280 22h12v12" fill="none" stroke="#888" stroke-width="2"/>${a2Tap(228, 31)}${a2Game(64, 92)}`),
   ipadShare: a2Svg(`<rect x="14" y="14" width="292" height="40" rx="20" fill="#fff" stroke="#bbb"/><text x="120" y="39" text-anchor="middle" font-size="13" fill="#555">flossseojun.github.io</text><path d="M236 24v14M230 30l6-6 6 6M231 34h-4v12h18V34h-4" stroke="${A2_INK}" stroke-width="2.4" fill="none" stroke-linejoin="round"/><text x="266" y="41" font-size="22" fill="#555">+</text>${a2Tap(236, 35)}${a2Game(64, 92)}`),
   // 공유 창: 아래로 내려서 홈 화면에 추가
   share: a2Svg(`<rect x="24" y="12" width="272" height="146" rx="14" fill="#fff" stroke="#ccc"/>${a2Row(34, 106, 252)}<text x="44" y="40" font-size="13" fill="#999">공유 창 (아래로 내리기 ↓)</text>${['복사', '읽기 목록에 추가', '홈 화면에 추가', '페이지 마크업'].map((t, i) => `<line x1="40" x2="280" y1="${54 + i * 26}" y2="${54 + i * 26}" stroke="#eee"/><text x="44" y="${72 + i * 26}" font-size="15" fill="${i === 2 ? A2_INK : '#888'}" font-weight="${i === 2 ? 700 : 400}">${t}</text>`).join('')}<rect x="252" y="110" width="20" height="20" rx="4" fill="none" stroke="${A2_INK}" stroke-width="2"/><path d="M262 114v12M256 120h12" stroke="${A2_INK}" stroke-width="2"/>`),
@@ -33,10 +36,12 @@ const A2_PICS = {
   anAdd: a2Svg(`<rect x="34" y="22" width="252" height="126" rx="14" fill="#fff" stroke="#ccc"/><text x="56" y="54" font-size="16" font-weight="700" fill="${A2_INK}">앱 설치</text><text x="56" y="84" font-size="14" fill="#555">양일 캠퍼스</text><text x="190" y="128" font-size="14" fill="#2f7cf6">취소</text><text x="244" y="128" font-size="15" font-weight="700" fill="#2f7cf6">설치</text>${a2Tap(258, 123, 22)}`),
   home: a2Svg(`<rect x="14" y="14" width="292" height="142" rx="12" fill="#5b8def"/>${[0, 1, 2, 3].map(i => `<rect x="${36 + i * 68}" y="34" width="46" height="46" rx="11" fill="${i === 2 ? '#ffd23f' : '#ffffff88'}" ${i === 2 ? 'stroke="#231c17" stroke-width="2"' : ''}/>${i === 2 ? `<g transform="translate(${47 + i * 68} 45)" fill="none" stroke="#231c17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS.school}</g><text x="${59 + i * 68}" y="98" text-anchor="middle" font-size="11" fill="#fff">양일 캠퍼스</text>` : ''}`).join('')}${a2Tap(195, 57, 30)}`),
 };
+const a2Wide = matchMedia('(orientation: landscape)');   // 가로면 사파리 주소창과 공유 버튼이 위에 있다
 function a2Steps() {
   const ios = isIOS(), ipad = isIPad(), safari = ios && !/CriOS|FxiOS|EdgiOS|Whale|NAVER/.test(navigator.userAgent);
   if (ios) return [
-    ...(safari && !ipad ? [['ipMenu', '아래 주소창 왼쪽의 <b>☰ 버튼</b>을 눌러요', '주소창이 안 보이면 화면을 살짝 아래로 내리면 나와요. 예전 아이폰은 가운데 아래 <b>공유 버튼</b>을 바로 눌러요.'], ['ipMenu2', '메뉴에서 <b>공유</b>를 눌러요', '']]
+    ...(safari && !ipad && a2Wide.matches ? [['ipLand', '오른쪽 위 <b>공유 버튼</b>(네모에 위 화살표)을 눌러요', '안 보이면 화면을 살짝 아래로 내리거나, 폰을 세로로 들어 보세요.']]
+      : safari && !ipad ? [['ipMenu', '아래 주소창 왼쪽의 <b>☰ 버튼</b>을 눌러요', '주소창이 안 보이면 화면을 살짝 아래로 내리면 나와요. 예전 아이폰은 가운데 아래 <b>공유 버튼</b>을 바로 눌러요.'], ['ipMenu2', '메뉴에서 <b>공유</b>를 눌러요', '']]
       : [['ipadShare', '주소창 옆 <b>공유 버튼</b>(네모에 위 화살표)을 눌러요', safari ? '아이패드는 오른쪽 위에 있어요.' : '크롬·웨일은 주소창 오른쪽에 있어요. 안 되면 사파리로 열어 주세요.']]),
     ['share', '공유 창을 <b>아래로 내려서</b> <b>홈 화면에 추가</b>를 눌러요', '맨 위 친구·앱 목록 말고, 아래쪽 글자 목록에 있어요.'],
     ['add', '<b>웹 앱으로 열기</b>가 켜져 있는지 보고, 오른쪽 위 <b>추가</b>를 눌러요', '이름은 「양일 캠퍼스」 그대로 두면 돼요.'],
@@ -87,7 +92,7 @@ function openA2HS(force, done = () => {}) {
   // 이 브라우저에 기록이 있고 아직 연동 전이면(아이폰은 앱 저장소가 따로) 0단계로 구글 연동부터
   const stages = campStats(savedG()).stages;
   const needLink = isIOS() && stages > 0 && !cloudState().on;
-  const steps = a2Steps(); let at = needLink ? -1 : 0;
+  let steps = a2Steps(), at = needLink ? -1 : 0;
   const m = document.createElement('div'); m.className = 'modal a2hs'; document.body.appendChild(m); cloudPrep();
   const draw = () => {
     const last = at === steps.length - 1, S = at >= 0 ? steps[at] : null;
@@ -103,6 +108,9 @@ function openA2HS(force, done = () => {}) {
       <button class="link a2-never" data-a2="never">다시 보지 않기</button></div>`;
   };
   draw(); m.hidden = false;
+  // 보는 중에 폰을 돌리면 그 방향에 맞는 순서로 바꾼다 (공유 버튼을 찾는 중이면 처음, 그 뒤 단계면 같은 단계)
+  const turn = () => { if (!m.isConnected) return a2Wide.removeEventListener('change', turn); const left = steps.length - at; steps = a2Steps(); if (at >= 0) at = left > 3 ? 0 : steps.length - left; draw(); };
+  a2Wide.addEventListener('change', turn);
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-a2]'); if (e.target !== m && !b) return; const k = b ? b.dataset.a2 : 'close'; KS.fx('click');
     if (k === 'next') { at++; return draw(); }
