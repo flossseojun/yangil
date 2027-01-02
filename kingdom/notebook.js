@@ -159,12 +159,12 @@ function tabToday() {
   const days = Array.from({ length: 7 }, (_, i) => { const n = i + 1, got = D.att ? n <= d : n < d, now = !D.att && n === d; return `<div class="att${got ? ' got' : ''}${now ? ' now' : ''}${n === 7 ? ' big' : ''}" title="${n}일차 선물"><small>${n}일</small><div class="att-ic">${drawIcon('gift', n === 7 ? 34 : 26)}</div>${got ? '<i class="stamp">출석</i>' : ''}</div>`; }).join('');
   const done = D.ms.every(m => m.got);
   const now = new Date(), wd = '일월화수목금토'[now.getDay()], st = D.att ? D.streak : D.last === D.day - 1 ? D.streak : 0;
-  return `<div class="nb-head"><div class="cal"><i></i><b>${now.getMonth() + 1}월</b><em>${now.getDate()}</em><small>${wd}요일</small></div><div><h3>출석 <small>${st ? `연속 ${st}일` : '7일째 큰 선물'}</small></h3></div></div>
+  return `<div class="td-a"><div class="nb-head"><div class="cal"><i></i><b>${now.getMonth() + 1}월</b><em>${now.getDate()}</em><small>${wd}요일</small></div><div><h3>출석<small>${st ? `연속 ${st}일` : '7일째 큰 선물'}</small></h3></div></div>
     <div class="atts">${days}</div>
-    <button class="claim wide" data-att ${D.att ? 'disabled' : ''}>${D.att ? '오늘 출석 완료 · 내일 또 와요' : '출석 도장 찍기 · 뽑기권 1장'}</button>
-    <h3>오늘의 미션 <small>밤 12시에 바뀌어요</small></h3>
+    <button class="claim wide" data-att ${D.att ? 'disabled' : ''}>${D.att ? '내일 또 와요' : '출석 도장 찍기 · 뽑기권 1장'}</button></div>
+    <div class="td-b"><h3>오늘의 미션 <small>밤 12시에 바뀌어요</small></h3>
     <div class="pg" data-pg="ms">${D.ms.map((m, i) => { const p = msProg(m), ok = p >= m.n, fr = msFriend(m, i); return `<div class="req ms${ok && !m.got ? ' done' : ''}${m.got ? ' got' : ''}"><span class="ms-who"><img src="${(queueBust(fr), bustOf(fr))}" alt="${K.rosterOf(fr).name}"><i>${drawIcon(MS_ICON[m.k] || 'star', 18)}</i></span><div class="rq"><b>${MISSIONS[m.k].text(m.n)}</b>${bar(p, m.n)}<div class="rw">${resText(msReward(), 13)}</div></div><button class="claim" data-ms="${i}" ${ok && !m.got ? '' : 'disabled'}>${m.got ? '받음' : '받기'}</button></div>`; }).join('')}
-    <div class="req ms${done && !D.all ? ' done' : ''}"><span class="ms-who all">${drawIcon('trophy', 30)}</span><div class="rq"><b>미션 3개 모두 하기</b><div class="rw">${resText(allReward(), 13)}<span class="rs">${drawIcon('star', 13)}뽑기권 1</span></div></div><button class="claim" data-all ${done && !D.all ? '' : 'disabled'}>${D.all ? '받음' : '받기'}</button></div></div>`;
+    <div class="req ms${done && !D.all ? ' done' : ''}"><span class="ms-who all">${drawIcon('trophy', 30)}</span><div class="rq"><b>미션 3개 모두 하기</b><div class="rw">${resText(allReward(), 13)}<span class="rs">${drawIcon('star', 13)}뽑기권 1</span></div></div><button class="claim" data-all ${done && !D.all ? '' : 'disabled'}>${D.all ? '받음' : '받기'}</button></div></div></div>`;
 }
 const CLUB_BG = { sona: '#cfe3ff', medi: '#d8f5e0', chem: '#ffe0cc', eng: '#e3e0ff', zec: '#d6f0ee', bcast: '#ffe3ef', seed: '#e2f3c8', squid: '#fff0b8', sport: '#ffd9d0', choa: '#e6dcff', council: '#f3ead6' };
 function tabDex() {
@@ -233,7 +233,7 @@ function openNB(t) {
   const dot = k => (k === 'today' && todayCount()) || (k === 'ach' && ACH.some(achReady)) ? '<i class="dot"></i>' : '';
   nb.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="수첩"><div class="sh-top"><b>수첩</b><span class="nbres">${resText(G.res, 14)}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <div class="nbtabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${n}${dot(k)}</button>`).join('')}</div>
-    <div class="nbbody">${({ today: tabToday, mail: tabMail, dex: tabDex, ach: tabAch, guest: tabGuest, save: tabSave })[tab]()}</div></div>`;
+    <div class="nbbody nb-${tab}">${({ today: tabToday, mail: tabMail, dex: tabDex, ach: tabAch, guest: tabGuest, save: tabSave })[tab]()}</div></div>`;
   nb.hidden = false; flags.note = true; paginateIn(nb, 'nb-' + tab + '-');
 }
 const exportCode = () => { K.save(); G.seen = Date.now(); const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('yangil.kingdom')) o[k] = localStorage.getItem(k); } return 'YK1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))); };
@@ -354,16 +354,16 @@ function openDist(id) {
   const stars = Array.from({ length: K.DIST_MAX }, (_, i) => drawIcon(i < lv ? 'star' : 'starOff', 18)).join('');
   let body;
   const ch = K.distChap(d), chOpen = ch && progOf(G, ch.n) > 0, chProg = ch ? progOf(G, ch.n) : 0;
-  const go = chOpen ? `<button class="claim wide ${open ? 'alt' : ''}" data-dgo>${drawIcon('fight', 16)} ${open ? `탐험 계속하기 (스테이지 ${Math.min(chProg, maxStageOf(ch.n))}/${maxStageOf(ch.n)})` : '탐험하러 가기 (전투)'}</button>` : '';
+  const go = chOpen ? `<button class="claim wide ${open ? 'alt' : ''}" data-dgo>${drawIcon('fight', 16)}${open ? `탐험 계속하기<small>${Math.min(chProg, maxStageOf(ch.n))}/${maxStageOf(ch.n)}</small>` : '탐험하러 가기'}</button>` : '';
   if (!open) body = `<div class="req"><div class="rq"><b>아직 탐험 전이에요</b><p>${chOpen ? `<b>${ch.boss}</b>이(가) 이 동네를 차지하고 있어요. 전투로 1스테이지를 깨면 동네를 복구할 수 있어요.` : '앞 동네를 먼저 탐험해야 갈 수 있어요.'}</p></div></div>` + go;
   else {
     const meis = meiOf(d), mHtml = `<div class="mei">${meis.map(m => `<div class="mei-c${m.open ? '' : ' lock'}" title="${m.desc}"><span class="mei-pic">${drawIcon(m.ic, 40)}${m.open ? '' : `<i>${drawIcon('lock', 14)}</i>`}</span><b>${m.open ? m.name : '???'}</b><small>${m.open ? (lv ? `${drawIcon(m.res, 12)}${meiRate(d, m)}/시간` : '복구하면 생산') : `${m.i + 2}스테이지`}</small></div>`).join('')}</div>`;
-    const prod = lv ? `<div class="req${st ? ' done' : ''}"><div class="rq"><b>모인 것</b><p>${st ? resText(goods, 16) : '아직 없어요'} · 최대 ${DIST_CAP_H}시간치</p></div><button class="claim" data-dget ${st ? '' : 'disabled'}>받기</button></div>` + mHtml : mHtml;
+    const prod = lv ? `<div class="req${st ? ' done' : ''}"><div class="rq ds-got"><b>모인 것</b><span class="ds-res">${st ? resText(goods, 18) : '<small>아직 없어요</small>'}</span><small>최대 ${DIST_CAP_H}시간치</small></div><button class="claim" data-dget ${st ? '' : 'disabled'}>받기</button></div>` + mHtml : mHtml;
     const up = cost ? `<div class="req"><div class="rq"><b>${lv ? `Lv.${lv + 1}로 키우기` : '동네 복구하기'}</b><p>${lv ? `생산이 늘고 동네가 더 활기차져요` : `무너진 건물이 다시 서고, ${I.name}을(를) 만들어요`}</p><div class="rw">${resText(cost, 13)}</div></div><button class="claim${canPay(cost) ? '' : ' lack'}" data-dup>${lv ? '키우기' : '복구!'}</button></div>` : `<div class="req done"><div class="rq"><b>완전히 복구됐어요!</b><p>이 동네는 다시 예전 모습이 됐어요.</p></div></div>`;
-    const lmBtn = d.lm && lv ? `<button class="claim alt wide" data-dlm>${d.name} 둘러보기 (선물 · 교환)</button>` : '';
-    body = prod + up + lmBtn + go;
+    const lmBtn = d.lm && lv ? `<button class="claim alt wide" data-dlm>${d.name} 둘러보기</button>` : '';
+    body = `${prod}<div class="ds-foot">${up}${lmBtn || go ? `<div class="ds-btns">${lmBtn}${go}</div>` : ''}</div>`;
   }
-  dsheet.innerHTML = `<div class="sheet" role="dialog" aria-label="${d.name}"><div class="sh-top"><b>${d.name}</b><span class="stars">${stars}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
+  dsheet.innerHTML = `<div class="sheet ds" role="dialog" aria-label="${d.name}"><div class="sh-top"><b>${d.name}</b><span class="stars">${stars}</span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
     <p class="lm-st">${d.desc}${lv ? '' : ' · 지금은 무너져 있어요.'}</p>${body}</div>`;
   dsheet.dataset.id = id; dsheet.hidden = false;
 }

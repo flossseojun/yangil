@@ -673,6 +673,39 @@
 #shopcard .sc-f { flex: none; text-align: center; padding-left: 12px; border-left: 2px dashed #c9bfae; }
 #shopcard .sc-f img { width: 44px; height: 44px; object-fit: contain; }
 #shopcard .sc-f b { font-size: 13px; }
+  /* ── 아이폰이 가로 화면에서 글씨를 멋대로 키우지 않게 ── */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* ── 동네 창: 내용만큼만 ── */
+  .sheet.ds { width: min(560px, 92vw); background: var(--paper); padding: 16px !important; }
+  .ds .sh-top { align-items: center; margin-bottom: 2px; } .ds .sh-top b { font-size: 21px; }
+  .ds .lm-st { padding: 0; margin: 0 0 12px; border: 0; background: none; font-size: 13px; line-height: 1.5; color: var(--sub); }
+  .ds > .req { margin-bottom: 12px; padding: 8px 12px; } .ds > .claim.wide { margin: 0; }
+  .ds-got { display: flex; align-items: center; gap: 12px; } .ds-got > small { color: var(--sub); font-size: 12px; white-space: nowrap; }
+  .ds-res { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 16px Maple, sans-serif; } .ds-res .rs { display: inline-flex; align-items: center; gap: 4px; }
+  .ds .mei { margin: 0 0 14px; } .ds .mei-c { box-shadow: none; border-width: 2px; border-color: #d8ccb4; padding: 8px 4px; } .ds .mei-pic { width: 48px; height: 48px; } .ds .mei-pic > .ico { width: 34px; height: 34px; }
+  .ds-foot { display: flex; align-items: stretch; gap: 12px; } .ds-foot .req { flex: 1 1 0; min-width: 0; margin: 0; padding: 8px 12px; } .ds-foot .req .rq p { margin: 0; font-size: 12px; color: var(--sub); } .ds-foot .req .rw { margin-top: 2px; }
+  .ds-btns { flex: 0 0 176px; display: flex; flex-direction: column; gap: 8px; padding-bottom: 3px; } .ds-btns .claim { flex: 1; }
+  .ds .claim.wide { display: flex; align-items: center; justify-content: center; gap: 6px; } .ds .claim.wide small { font-size: 12px; opacity: .75; } .ds .claim .ico { display: block; }
+  /* ── 수첩: 가로 화면에선 왼쪽 출석 · 오른쪽 미션 ── */
+  .td-b { position: relative; flex: 1 1 auto !important; min-height: 0; display: flex; flex-direction: column; }
+  .td-b .pager { position: absolute; right: 0; top: -6px; height: 30px; margin: 0; gap: 6px; } .td-b .pager button { width: 36px; height: 26px; font-size: 12px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); } .td-b .pager span { min-width: 36px; font-size: 13px; }
+  @media (orientation: landscape) and (max-height: 560px) {
+    #nb .sheet { width: min(680px, 92vw); padding: 12px 16px !important; } #nb .sheet:has(.pg) { height: min(364px, 92vh); }
+    #nb .sh-top { align-items: center; margin-bottom: 8px; } #nb .sh-top b { font-size: 21px; } #nb .nbres { gap: 12px; margin-left: 8px; }
+    #nb .nbtabs { margin-bottom: 12px; } #nb .nbtabs button { border-width: 2px; }
+    #nb .rbar { height: 14px; } #nb .rbar span { line-height: 10px; }
+    #nb .ach-me { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 5px 10px; margin-bottom: 4px; } #nb .ach-me > span { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #nb .ach-me button { flex: 0 0 auto; }
+    #nb .dx-face { width: 44px; height: 44px; } #nb .dx-face img { width: 40px !important; height: 40px !important; } #nb .dx { padding: 2px 2px 3px; }
+    .td-b .ms-who.all + .rq { grid-template-columns: 1fr; }
+    #nb .nb-today { flex-direction: row; gap: 20px; }
+    .td-a { flex: 0 0 228px !important; display: flex; flex-direction: column; } .td-a .nb-head { margin: 2px 0 10px 4px; gap: 14px; } .td-a h3 small { display: block; margin: 2px 0 0; }
+    .td-a .atts { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; } .td-a .att { padding: 3px 1px 2px; } .td-a .att.big { grid-column: span 2; } .td-a .att-ic { height: 32px; }
+    .td-a .stamp { width: 32px; height: 32px; margin: -16px 0 0 -16px; top: 64%; border-width: 2.5px; font-size: 11px; }
+    .td-b { min-width: 0; } .td-b h3 { margin: 0 0 6px !important; }
+    .sheet .td-b .pg:not(.dex) { grid-template-columns: 1fr; gap: 6px; } .td-b .pg > .req { padding: 4px 8px; border-width: 2px; }
+    .td-b .ms-who { width: 38px; height: 38px; border-width: 2px; } .td-b .ms-who i { width: 22px; height: 22px; right: -7px; bottom: -5px; } .td-b .ms-who i .ico { width: 13px; height: 13px; }
+    .td-b .rq { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 8px; padding-left: 4px; } .td-b .rq b { font-size: 14px; line-height: 1.2; } .td-b .rq .rbar { grid-column: 1 / -1; grid-row: 2; } .td-b .rq .rw { margin: 0; font-size: 12px; }
+  }
 </style>
 </head>
 <body>
@@ -738,6 +771,6 @@
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module" src="kingdom.js?v=1798874825"></script>
-<script type="module">if (!window.__opening) import('./notebook.js?v=1798866344');</script>
+<script type="module">if (!window.__opening) import('./notebook.js?v=1798876800');</script>
 </body>
 </html>
