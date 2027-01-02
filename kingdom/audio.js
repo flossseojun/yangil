@@ -193,13 +193,32 @@ const KS = (() => {
     }
     river.gain.setTargetAtTime(v * .32, ctx.currentTime, .8);
   }
+  /* ── 뽑기 컷씬 음악: in(긴장) → act(동작) → name(이름이 박힐 때). 무대마다 빠르기 · 음계 · 악기가 다르다 ── */
+  const CUTS = {
+    rock: [.105, 40, [0, 3, 5, 7, 10, 12], 'sawtooth', 'k.h.s.hkk.h.s.hh'], march: [.125, 48, [0, 4, 7, 12, 11, 7], 'square', 'k.sss.s.k.sss.ss'], chip: [.09, 45, [0, 7, 12, 15, 19, 24], 'square', 'k.hhs.hhk.hhs.hs'],
+    soft: [.15, 53, [0, 4, 7, 11, 14, 16], 'sine', 'k...h...s...h...'], disco: [.11, 45, [0, 3, 7, 10, 12, 15], 'sawtooth', 'k.hok.hok.hok.ho'], east: [.13, 45, [0, 2, 5, 7, 9, 12], 'triangle', 'k..k..k.s..k.ks.'],
+    night: [.14, 52, [0, 7, 11, 14, 16, 19], 'sine', 'k.....h.....h...'], sport: [.1, 43, [0, 4, 7, 9, 12, 16], 'square', 'kkhskkhskkhskshs'], funny: [.12, 48, [0, 4, 3, 7, 6, 12], 'triangle', 'k.s.k.s.k.s.ksss'], spicy: [.1, 41, [0, 1, 4, 5, 8, 12], 'sawtooth', 'k.skk.s.k.skk.ss'],
+  };
+  const CUT_OF = { road: 'rock', sunset: 'rock', cave: 'rock', gym: 'rock', hall: 'march', tower: 'march', chess: 'east', dojo: 'east', code: 'chip', lab: 'chip', arcade: 'chip', clinic: 'soft', board: 'soft', sunny: 'soft', garden: 'soft', river: 'night', night: 'night', stage: 'disco', field: 'sport', court: 'sport', ballpark: 'sport', park: 'funny', candy: 'funny', kitchen: 'spicy' };
+  let cutBus = null;
+  const cutStop = (sec = .12) => { if (!cutBus || !ctx) return; const b = cutBus; cutBus = null; b.gain.setTargetAtTime(.0001, ctx.currentTime, sec / 3); setTimeout(() => b.disconnect(), 1500); };
+  function cut(part, place, gold) {
+    if (part === 'stop') return cutStop(.3);
+    if (!on || !ctx || ctx.state !== 'running') return;
+    const [L, root, sc, lead, dr] = CUTS[CUT_OF[place] || 'disco'], t = ctx.currentTime + .02; if (part !== 'in') cutStop(.06); else cutStop(.01);
+    cutBus = ctx.createGain(); cutBus.gain.value = 2; cutBus.connect(sfxBus); const b = cutBus, v = lead === 'sine' || lead === 'triangle' ? .085 : .04;
+    if (part === 'in') { noise(t, 1, 'bandpass', 250, .1, b, { to: 4200, q: 1 }); tone(hz(root - 12), t, 1, 'triangle', .14, b); [0, .5, .75, .88].forEach((d, i) => tone(hz(root + 12 + sc[i]), t + d, .12, lead, v, b)); }
+    else if (part === 'act') { for (let i = 0; i < 30; i++) { const a = t + i * L, c = dr[i % 16]; if (c === 'k') tone(120, a, .12, 'sine', .22, b, { to: 42 }); else if (c === 's') noise(a, .09, 'highpass', 1500, .1, b); else if (c !== '.') noise(a, .035, 'highpass', 6500, .05, b); if (i % 2 === 0) tone(hz(root - 12 + (i % 16 > 11 ? 5 : 0)), a, L * 1.6, 'triangle', .13, b); if (i % 4 !== 3) tone(hz(root + 24 + sc[(i * 2 + Math.floor(i / 8)) % 6]), a, L * 1.4, lead, v * (i % 4 ? .7 : 1), b); } }
+    else { tone(70, t, .5, 'sine', .32, b, { to: 32 }); noise(t, .9, 'highpass', 3000, .13, b, { to: 7000 }); [0, sc[1] === 1 ? 4 : sc[1], 7, 12].forEach(m => { tone(hz(root + 12 + m), t, 1.5, lead, v * .9, b); tone(hz(root + 24 + m), t, 1.1, 'triangle', .035, b); }); (gold ? [12, 16, 19, 24, 28, 31] : [12, 19, 24]).forEach((m, i) => tone(hz(root + 24 + m), t + .12 + i * .09, .4, 'sine', .05, b)); }
+  }
   const GAP = { hit: .06, swing: .07, throw: .08, ouch: .1, crit: .08, coin: .05, click: .03 };
 
   return {
     get on() { return on; },
     setVol(m, sv) { VOL = { m, s: sv }; if (ctx) { music.gain.setTargetAtTime(Math.max(.0001, .5 * m), ctx.currentTime, .05); sfxBus.gain.setTargetAtTime(.75 * sv, ctx.currentTime, .05); } },
     get debug() { return { state: ctx && ctx.state, track: S.track, step: S.step, river: riverV, last: { ...S.last } }; },
-    river: setRiver,
+    river: setRiver, cut,
+    duck(v) { if (ctx) music.gain.setTargetAtTime(Math.max(.0001, .5 * VOL.m * (v ? .12 : 1)), ctx.currentTime, .25); },   // 컷씬 동안 배경 음악을 작게
     play(track) { S.want = track; if (!ctx) return; if (S.track !== track) start(track); },
     stop() { S.want = null; S.track = null; },
     fx(name, v) {

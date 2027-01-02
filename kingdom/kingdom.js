@@ -1700,7 +1700,7 @@ function loop() {
   if (talk) { if (performance.now() > talk.until) { talk.el.remove(); talk = null; } else { const [x, y] = toScreen(hillUp(talk.p.spr.position.clone().setY(2.1))); talk.el.style.left = x + 'px'; talk.el.style.top = y + 'px'; } }
   // 그림자는 거의 안 움직이니 가끔만 다시 그린다 (건물이 솟는 중엔 매번)
   if (tweens.length || ++shadowTick % 10 === 0) renderer.shadowMap.needsUpdate = true;
-  renderer.render(scene, camera);
+  if (!window.__kingdom || !window.__kingdom.hold) renderer.render(scene, camera);   // 뽑기 컷씬이 화면을 덮는 동안은 쉰다
   requestAnimationFrame(loop);
 }
 hud(); loop();

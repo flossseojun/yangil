@@ -1,6 +1,8 @@
 // 양일 캠퍼스 덧붙이기: 처음 안내 · 자리 비운 동안 생산 · 수첩(오늘 · 도감 · 업적 · 저장) · 양평 명소 · 살아나는 동네
 // kingdom.js 다음에 불러오고, window.__kingdom 으로 캠퍼스와 이야기한다.
 import { shot } from './chibishot.js';
+import { openCut } from './gachacut.js?v=1798900000';
+import { CUTS, PITY, pityLeft, rollGold } from './gachacuts.js';
 const K = window.__kingdom, G = K.G, THREE = K.THREE;
 const $ = id => document.getElementById(id);
 const L = () => K.campusLv();
@@ -721,25 +723,26 @@ const CHEER_COST = { coin: 60 };
 const cheerMode = () => !leftList().length;
 const cheerPool = () => G.friends.filter(id => lvOf(G, id) < MAX_LV);
 const gaBlock = () => { if (cheerMode()) return !cheerPool().length ? '모두 최고 레벨이에요' : G.ticket || canPay(CHEER_COST) ? '' : '자원이 모자라요'; if (!roomOf()) return `정경관 Lv.${K.lvOfFac('library') + 1}이 필요해요`; return G.freePull || G.ticket ? '' : canPay(K.recruitCost()) ? '' : '자원이 모자라요'; };
+// 못 만난 친구 실루엣 (창을 열 때마다 같은 친구가 보이게 날짜로 섞는다)
+const gaSil = left => left.slice().sort((a, b) => ((a.id.length * 31 + a.id.charCodeAt(1) * 17 + dayNum() * 7) % 97) - ((b.id.length * 31 + b.id.charCodeAt(1) * 17 + dayNum() * 7) % 97)).slice(0, 9);
 function openGacha() {
-  const left = leftList(), why = gaBlock(), free = G.freePull > 0, mn = multiN();
-  const byRole = ROLE_ORDER.map(r => [r, left.filter(f => kitOf(f.id).role === r).length]).filter(x => x[1]);
-  const one = why || (cheerMode() ? (G.ticket ? `응원 뽑기 <span>${drawIcon('star', 14)}×1</span>` : `응원 뽑기 <span>${resText(CHEER_COST, 13)}</span>`) : free ? '무료로 뽑기!' : G.ticket ? `뽑기권으로 뽑기 <span>${drawIcon('star', 14)}×1</span>` : `1번 뽑기 <span>${resText(K.recruitCost(), 13)}</span>`);
-  ga.innerHTML = `<div class="sheet nbs" role="dialog" aria-label="친구 뽑기"><div class="sh-top"><b>친구 뽑기</b><span class="nbres">${resText(G.res, 14)}<span class="rs">${drawIcon('star', 14)}${G.ticket}</span></span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
-    <p class="fr-sum">정경관 Lv.${K.lvOfFac('library')} · 친구 <b>${G.friends.length}</b> / ${Math.min(K.recruitCap(), ROSTER.length)}명까지 · 뽑기권 <b>${G.ticket}</b>장<br><small><b class="gold-t">반짝 캡슐</b>이 나오면 친구가 Lv.2로 오고 보너스 자원도 받아요. 뽑기권은 출석 · 오늘의 미션에서 받아요.</small></p>
-    <div class="ga-stage">${gaLast ? joinCard(gaLast.id, gaLast.gold ? '반짝 등장!' : '방금 뽑은 친구', gaLast.line) : `<div class="ga-machine"><div class="gm-glass">${[0, 1, 2, 3, 4, 5, 6].map(i => `<i style="--i:${i}"></i>`).join('')}</div><div class="gm-body"><span>양일 뽑기</span><b></b></div></div>`}</div>
-    <div class="ga-btns"><button class="claim ga-go${why === '자원이 모자라요' ? ' lack' : ''}" data-pull="1" ${why && why !== '자원이 모자라요' ? 'disabled' : ''}>${why === '자원이 모자라요' ? `1번 뽑기 <span>${resText(cheerMode() ? CHEER_COST : K.recruitCost(), 13)}</span>` : one}</button>
-      ${mn >= 2 && !why && !cheerMode() ? `<button class="claim ga-go multi" data-pull="${mn}">${mn}번 뽑기${mn >= 5 ? ' <em>10% 할인</em>' : ''} <span>${resText(costN(mn), 12)}</span></button>` : ''}</div>
-    <h3 class="ga-h">${cheerMode() ? '친구를 모두 모았어요! 이제 <b class="gold-t">응원 뽑기</b>로 친구가 레벨업해요' : `못 만난 친구 ${left.length}명`}</h3>
-    <div class="ga-roles">${byRole.map(([r, n]) => `<span style="--rc:${ROLES[r].color}">${roleIcon(r, 13)} ${ROLES[r].name} ${n}</span>`).join('') || '<span>모두 만났어요!</span>'}</div>
-    </div>`;
+  const left = leftList(), why = gaBlock(), free = G.freePull > 0, mn = multiN(), cheer = cheerMode(), pl = pityLeft(G.pity), lack = why === '자원이 모자라요';
+  const cost = cheer ? CHEER_COST : K.recruitCost();
+  const pay = free && !cheer ? '<span>무료</span>' : G.ticket ? `<span>${drawIcon('star', 14)}1</span>` : `<span>${resText(cost, 14)}</span>`;
+  ga.innerHTML = `<div class="sheet nbs ga2" role="dialog" aria-label="친구 뽑기">
+    <div class="ga-show${pl <= 1 ? ' sure' : ''}"><i class="ga-ray"></i><div class="ga-machine"><div class="gm-glass">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i style="--i:${i}"></i>`).join('')}</div><div class="gm-body"><b class="gm-knob"></b><span>양일 뽑기</span><b class="gm-out"></b></div></div></div>
+    <div class="ga-side"><div class="sh-top"><b>친구 뽑기</b><span class="nbres">${resText({ coin: G.res.coin }, 15)}<span class="rs">${drawIcon('star', 15)}${G.ticket}</span></span><button class="x" data-close aria-label="닫기">${drawIcon('close', 18)}</button></div>
+      <div class="ga-who"><b>${cheer ? '친구를 모두 모았어요' : `아직 못 만난 친구 ${left.length}명`}</b>${cheer ? '<small>응원 뽑기를 하면 친구 한 명이 레벨업해요</small>' : `<div class="ga-sil">${gaSil(left).map(f => `<img src="${faceSVG(f.id)}" alt="">`).join('')}${left.length > 9 ? `<em>+${left.length - 9}</em>` : ''}</div>`}</div>
+      <div class="ga-pity"><b>${pl <= 1 ? '다음은 꼭 반짝 캡슐!' : `반짝 캡슐 확정까지 <em>${pl}번</em>`}</b><div class="ga-dots" role="img" aria-label="${PITY}번 가운데 ${PITY - pl + 1}번째 차례">${Array.from({ length: PITY }, (_, i) => `<i class="${i < PITY - pl ? 'on' : ''}${i === PITY - 1 ? ' last' : ''}">${i === PITY - 1 ? drawIcon('star', 15) : ''}</i>`).join('')}</div><small>${cheer ? '반짝이면 한 번에 2레벨 올라요' : '반짝이면 Lv.2로 오고 자원도 더 받아요'}</small></div>
+      <div class="ga-btns">${why && !lack ? `<button class="claim ga-go" disabled>${why}</button>` : `<button class="claim ga-go${lack ? ' lack' : ''}" data-pull="1">${cheer ? '응원 뽑기' : '1번 뽑기'} ${pay}</button>${mn >= 2 && !why && !cheer ? `<button class="claim ga-go multi" data-pull="${mn}">${mn}번 뽑기 <span>${resText(costN(mn), 14)}</span>${mn >= 5 ? '<em>10% 할인</em>' : ''}</button>` : ''}`}</div>
+    </div></div>`;
   ga.hidden = false;
 }
 function doPull(n) {
   if (gaBlock()) return;
   if (cheerMode()) {   // 응원 뽑기
     if (G.ticket > 0) G.ticket--; else { if (!canPay(CHEER_COST)) return; Object.entries(CHEER_COST).forEach(([k, v]) => { G.res[k] -= v; }); }
-    const pool = cheerPool(), id = pool[Math.floor(Math.random() * pool.length)], from = lvOf(G, id), gold = Math.random() < .12, to = Math.min(MAX_LV, from + (gold ? 2 : 1));
+    const pool = cheerPool(), id = pool[Math.floor(Math.random() * pool.length)], from = lvOf(G, id), [gold, pity] = rollGold(G.pity), to = Math.min(MAX_LV, from + (gold ? 2 : 1)); G.pity = pity;
     G.lv[id] = to; G.stat.pulls = (G.stat.pulls || 0) + 1; K.save(); K.hud(); refreshBadge();
     gaLast = { id, cheer: true, gold, from, to, line: '응원 고마워! 더 열심히 할게!' }; summon([gaLast]); return;
   }
@@ -748,7 +751,7 @@ function doPull(n) {
   const firstEver = !G.stat.pulls, out = [];
   for (let i = 0; i < n; i++) {
     const f = K.recruit(null, 'library', '정경관 친구 모집', true); if (!f) break;
-    const gold = (firstEver && i === 0) || Math.random() < .12, pf = typeof PROFILES !== 'undefined' && PROFILES[f.id];
+    const [gold, pity] = rollGold(G.pity, Math.random(), firstEver && i === 0), pf = typeof PROFILES !== 'undefined' && PROFILES[f.id]; G.pity = pity;
     if (gold) { G.lv[f.id] = Math.max(2, G.lv[f.id] || 1); const bonus = { know: 20 + L() * 2, snack: 15 + L() }; Object.entries(bonus).forEach(([k, v]) => { G.res[k] += v; }); out.push({ id: f.id, gold, bonus, line: pf && pf.lines && pf.lines[0] }); }
     else out.push({ id: f.id, gold: false, line: pf && pf.lines && pf.lines[0] });
     G.stat.pulls = (G.stat.pulls || 0) + 1;
@@ -764,13 +767,22 @@ ga.addEventListener('click', e => {
 
 /* ── 뽑기 연출: 캡슐이 떨어지고 → 톡 누르면 흔들리다 터지고 → 카드가 뒤집힌다 ── */
 const sm = document.createElement('div'); sm.className = 'summon'; sm.hidden = true;
-sm.innerHTML = `<canvas class="sm-fx"></canvas><div class="sm-rays"></div><div class="sm-pillar"></div><div class="sm-flash"></div>
-  <div class="sm-cap"><i class="t"></i><i class="b"></i><s></s></div><p class="sm-tip">톡! 눌러서 열기</p>
+sm.innerHTML = `<canvas class="sm-3d"></canvas><canvas class="sm-fx"></canvas><div class="sm-rays"></div><div class="sm-pillar"></div><div class="sm-flash"></div>
+  <div class="sm-mach"><i class="sm-halo"></i><div class="ga2"><div class="ga-machine"><div class="gm-glass">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i style="--i:${i}"></i>`).join('')}</div><div class="gm-body"><b class="gm-knob"></b><span>양일 뽑기</span><b class="gm-out"></b></div></div></div></div>
+  <div class="sm-cap"><i class="t"></i><i class="b"></i><s></s><svg class="sm-crack" viewBox="0 0 130 130" aria-hidden="true"><path d="M66 8 58 30 74 42 52 64 70 78 60 98 72 122"/><path d="M52 64 30 56 18 70M70 78 92 72 106 86M74 42 96 34 104 46M58 30 38 26"/></svg></div><p class="sm-tip">톡! 눌러서 열기</p>
   <div class="sm-card"><div class="sm-in"><div class="sm-back"><b>양일</b><small>CAMPUS</small></div><div class="sm-front"></div></div></div>
+  <i class="sm-bar t"></i><i class="sm-bar b"></i><div class="sm-name"></div>
   <div class="sm-count"></div><div class="sm-sum"></div><div class="sm-btns"></div><button class="sm-skip">건너뛰기 ›</button>`;
 document.body.appendChild(sm);
 const smq = sel => sm.querySelector(sel), cv = smq('.sm-fx'), cx = cv.getContext('2d');
-let parts = [], smRaf = 0, SQ = null;
+let parts = [], smRaf = 0, SQ = null, CUT = null;
+// 컷씬 화면: 뽑기를 시작할 때 만들고 닫을 때 돌려준다. 3D가 안 되는 폰이면 null → 예전 카드로 보여 준다
+function cutOn() {
+  if (CUT || (getSettings().gfx === 'low' && matchMedia('(prefers-reduced-motion: reduce)').matches)) return CUT;
+  try { const c = document.createElement('canvas'); c.className = 'sm-3d'; smq('.sm-3d').replaceWith(c); CUT = openCut(c, { low: getSettings().gfx === 'low', high: getSettings().gfx === 'high' }); } catch (e) { console.warn('cut', e); CUT = null; }
+  K.hold = !!CUT; KS.duck(true); return CUT;
+}
+function cutOff() { if (CUT) { CUT.dispose(); CUT = null; } K.hold = false; KS.duck(false); }
 const shotCache = {};
 const fullShot = id => shotCache[id] || (shotCache[id] = (() => { try { return shot(id, { kind: 'full', w: 300, h: 360, pose: 'cheer', face: 'happy', turn: .25 }); } catch (e) { return faceSVG(id); } })());
 function burst(x, y, gold, color) {
@@ -790,29 +802,66 @@ function smLoop() {
 const CAP_C = ['#5b8def', '#e5484d', '#2f8f6b', '#c86bff', '#ff9a3c'];
 function summon(list) {
   SQ = { list, i: 0, phase: 'drop', gold: false }; sm.hidden = false; sm.className = 'summon'; parts = [];
-  cancelAnimationFrame(smRaf); smLoop(); nextCap();
+  cutOn(); cancelAnimationFrame(smRaf); smLoop(); openCrank();
 }
 function nextCap() {
   const r = SQ.list[SQ.i], role = ROLES[kitOf(r.id).role];
-  SQ.phase = 'drop'; SQ.gold = r.gold;
-  sm.className = 'summon drop' + (r.gold ? ' gold' : ''); sm.style.setProperty('--cap', r.gold ? '#ffd23f' : CAP_C[Math.floor(Math.random() * CAP_C.length)]); sm.style.setProperty('--rc', role.color);
+  SQ.phase = 'drop'; SQ.gold = false;
+  sm.className = 'summon drop' + (CUT ? ' has3d' : ''); sm.style.setProperty('--cap', CAP_C[Math.floor(Math.random() * CAP_C.length)]); sm.style.setProperty('--rc', role.color);
   smq('.sm-count').textContent = SQ.list.length > 1 ? `${SQ.i + 1} / ${SQ.list.length}` : '';
-  smq('.sm-front').innerHTML = ''; smq('.sm-btns').innerHTML = ''; smq('.sm-sum').innerHTML = '';
-  fullShot(r.id);   // 미리 찍어 둔다
-  KS.fx('throw'); setTimeout(() => { if (SQ && SQ.phase === 'drop') { KS.fx('hit'); if (r.gold) KS.fx('charge'); } }, 520);
+  smq('.sm-front').innerHTML = ''; smq('.sm-btns').innerHTML = ''; smq('.sm-sum').innerHTML = ''; smq('.sm-name').innerHTML = ''; smq('.sm-tip').textContent = '톡! 눌러서 열기';
+  if (CUT) { CUT.stop(); setTimeout(() => { if (CUT && SQ && SQ.list[SQ.i] === r && SQ.phase === 'drop') CUT.prep(r.id); }, 620); } else fullShot(r.id);   // 카드로 보여 줄 때는 미리 찍어 둔다
+  KS.fx('throw'); setTimeout(() => { if (SQ && SQ.phase === 'drop') { KS.fx('hit'); } }, 520);
+}
+// 기계 손잡이를 돌려 캡슐을 꺼낸다: 손가락으로 빙글 돌려도 되고, 톡 눌러도 알아서 돈다
+function openCrank() {
+  const me = SQ; SQ.phase = 'crank'; SQ.turn = 0; sm.className = 'summon crank' + (CUT ? ' has3d' : ''); ['.sm-count', '.sm-btns', '.sm-sum', '.sm-name', '.sm-front'].forEach(q => { smq(q).innerHTML = ''; }); smq('.sm-tip').textContent = '손잡이를 빙글 돌려요'; setKnob(0);
+  SQ.done = () => { if (SQ !== me || me.phase !== 'crank') return; me.phase = 'out'; sm.classList.add('out'); setKnob(360); smq('.sm-tip').textContent = ''; KS.fx('build'); buzz([20, 40, 30]); setTimeout(() => KS.fx('pop'), 420); setTimeout(() => { if (SQ === me) nextCap(); }, 800); };
+}
+const setKnob = d => { const k = smq('.sm-mach .gm-knob'); k.style.transform = `rotate(${d}deg)`; };
+const spinKnob = () => { const me = SQ; if (me.auto) return; me.auto = true; const t0 = performance.now(), a0 = me.turn, go = now => { if (SQ !== me || me.phase !== 'crank') return; const k = Math.min(1, (now - t0) / 650); turnTo(a0 + (340 - a0) * k * (2 - k)); if (me.phase === 'crank') requestAnimationFrame(go); }; requestAnimationFrame(go); };
+function turnTo(d) { const a = Math.floor(SQ.turn / 30), b = Math.floor(d / 30); SQ.turn = d; setKnob(d); if (b > a) { KS.fx('hit'); buzz(8); } if (d >= 330) SQ.done(); }
+{
+  let drag = null; const ang = e => { const b = smq('.sm-mach .gm-knob').getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) * 180 / Math.PI; };
+  sm.addEventListener('pointerdown', e => { if (SQ && SQ.phase === 'crank' && !SQ.auto && !e.target.closest('button')) drag = { a: ang(e), id: e.pointerId, moved: 0 }; });
+  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id || !SQ || SQ.phase !== 'crank') return; let d = ang(e) - drag.a; if (d > 180) d -= 360; if (d < -180) d += 360; drag.a = ang(e); drag.moved += Math.abs(d); if (d > 0) turnTo(SQ.turn + d); });   // 시계 방향으로만 돌아간다
+  ['pointerup', 'pointercancel'].forEach(ev => addEventListener(ev, e => { if (!drag || e.pointerId !== drag.id) return; const tap = drag.moved < 12; drag = null; if (tap && ev === 'pointerup' && SQ && SQ.phase === 'crank') spinKnob(); }));
+}
+// 첫 번째 톡: 금이 가면서 안쪽 빛이 샌다. 반짝 캡슐이면 금빛이 먼저 새어 나온다
+function crackCap() {
+  const r = SQ.list[SQ.i], me = SQ; SQ.phase = 'crack1'; sm.classList.add('c1'); if (r.gold) { sm.classList.add('hint'); SQ.gold = true; }
+  const b = smq('.sm-cap').getBoundingClientRect(); burst(b.left + b.width / 2, b.top + b.height / 2, false, r.gold ? '#ffd23f' : '#ffffff'); parts.splice(24); KS.fx(r.gold ? 'sparkle' : 'hit'); buzz(r.gold ? [15, 30, 15, 30, 40] : 18);
+  smq('.sm-tip').textContent = r.gold ? '어? 빛이 새어 나온다!' : '한 번 더!'; setTimeout(() => { if (SQ === me) me.canOpen = true; }, 180); SQ.canOpen = false;
 }
 function openCap() {
-  const r = SQ.list[SQ.i]; SQ.phase = 'crack'; sm.classList.add('crack'); KS.fx('charge');
+  const r = SQ.list[SQ.i]; SQ.phase = 'crack'; if (r.gold) { sm.classList.add('gold'); SQ.gold = true; } sm.classList.add('c1', 'crack'); KS.fx('charge');
   setTimeout(() => {
     if (!SQ || SQ.phase !== 'crack') return; SQ.phase = 'open'; sm.classList.add('open'); KS.fx('break'); setTimeout(() => KS.fx('reveal'), 120);
     const b = smq('.sm-cap').getBoundingClientRect(); burst(b.left + b.width / 2, b.top + b.height / 2, r.gold, ROLES[kitOf(r.id).role].color);
+    if (CUT) { playCut(r); return; }
     const f = K.rosterOf(r.id), k = kitOf(r.id), role = ROLES[k.role];
     smq('.sm-front').innerHTML = `${r.gold ? `<span class="sm-badge">${r.cheer ? '반짝 응원!' : '반짝 등장!'}</span>` : ''}${r.cheer ? '' : '<span class="sm-new">NEW</span>'}<img class="sil" src="${fullShot(r.id)}" alt=""><b>${f.name}</b><span class="sm-role">${roleIcon(k.role, 15)} ${role.name} · ${k.skill}</span><p>“${r.line || '잘 부탁해!'}”</p>${r.cheer ? `<div class="sm-bonus">응원 성공! Lv.${r.from} → Lv.${r.to}</div>` : r.gold ? `<div class="sm-bonus">Lv.2로 합류 · 보너스 ${resText(r.bonus, 13)}</div>` : ''}`;
     const im = smq('.sm-front img'), pEl = smq('.sm-front p'), full = pEl ? pEl.textContent : ''; if (pEl) pEl.textContent = '';
     setTimeout(() => { if (im) im.classList.remove('sil'); }, 900);
     if (pEl && full) setTimeout(() => { let n = 0; const tt = setInterval(() => { if (!SQ || !pEl.isConnected) { clearInterval(tt); return; } n += 1; pEl.textContent = full.slice(0, n); if (n >= full.length) clearInterval(tt); }, 35); }, 1000);
     setTimeout(() => { if (!SQ) return; SQ.phase = 'card'; sm.classList.add('card'); KS.fx(r.gold ? 'fanfare' : 'levelup'); smq('.sm-tip').textContent = SQ.i < SQ.list.length - 1 ? '눌러서 다음' : ''; if (SQ.i === SQ.list.length - 1) endButtons(); }, 650);
-  }, r.gold ? 1100 : 750);
+  }, r.gold ? 1100 : 600);
+}
+// 캡슐이 열리면 그 친구의 컷씬 → 이름이 한 글자씩 박힌다
+function playCut(r) {
+  const me = SQ, f = K.rosterOf(r.id), k = kitOf(r.id), role = ROLES[k.role], line = r.line || '잘 부탁해!';
+  SQ.phase = 'cut';
+  setTimeout(() => {
+    if (SQ !== me || me.phase !== 'cut' || !CUT) return;
+    sm.classList.add('cut');
+    const white = a => { const w = smq('.sm-flash'); w.style.animation = 'none'; if (w.animate) w.animate([{ opacity: a }, { opacity: 0 }], { duration: 420, easing: 'ease-out' }); };
+    try { CUT.play(r.id, { gold: r.gold, color: r.gold ? '#ffd23f' : role.color, onWhite: white,
+      onName: () => { if (SQ !== me) return; sm.classList.add('named');
+        smq('.sm-name').innerHTML = `<small class="nt">${r.gold ? `<i>${r.cheer ? '반짝 응원' : '반짝 등장'}</i>` : ''}${CUTS[r.id] ? CUTS[r.id][6] : ''}</small><h2>${[...f.name].map((c, i) => `<span style="--d:${i * 90}ms">${c}</span>`).join('')}</h2><span class="sm-role">${roleIcon(k.role, 16)} ${role.name} · ${k.skill}</span><p>“<span></span>”</p>${r.cheer ? `<div class="sm-bonus">Lv.${r.from} → Lv.${r.to}</div>` : r.gold ? `<div class="sm-bonus">Lv.2로 합류 · ${resText(r.bonus, 13)}</div>` : ''}`;
+        KS.fx(r.gold ? 'fanfare' : 'levelup'); const q = smq('.sm-name p span'); let n = 0; const tt = setInterval(() => { if (SQ !== me || !q.isConnected) return clearInterval(tt); q.textContent = line.slice(0, ++n); if (n >= line.length) clearInterval(tt); }, 32); },
+      onEnd: () => { if (SQ !== me || me.phase !== 'cut') return; me.phase = 'card'; sm.classList.add('done'); const more = me.i < me.list.length - 1; smq('.sm-tip').textContent = more ? '눌러서 다음 친구' : me.list.length > 1 ? '눌러서 모아 보기' : ''; if (!more && me.list.length === 1) endButtons(); } });
+    } catch (e) { console.warn('cut', r.id, e); cutOff(); sm.classList.remove('cut'); summary(); }
+  }, 260);
 }
 function endButtons() {
   SQ.phase = 'end';
@@ -820,19 +869,21 @@ function endButtons() {
   smq('.sm-btns').innerHTML = `<button class="claim alt" data-sfr>친구들 보기</button>${again ? '<button class="claim" data-sagain>한 번 더!</button>' : ''}<button class="claim alt" data-sclose>닫기</button>`;
 }
 function summary() {
-  SQ.phase = 'end'; sm.className = 'summon sum' + (SQ.list.some(r => r.gold) ? ' gold' : '');
+  if (CUT) CUT.stop(); smq('.sm-name').innerHTML = ''; SQ.phase = 'end'; sm.className = 'summon sum' + (SQ.list.some(r => r.gold) ? ' gold' : '');
   smq('.sm-count').textContent = ''; smq('.sm-tip').textContent = '';
   smq('.sm-sum').innerHTML = `<h2>새 친구 ${SQ.list.length}명!</h2><div class="sm-grid">${SQ.list.map((r, ix) => { const k = kitOf(r.id); return `<div class="sm-mini${r.gold ? ' g' : ''}" style="--rc:${ROLES[k.role].color};--d:${ix * 90}ms"><img src="${faceSVG(r.id)}" alt=""><b>${K.rosterOf(r.id).name}</b><small>${roleIcon(k.role, 11)}${ROLES[k.role].name}${r.gold ? ' · Lv.2' : ''}</small></div>`; }).join('')}</div>`;
   endButtons(); KS.fx('fanfare');
 }
-function closeSummon() { sm.hidden = true; cancelAnimationFrame(smRaf); parts = []; SQ = null; openGacha(); }
+function closeSummon() { cutOff(); sm.hidden = true; cancelAnimationFrame(smRaf); parts = []; SQ = null; openGacha(); }
 sm.addEventListener('click', e => {
   if (!SQ) return;
-  if (e.target.closest('.sm-skip')) { if (SQ.list.length > 1) summary(); else if (SQ.phase === 'drop') openCap(); return; }
+  if (e.target.closest('.sm-skip')) { if (SQ.list.length > 1) summary(); else if (SQ.phase === 'cut' && CUT) CUT.finish(); else if (SQ.phase === 'crank') SQ.done(); else if (['drop', 'crack1'].includes(SQ.phase)) openCap(); return; }
   if (e.target.closest('[data-sclose]')) { closeSummon(); return; }
   if (e.target.closest('[data-sfr]')) { closeSummon(); ga.hidden = true; openFR(); return; }
-  if (e.target.closest('[data-sagain]')) { const n = SQ.list.length; sm.hidden = true; cancelAnimationFrame(smRaf); SQ = null; doPull(n > 1 && multiN() >= 2 && canPay(costN(multiN())) ? multiN() : 1); if (!SQ) openGacha(); return; }
-  if (SQ.phase === 'drop') { openCap(); return; }
+  if (e.target.closest('[data-sagain]')) { const n = SQ.list.length; sm.hidden = true; cancelAnimationFrame(smRaf); SQ = null; cutOff(); doPull(n > 1 && multiN() >= 2 && canPay(costN(multiN())) ? multiN() : 1); if (!SQ) openGacha(); return; }
+  if (SQ.phase === 'drop') { if (SQ.i) openCap(); else crackCap(); return; }
+  if (SQ.phase === 'crack1') { if (SQ.canOpen) openCap(); return; }
+  if (SQ.phase === 'cut') { if (CUT && sm.classList.contains('cut') && CUT.t > .6) CUT.finish(); return; }
   if (SQ.phase === 'card') { if (SQ.i < SQ.list.length - 1) { SQ.i++; nextCap(); } else if (SQ.list.length > 1) summary(); }
 });
 const gaBtn = document.createElement('button'); gaBtn.className = 'rbtn'; gaBtn.id = 'b-gacha'; gaBtn.setAttribute('aria-label', '친구 뽑기');

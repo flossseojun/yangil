@@ -300,7 +300,7 @@ export function makeChibi(id, opts = {}) {
   const pose = { lean: 0, y: 0, rx: [0, 0], rz: [-.18, .18], ry: [0, 0], leg: [0, 0], hx: 0, hy: 0, hz: 0, lie: 0, crouch: 0, gearY: 0 };
   const ease = (a, b, k) => a + (b - a) * k;
   const api = root.userData.chibi = {
-    id, head, arms, legs, body, habit: myHabit,
+    id, head, arms, legs, body, gear, habit: myHabit, over: null,   // over(P): 컷씬처럼 밖에서 자세를 직접 정할 때
     set(mode) { if (['idle', 'walk', 'down', 'sleep', 'cheer', 'dance', 'flex', 'wave', 'hop'].includes(mode)) { st.base = mode; if (mode !== 'idle') st.habit = null; } else api.play(mode); },
     play(name, dur) { st.act = name; st.actT = 0; st.actDur = dur || { attack: .38, throw: .4, cast: 1.1, hit: .4, stagger: .65 }[name] || (name.startsWith('cast') ? 1.1 : .5); st.habit = null; if (name.startsWith('cast')) api.face('fight', 1.2); if (name === 'stagger') api.face('hurt', .8); if (name === 'hit') api.face('hurt', .5); },
     face(e, dur = 0) { st.expr = e; st.exprT = dur; },
@@ -363,7 +363,8 @@ export function makeChibi(id, opts = {}) {
         if (k >= 1) st.act = null;
       }
       // 부드럽게 맞추기
-      const q = Math.min(1, dt * 14);
+      if (api.over) api.over(P);
+      const q = Math.min(1, dt * (api.over ? 30 : 14));
       for (const key of ['lean', 'y', 'hx', 'hy', 'hz', 'lie', 'crouch', 'gearY']) pose[key] = ease(pose[key], P[key], key === 'lie' ? Math.min(1, dt * 6) : q);
       for (const key of ['rx', 'rz', 'leg']) for (let i = 0; i < 2; i++) pose[key][i] = ease(pose[key][i], P[key][i], q);
       pose.spin = P.spin || 0; body.rotation.y = pose.spin; body.rotation.x = pose.lean - pose.lie * Math.PI / 2; body.position.y = pose.y - pose.crouch + pose.lie * .3; body.position.z = -pose.lie * .2;

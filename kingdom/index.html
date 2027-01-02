@@ -739,6 +739,46 @@
     .a2hs .sheet:has(.a2-pic) > .sh-top { grid-column: 1 / -1; } .a2hs .sheet:has(.a2-pic) > .sv { display: none; }
     .a2hs .sheet > .a2-pic { grid-column: 2; grid-row: 2 / 5; height: auto; width: 100%; margin: 0; align-self: center; } .a2hs .sheet:has(.a2-pic) > :is(.a2-step, .a2-nav, .a2-never) { grid-column: 1; }
   }
+  /* ───────── 뽑기 창: 왼쪽 큰 기계 · 오른쪽 실루엣 + 확정까지 남은 횟수 ───────── */
+  .sheet.ga2 { width: min(680px, 94vw) !important; display: grid; grid-template-columns: 250px minmax(0, 1fr); padding: 0 !important; overflow: hidden; background: var(--paper); }
+  .ga-show { position: relative; overflow: hidden; display: grid; place-items: end center; padding: 14px 10px 18px; min-height: 290px; background: #2b4a3c; border-right: 3px solid var(--ink); }
+  .ga-show::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: #1f372d; border-top: 3px solid var(--ink); }
+  .ga-ray { position: absolute; left: 50%; top: 46%; width: 640px; height: 640px; margin: -320px; border-radius: 50%; background: repeating-conic-gradient(#35594a 0 9deg, transparent 9deg 20deg); animation: smspin 40s linear infinite; }
+  .ga-show.sure { background: #a8701a; } .ga-show.sure::after { background: #7a4f10; } .ga-show.sure .ga-ray { background: repeating-conic-gradient(#ffd23f99 0 9deg, transparent 9deg 20deg); animation-duration: 16s; }
+  .ga2 .ga-machine { position: relative; z-index: 1; width: 206px; margin: 0; transform: none; } .ga2 .gm-glass { width: 186px; height: 150px; border-width: 4px; border-radius: 93px 93px 18px 18px; }
+  .ga2 .gm-glass i { width: 42px; height: 42px; left: calc(1px + var(--i) * 16.6px); } .ga2 .gm-body { position: relative; width: 206px; height: 92px; border-width: 4px; margin-top: -4px; padding-left: 62px; } .ga2 .gm-body span { font-size: 18px; white-space: nowrap; }
+  .ga2 .gm-body .gm-knob { position: absolute; left: 16px; top: 18px; width: 48px; height: 48px; border-radius: 50%; border: 4px solid var(--ink); background: linear-gradient(90deg, transparent 40%, var(--ink) 40% 60%, transparent 60%), #ffd23f; animation: gmKnob 4s ease-in-out infinite; } .ga2 .gm-body .gm-out { width: 78px; height: 22px; border-radius: 11px; } @keyframes gmKnob { 0%, 70% { transform: none; } 85%, 100% { transform: rotate(180deg); } }
+  .ga-side { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; min-width: 0; } .ga2 .sh-top { margin: 0 !important; }
+  .ga-who > b, .ga-pity > b { display: block; font: 400 15px Maple, sans-serif; } .ga-who small, .ga-pity small { font-size: 12px; color: var(--sub); } .ga-pity > b em { font-style: normal; font-size: 19px; color: var(--red, #e5484d); }
+  .ga-sil { display: flex; align-items: flex-end; height: 50px; margin-top: 4px; overflow: hidden; } .ga-sil img { width: 46px; height: 46px; margin-right: -10px; filter: brightness(0) opacity(.82); flex: 0 0 auto; } .ga-sil img:nth-of-type(2n) { transform: translateY(5px); } .ga-sil em { margin: 0 0 8px 18px; font: 400 16px Maple, sans-serif; color: var(--sub); }
+  .ga-dots { display: flex; align-items: center; gap: 5px; margin: 5px 0 4px; } .ga-dots i { flex: 1; height: 12px; border: 2px solid var(--ink); border-radius: 6px; background: #f1e7d0; } .ga-dots i.on { background: #ffd23f; } .ga-dots i.last { flex: 0 0 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #fff; } .sure + .ga-side .ga-dots i.last { background: #ffd23f; animation: gaSure .7s ease-in-out infinite alternate; } @keyframes gaSure { to { transform: scale(1.18); } }
+  .ga2 .ga-btns { flex-direction: row; margin-top: auto; } .ga2 .ga-go { position: relative; flex: 1; font-size: 17px; padding: 11px 6px; } .ga2 .ga-go.multi { font-size: 17px; } .ga2 .ga-go span { font-size: 15px; } .ga2 .ga-go em { position: absolute; right: 8px; top: -11px; }
+  @media (orientation: portrait) { .sheet.ga2 { grid-template-columns: 1fr; } .ga-show { border-right: 0; border-bottom: 3px solid var(--ink); min-height: 270px; } }
+  @media (max-height: 330px) { .ga-show { min-height: 0; } .ga2 .gm-glass { height: 112px; } .ga-side { gap: 7px; padding: 8px 14px 12px; } .ga2 .ga-go { padding: 8px 6px; } .ga-sil { height: 42px; } .ga-pity small { display: none; } }
+  /* ───────── 뽑기 컷씬 ───────── */
+  .sm-3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; opacity: 0; } .summon.cut .sm-3d { opacity: 1; }
+  .summon.cut :is(.sm-rays, .sm-pillar, .sm-cap, .sm-card) { display: none; } .summon.cut .sm-fx { display: none; } .summon.sum .sm-3d { opacity: 0; }
+  .sm-bar { position: absolute; left: 0; right: 0; height: 11%; background: #120d0a; z-index: 3; transition: transform .35s cubic-bezier(.22, 1, .36, 1); } .sm-bar.t { top: 0; transform: translateY(-101%); } .sm-bar.b { bottom: 0; transform: translateY(101%); } .summon.cut:not(.named) .sm-bar { transform: none; }
+  .sm-name { position: absolute; z-index: 4; right: max(5vw, env(safe-area-inset-right)); top: 50%; width: min(46vw, 440px); transform: translateY(-54%); display: none; color: #fff; text-align: left; } .summon.named .sm-name { display: block; }
+  .sm-name .nt { display: inline-block; max-width: 100%; font: 400 16px/1.35 Maple, sans-serif; color: #231c17; background: var(--rc); border: 3px solid #231c17; border-radius: 8px; padding: 3px 12px; transform: rotate(-2deg); animation: cutIn .3s cubic-bezier(.22, 1, .36, 1) both; } .summon.gold .sm-name .nt { background: #ffd23f; } .sm-name .nt i { font-style: normal; color: #fff; background: #e5484d; border-radius: 5px; padding: 0 6px; margin-right: 7px; }
+  .sm-name h2 { margin: 2px 0 4px; font: 400 clamp(54px, 11vw, 92px)/1.08 Maple, sans-serif; white-space: nowrap; } .sm-name h2 span { display: inline-block; color: #fffaf0; -webkit-text-stroke: 10px #231c17; paint-order: stroke fill; animation: cutCh .32s cubic-bezier(.22, 1, .36, 1) var(--d) both; } .summon.gold .sm-name h2 span { color: #ffe27a; }
+  @keyframes cutCh { from { opacity: 0; transform: scale(2.6) rotate(-10deg); } to { opacity: 1; transform: none; } } @keyframes cutIn { from { opacity: 0; transform: translateX(40px) rotate(-2deg); } }
+  .sm-name .sm-role { display: inline-flex; margin: 0; font-size: 15px; color: #231c17; background: #fffaf0; border: 2.5px solid #231c17; border-radius: 8px; padding: 2px 10px; } .sm-name p { margin: 9px 0 0; padding: 8px 13px; min-height: 40px; font-size: 15px; line-height: 1.45; color: #231c17; background: #fffaf0; border: 2.5px solid #231c17; border-radius: 12px; } .sm-name .sm-bonus { display: inline-flex; margin-top: 9px; font-size: 15px; color: #231c17; }
+  .summon.cut .sm-tip { display: none; } .summon.cut.done .sm-tip { display: block; top: auto; bottom: max(16px, env(safe-area-inset-bottom)); } .summon.done .sm-skip { display: none; } .summon.cut .sm-btns { justify-content: flex-end; padding-right: max(5vw, env(safe-area-inset-right)); }
+  @media (orientation: portrait) { .sm-name { left: 20px; right: 20px; width: auto; top: auto; bottom: 90px; transform: none; text-align: center; } }
+  @media (max-height: 330px) { .sm-name { transform: translateY(-62%); } .sm-name h2 { font-size: 54px; } .sm-name p { margin-top: 5px; padding: 4px 11px; min-height: 30px; font-size: 13px; } .sm-name .sm-bonus { margin-top: 5px; font-size: 13px; } }
+  @media (prefers-reduced-motion: reduce) { .ga-ray, .ga2 .gm-knob, .sm-name * { animation: none !important; } }
+  .ga2 .gm-glass i { bottom: 2px; } .ga2 .gm-glass i:nth-child(3n + 2) { bottom: 32px; } .ga2 .gm-glass i:nth-child(3n) { bottom: 16px; } .summon.has3d .sm-card { display: none; }
+  .summon.cut .sm-count { right: auto; left: max(16px, env(safe-area-inset-left)); text-shadow: 0 2px 0 #000; }
+  /* 기계 손잡이 · 캡슐 금 */
+  .sm-mach { position: absolute; inset: 0; z-index: 3; display: none; place-items: center; } .summon.crank .sm-mach { display: grid; } .summon.crank .sm-cap, .summon.crank .sm-card { display: none; }
+  .sm-mach .ga-machine { zoom: min(1.45, calc(var(--vh) * 100 / 300px)); animation: pageIn .35s ease; } @supports not (zoom: min(1, calc(100px / 300px))) { .sm-mach .ga-machine { zoom: 1.2; } }
+  .sm-halo { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; background: repeating-conic-gradient(#ffffff12 0 8deg, transparent 8deg 18deg); animation: smspin 26s linear infinite; }
+  .sm-mach .gm-knob { animation: none !important; cursor: grab; box-shadow: 0 0 0 5px #ffd23f66; } .summon.crank .sm-tip { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
+  .summon.out .ga-machine { animation: machShake .09s linear 5; } .summon.out .gm-glass i { animation-duration: .25s; } .summon.out .gm-out { background: #ffd23f !important; box-shadow: 0 0 24px #ffd23f; } @keyframes machShake { 25% { transform: translate(-5px, 2px) rotate(-1deg); } 75% { transform: translate(5px, -2px) rotate(1deg); } }
+  .sm-crack { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; fill: none; stroke: #fff; stroke-width: 4; stroke-linejoin: round; filter: drop-shadow(0 0 7px #fff); } .sm-crack path { stroke-dasharray: 220; stroke-dashoffset: 220; } .summon.c1 .sm-crack { opacity: 1; } .summon.c1 .sm-crack path { transition: stroke-dashoffset .25s ease-out; stroke-dashoffset: 0; }
+  .summon.hint .sm-crack { stroke: #ffe27a; filter: drop-shadow(0 0 10px #ffb000) drop-shadow(0 0 22px #ffd23f); } .summon.hint .sm-cap { filter: drop-shadow(0 0 26px #ffd23f); } .summon.hint { background: radial-gradient(circle at 50% 45%, #5a4a1c, #1d2a20 72%); } .summon.hint.gold { background: radial-gradient(circle at 50% 45%, #7a5410, #241606 72%); }
+  .summon.c1:not(.crack) .sm-cap { animation: smBump .3s cubic-bezier(.22, 1, .36, 1), smwob .7s ease-in-out .3s infinite; } @keyframes smBump { 35% { transform: scale(1.18) rotate(5deg); } } .summon.open .sm-crack { display: none; }
 </style>
 </head>
 <body>
@@ -792,7 +832,7 @@
 <script src="push.js?v=1798824133"></script>
 <script src="cloud.js?v=1798824133"></script>
 <script src="a2hs.js?v=1798884000"></script>
-<script src="audio.js?v=1798866385"></script>
+<script src="audio.js?v=1798900000"></script>
 <script>
 // 로딩 화면: 친구 얼굴 · 팁 · 진행 막대 (진짜 화면이 뜨면 kingdom.js가 지운다)
 (function () {
@@ -804,7 +844,7 @@
 </script>
 <script>document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', drawIcon(el.dataset.ic, el.classList.contains('rbtn') ? 24 : 18)));</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="kingdom.js?v=1798883000"></script>
-<script type="module">if (!window.__opening) import('./notebook.js?v=1798883000');</script>
+<script type="module" src="kingdom.js?v=1798900000"></script>
+<script type="module">if (!window.__opening) import('./notebook.js?v=1798900000');</script>
 </body>
 </html>
