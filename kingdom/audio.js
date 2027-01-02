@@ -48,10 +48,6 @@ const KS = (() => {
 
   // ── 배경음악 (16분음표 칸 · 0은 쉼표 · 베이스는 마디마다) ──
   const TRACKS = {
-    campus: { len: .19, lead: 'triangle', vol: .07, drums: 'k...h...k.k.h...', bassVol: .1,
-      melody: [72, 0, 76, 0, 79, 0, 76, 0, 77, 0, 76, 74, 72, 0, 0, 0, 69, 0, 72, 0, 76, 0, 74, 0, 72, 0, 71, 0, 69, 0, 0, 0,
-               65, 0, 69, 0, 72, 0, 74, 0, 76, 0, 74, 0, 72, 0, 69, 0, 67, 0, 71, 0, 74, 0, 77, 76, 74, 0, 72, 0, 71, 0, 0, 0],
-      bass: [48, 45, 41, 43] },
     ginkgo: { len: .15, lead: 'square', vol: .045, drums: 'k.h.s.h.k.hks.h.', bassVol: .12, bassEvery: 4,
       melody: [69, 0, 72, 76, 0, 74, 72, 0, 74, 0, 76, 0, 77, 76, 74, 0, 72, 0, 76, 79, 0, 77, 76, 0, 74, 0, 72, 0, 71, 0, 0, 0,
                65, 0, 69, 72, 0, 74, 72, 0, 69, 0, 72, 0, 74, 72, 71, 0, 64, 0, 68, 71, 0, 74, 76, 0, 77, 76, 74, 0, 71, 0, 68, 0],
@@ -111,8 +107,70 @@ const KS = (() => {
                72, 0, 79, 0, 76, 0, 79, 84, 0, 86, 84, 0, 83, 0, 81, 0, 79, 0, 77, 0, 76, 0, 74, 72, 0, 74, 76, 0, 72, 0, 0, 0],
       bass: [48, 43, 45, 41] },
   };
+  // ── 캠퍼스 음악 「동네 산책」: 화음 · 베이스 · 멜로디 · 북을 겹친 89초짜리 곡 (멜로디 = 음:박자, r은 쉼표, | = 마디) ──
+  const WALK = { bpm: 108, swing: .06, lead: ['marimba', 'bell'], gain: .85,
+      form: [['A', 0], ['A', 0], ['B', 0], ['A', 1], ['B', 1]],
+      A: { ch: 'C|G|Am|Em|F|C|Dm7|G7',
+        mel: 'E5:.5 G5:1 E5:.5 C5:1 D5:.5 E5:.5|D5:1 B4:.5 G4:1 G4:.5 A4:.5 B4:.5|C5:.5 E5:1 C5:.5 A4:1 B4:.5 C5:.5|B4:1 G4:.5 E4:.5 r:1 G4:1|A4:.5 C5:.5 F5:1 E5:.5 D5:.5 C5:1|G4:.5 C5:.5 E5:1 D5:.5 C5:.5 G4:1|F4:.5 A4:.5 D5:1 C5:.5 A4:.5 F4:1|G4:1 B4:1 D5:1 r:1' },
+      B: { ch: 'F|G|Em|Am|F|G|C|G7',
+        mel: 'A5:1 G5:.5 F5:.5 C5:1 F5:1|G5:1 F5:.5 D5:.5 B4:1 D5:1|G5:1 E5:.5 D5:.5 B4:1 E5:1|E5:1 C5:.5 B4:.5 A4:2|A4:.5 C5:.5 F5:1 A5:1 G5:.5 F5:.5|G5:1 D5:.5 B4:.5 G4:1 B4:1|C5:1 E5:.5 G5:.5 C6:2|r:4' } };
+  const Q = { '': [0, 4, 7], m: [0, 3, 7], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10] }, PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const chordOf = s => { const [, r, q] = s.match(/^([A-G])(.*)$/); return { root: PC[r], iv: Q[q] }; };
+  // 악보 → [박자, 악기, 음, 길이(박), 세기]
+  function score(T) {
+    const ev = []; let bar = 0;
+    T.form.forEach(([nm, v]) => {
+      const mel = T[nm].mel.split('|'), chs = T[nm].ch.split('|');
+      chs.forEach((c, bi) => {
+        const b0 = bar * 4, C = chordOf(c), bass = C.root + (C.root > 7 ? 24 : 36), fifth = bass + C.iv[2];
+        const v4 = C.iv.map(i => { let m = C.root + i + 48; while (m < 55) m += 12; while (m > 66) m -= 12; return m; }).sort((a, b) => a - b);
+        [.5, 1.5, 2.5, 3, 3.5].forEach((d, k) => v4.forEach((m, i) => ev.push([b0 + d + (k % 2 ? v4.length - i : i) * .018, 'uke', m + 12, .5, d === 3 ? .17 : .26])));
+        ev.push([b0, 'bass', bass, 1.1, .75], [b0 + 2, 'bass', fifth > 46 ? fifth - 12 : fifth, 1.1, .75]);
+        let p = b0; mel[bi].split(' ').forEach(n => { const [a, d] = n.split(':'); if (a !== 'r') ev.push([p, T.lead[v], PC[a[0]] + 12 * (+a[1] + 1), +d, p % 2 ? .8 : 1]); p += +d; });
+        const K = 'k.hhs.hhk.khs.hh'; [...(bi === chs.length - 1 ? K.slice(0, 12) + 'sks.' : K)].forEach((x, i) => { if (x !== '.') ev.push([b0 + i / 4, x, 0, 0, i % 4 ? .6 : 1]); });
+        bar++;
+      });
+    });
+    return { ev: ev.sort((a, b) => a[0] - b[0]), beats: bar * 4 };
+  }
+  function kit(out) {
+    const dry = ctx.createGain(), wet = ctx.createGain(), cv = ctx.createConvolver(), n = ctx.sampleRate * 1.5 | 0, ib = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ib.getChannelData(c); let q = 0; for (let i = 0; i < n; i++) { q += .35 * (Math.random() * 2 - 1 - q); d[i] = q * (1 - i / n) ** 3; } }
+    cv.buffer = ib; wet.gain.value = .5; dry.connect(out); wet.connect(cv).connect(out);
+    const nb = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const env = (t, a, d, v, send) => { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(dry); if (send) { const s = ctx.createGain(); s.gain.value = send; g.connect(s).connect(wet); } return g; };
+    const osc = (ty, f, t, end, to, det = 0) => { const o = ctx.createOscillator(); o.type = ty; o.frequency.value = f; o.detune.value = det; o.connect(to); o.start(t); o.stop(end); return o; };
+    const lp = (f, to, ty = 'lowpass') => { const b = ctx.createBiquadFilter(); b.type = ty; b.frequency.value = f; b.connect(to); return b; };
+    const nz = (t, d, f, v, ty, send) => { const s = ctx.createBufferSource(); s.buffer = nb; s.connect(lp(f, env(t, .003, d, v, send), ty)); s.start(t, Math.random() * .2); s.stop(t + d + .05); };
+    return {
+      marimba(t, m, d, v) { const f = hz(m); osc('sine', f, t, t + .8, env(t, .003, .6, .16 * v, .5)); osc('sine', f * 4, t, t + .2, env(t, .002, .11, .04 * v, .3)); },
+      bell(t, m, d, v) { const f = hz(m); osc('sine', f, t, t + 1.3, env(t, .004, 1.1, .1 * v, .8)); osc('sine', f * 3, t, t + .5, env(t, .003, .35, .02 * v, .6)); },
+      uke(t, m, d, v) { osc('triangle', hz(m), t, t + .5, lp(1800, env(t, .004, .38, .13 * v, .35))); },
+      bass(t, m, d, v) { const f = lp(420, env(t, .01, Math.max(.35, d), .26 * v)); osc('triangle', hz(m), t, t + d + .5, f); },
+      k(t, v) { const o = osc('sine', 110, t, t + .25, env(t, .003, .18, .24 * v)); o.frequency.exponentialRampToValueAtTime(45, t + .12); },
+      s(t, v) { nz(t, .1, 1700, .1 * v, 'bandpass', .4); },
+      h(t, v) { nz(t, .04, 7000, .035 * v, 'highpass'); },
+    };
+  }
+  let song = null;
+  function songStart() {
+    const bus = ctx.createGain(); bus.gain.value = WALK.gain; bus.connect(music);
+    song = { ...score(WALK), K: kit(bus), bus, i: 0, base: ctx.currentTime + .1, sb: 60 / WALK.bpm };
+  }
+  function songStop() { if (!song) return; const b = song.bus; song = null; b.gain.setTargetAtTime(.0001, ctx.currentTime, .08); setTimeout(() => b.disconnect(), 600); }
+  function songTick() {
+    const g = song, now = ctx.currentTime;
+    for (;;) {
+      if (g.i >= g.ev.length) { g.i = 0; g.base += g.beats * g.sb; }
+      const [b, k, m, d, v] = g.ev[g.i], t = g.base + (b % 1 === .5 ? b + WALK.swing : b) * g.sb;
+      if (t > now + .3) return;
+      if (t > now - .03) { if (k.length === 1) g.K[k](t, v); else g.K[k](t, m, d * g.sb, v); S.step++; }   // 소리를 껐다 켰을 때 밀린 음은 건너뛴다
+      g.i++;
+    }
+  }
   function tick() {
     if (!ctx || !S.track || !on) return;
+    if (song) return songTick();
     const T = TRACKS[S.track], L = T.len;
     while (S.next < ctx.currentTime + .25) {
       const i = S.step % T.melody.length, m = T.melody[i], t = S.next, bar = Math.floor(i / 16) % T.bass.length;
@@ -124,7 +182,7 @@ const KS = (() => {
     }
   }
   function start(name) {
-    S.track = name; S.step = 0; S.next = ctx.currentTime + .08;
+    songStop(); S.track = name; S.step = 0; S.next = ctx.currentTime + .08; if (name === 'campus') songStart();
     const t = ctx.currentTime; music.gain.cancelScheduledValues(t); music.gain.setValueAtTime(.0001, t); music.gain.linearRampToValueAtTime(Math.max(.0001, .5 * VOL.m), t + .6);
   }
 
@@ -220,14 +278,14 @@ const KS = (() => {
     river: setRiver, cut,
     duck(v) { if (ctx) music.gain.setTargetAtTime(Math.max(.0001, .5 * VOL.m * (v ? .12 : 1)), ctx.currentTime, .25); },   // 컷씬 동안 배경 음악을 작게
     play(track) { S.want = track; if (!ctx) return; if (S.track !== track) start(track); },
-    stop() { S.want = null; S.track = null; },
+    stop() { S.want = null; S.track = null; songStop(); },
     fx(name, v) {
       if (!on || !ctx || ctx.state !== 'running' || !FX[name]) return;
       const now = ctx.currentTime; if (GAP[name] && now - (S.last[name] || -9) < GAP[name]) return; S.last[name] = now;
       FX[name](now + .005, v);
     },
     jingle(win) {
-      if (!ctx) return; S.track = null; S.want = null; const t = ctx.currentTime + .1;
+      if (!ctx) return; S.track = null; S.want = null; songStop(); const t = ctx.currentTime + .1;
       if (!on) return;
       if (win) { [[72, 0], [76, .12], [79, .24], [84, .36]].forEach(([m, d]) => tone(hz(m), t + d, .16, 'square', .05, music)); [72, 76, 79, 84, 88].forEach(m => tone(hz(m), t + .55, 1.2, 'triangle', .05, music)); drum('k', t + .55); drum('o', t + .55); }
       else { [[67, 0], [66, .25], [65, .5], [64, .75]].forEach(([m, d]) => tone(hz(m), t + d, .3, 'triangle', .07, music)); tone(hz(40), t + .75, 1.2, 'sine', .12, music); }
