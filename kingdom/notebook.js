@@ -38,7 +38,7 @@ const colSum = () => G.stat.col || 0;
 const flags = { req: false, fight: false };
 const TUT = [
   { text: '무너진 <b>본관</b>을 눌러서 복구해 보자!', fac: 'main', done: () => K.lvOfFac('main') >= 1 },
-  { text: '본관 위에 <b>말풍선</b>이 뜨면 눌러서 지식을 모아요.<br><small>20초쯤 기다리면 떠요</small>', bubble: 'main', start: () => { TUT[1].c0 = colSum(); }, done: () => colSum() > (TUT[1].c0 || 0) },
+  { text: '본관 위에 <b>말풍선</b>이 뜨면 눌러서 지식을 모아요.<br><small>금방 떠요</small>', bubble: 'main', start: () => { TUT[1].c0 = colSum(); const p = K.prodOf('main'), now = Date.now(); if (p) G.facAt.main = Math.min(G.facAt.main || now, now - (p[2] - 2) * 1000); /* 첫 말풍선만 2초 뒤에 (평소엔 20초) */ }, done: () => colSum() > (TUT[1].c0 || 0) },
   { text: '<b>매점</b>도 복구하면 간식이 나와요.', fac: 'store', done: () => K.lvOfFac('store') >= 1 },
   { text: '위의 <b>양평 재건</b>을 누르면 양평 동네 지도가 나와요. 학교 앞 골목부터 다시 세워 보자!', el: 'lv', done: () => flags.town },
   { text: '친구들 부탁을 들어주면 보상을 받아요.<br><b>의뢰</b> 버튼을 눌러 보자!', el: 'b-req', done: () => flags.req },
