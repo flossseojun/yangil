@@ -205,8 +205,9 @@ const paginateIn = (root, prefix = '') => { if (root) root.querySelectorAll('.pg
   addEventListener('gesturestart', e => e.preventDefault(), { passive: false });   // 아이폰
 })();
 
-// 가로 전용: 휴대폰을 세로로 들면 "가로로 돌려 주세요"를 보여 준다
+// 가로 전용: 휴대폰을 세로로 들면 "가로로 돌려 주세요"를 보여 준다 (<html data-rotate="any">인 화면은 세로도 된다)
 (function rotateGuard() {
+  if (document.documentElement.dataset.rotate === 'any') return;
   const add = () => {
     if (document.getElementById('rotate')) return;
     const st = document.createElement('style');
@@ -214,11 +215,22 @@ const paginateIn = (root, prefix = '') => { if (root) root.querySelectorAll('.pg
 #rotate .ph{width:70px;height:116px;border:5px solid #fffaf0;border-radius:14px;position:relative;animation:rot 1.8s ease-in-out infinite}
 #rotate .ph::after{content:'';position:absolute;left:50%;bottom:8px;width:14px;height:4px;margin-left:-7px;border-radius:2px;background:#fffaf0}
 #rotate b{font-size:24px;font-weight:400}#rotate small{font-family:MapleL,sans-serif;font-size:14px;opacity:.85}
+#rotate.insta b{font-size:21px}#rotate ol{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:10px;text-align:left;font-size:16px}
+#rotate li{counter-increment:n;display:flex;align-items:center;flex-wrap:wrap;gap:5px}#rotate li::before{content:counter(n);width:26px;height:26px;margin-right:4px;border-radius:50%;display:grid;place-items:center;background:#fffaf0;color:#231c17;font-size:14px}
+#rotate em{font-style:normal;color:#ffd23f}
+#rotate .dots{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;padding:4px 12px;border-radius:12px;background:#ffd23f;color:#231c17;font-size:20px;animation:up 1s ease-in-out infinite alternate}
+#rotate .dots::before{content:'';position:absolute;right:16px;top:-9px;border:8px solid transparent;border-top:0;border-bottom-color:#ffd23f}
+@keyframes up{to{transform:translateY(6px)}}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}`;
     document.head.appendChild(st);
     const el = document.createElement('div'); el.id = 'rotate';
     el.innerHTML = '<div class="ph"></div><b>휴대폰을 가로로 돌려 주세요</b><small>양일 캠퍼스는 가로 화면으로 해요</small>';
+    // 인스타그램 안에서 열면 폰을 돌려도 화면이 안 돌아간다 → 바깥 브라우저로 여는 법을 알려 준다
+    if (/Instagram/i.test(navigator.userAgent)) {
+      el.classList.add('insta');
+      el.innerHTML = '<div class="dots">•••</div><b>인스타에서는 가로로 안 돌아가요</b><ol><li>오른쪽 위 <em>•••</em> 누르기</li><li><em>외부 브라우저에서 열기</em> 누르기</li><li>새로 열린 화면에서 폰을 가로로 돌리기</li></ol>';
+    }
     document.body.appendChild(el);
     // 화면을 처음 누르면 (지원하는 폰에서) 가로로 고정해 본다
     const lock = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };

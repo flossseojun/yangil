@@ -35,7 +35,7 @@
 - **양평 동네 구역(`DISTRICTS`, town.js):** 11개 동네(학교 앞 골목 · 양평역 앞 · 양근리 · 양평물맑은시장 · 양평군청 앞 · …). 지도 표지나 그 동네 땅을 누르면 notebook.js `openDist`(복구 · Lv.3까지 · 시간당 생산 G.dist/G.distAt). 전투로 탐험해야 열림(`distOpen`), 동네 창에 "탐험하러 가기" 버튼. 복구하면 카메라가 날아가(`flyTo`) 건물이 천천히 솟고(`stepTown`), 땅 색 · 가로수 · 가로등 · 꽃 · 깃발이 레벨마다 생김(`buildDistDeco`). 위의 "양평 재건 %"를 누르면 동네 11곳 지도 창(`openTown`). 건물 셰이더는 `aDist`+`uDist`로 동네별로 살아남. `restore()`는 양일고+동네 합친 양평 전체 %. 시설은 `levelLook`으로 레벨마다 겉모습이 바뀜.
 - **아래 바(`.dock`):** 의뢰 · 수첩 · 친구들 · 뽑기 · 모험 · 전투를 이름 달린 버튼으로 오른쪽 아래에 모음(notebook.js 끝에서 옮김). 오른쪽 위엔 메뉴(⋯)만. 잡몹은 툰 재질 + 외곽선 + 큰 눈 · 볼터치 · 발, 맞으면 찌그러짐.
 - **손맛 · 설정:** `flyRes`(자원 아이콘이 위 칸으로 날아감, notebook `give`도 사용) · `dust`/`sparkle`/`rise`(복구 · 레벨업 연출) · 진동(ui.js `buzz`, KS.fx에 붙음) · 설정 창(메뉴 → 설정: 그래픽 낮음/보통/높음 · 음악/효과음 크기 · 진동, `getSettings`/`setSettings`, 키 `yangil.kingdom.settings`) · 로딩 화면(친구 얼굴 · 팁 · 진행 막대).
-- **가로 전용:** 캠퍼스 · 팀 편성 · 전투는 가로 화면 기준. 세로로 들면 ui.js가 "가로로 돌려 주세요"를 띄우고, manifest는 landscape. 가로 배치 CSS는 `@media (orientation: landscape) and (max-height: 560px)`.
+- **가로 전용:** 캠퍼스 · 팀 편성 · 전투는 가로 화면 기준. 세로로 들면 ui.js가 "가로로 돌려 주세요"(인스타 안이면 ••• → 외부 브라우저에서 열기 안내)를 띄우고, manifest는 landscape. 가로 배치 CSS는 `@media (orientation: landscape) and (max-height: 560px)`.
 - **스크롤 없음:** 화면과 창은 한 화면에 맞추고, 긴 목록은 `.pg` 칸 + `paginate`(ui.js, ◀ 1/3 ▶, 옆으로 밀기)로 넘긴다. 팀 편성은 ① 스테이지 고르기 / ② 팀 짜기 탭 + 아래 고정 전투 버튼. 친구들 창은 한 화면에 카드 여러 장(누르면 바로 레벨업, i는 자세히 한 장).
 - **문법 확인:** 모듈 파일은 `node --input-type=module --check < 파일`로 (그냥 `node --check`는 못 잡는 오류가 있음).
 - **옷 장비(wear.js, 전역 `WEAR`):** 친구마다 모자(충전) · 상의(체력) · 바지(공격) · 신발(체력 · 공격 반반) 4칸, 등급 평범 4% · 쓸 만함 7% · 레어 11% · 전설 16%. 이름은 친구 이름 + 웃긴 사연 + 옷(씨앗 k로 정해짐). 저장 `G.bag`(옷 목록, 최대 200) · `G.wear`(친구 → 칸 → 옷 id). 얻는 곳 = 전투 승리 · 원정 · 소탕 · 친구 선물 · 시장 옷 좌판 · 옷 가게 · 아레나 옷 상자. 옛 문구 장비는 `WEAR.migrate`가 한 번 옷으로 바꿈(`G.wearV`). 시험 `node --test tests/wear/*.test.mjs`.
@@ -47,7 +47,7 @@
 - **아레나 시험:** `node --test tests/arena/*.test.mjs`(규칙 · 시뮬레이터) · `node tests/arena/report.mjs 2000 7`(밸런스: 평균 35~80초, ★ 친구 승률 70% 이하) · 헤드리스는 arenanet.js 자리에 가짜 서버를 끼워서 확인.
 - 파일을 바꾸면 html의 `?v=숫자`를 올려야 휴대폰 캐시가 갱신된다.
 
-- **외모 고르기(look.html + look.js):** 메인 게임 「내 외모 보내기」가 여는 3D 화면. 이름 → 칸(`CATS`)마다 지금 내 모습에 입힌 작은 그림(`shot(id, { look })`)을 눌러 입히기 → 코드(`양일외모 v2`) 복사. 무대는 chibishot.js `openStudio`(WebGL 하나, 친구만 교체). 선택지 · 코드는 looks.js 전역 `LOOKS`(`PARTS` 첫 값이 기본, `LOOKS.parse`로 읽어 `FRIEND_LOOKS[id].av`에 합친다). 항목을 늘리면 looks.js · chibi3d.js · look.js의 `CATS`/`ASK`를 같이 고친다. 시험 `node --test tests/looks/*.test.mjs` · `node tests/looks/page.mjs`, 전원 그림 `node tools/lineup.js out.png [id,id]`.
+- **외모 고르기(look.html + look.js):** 가로 · 세로 둘 다 된다(`<html data-rotate="any">`면 ui.js 가로 안내가 안 뜸). 메인 게임 「내 외모 보내기」가 여는 3D 화면. 이름 → 칸(`CATS`)마다 지금 내 모습에 입힌 작은 그림(`shot(id, { look })`)을 눌러 입히기 → 코드(`양일외모 v2`) 복사. 무대는 chibishot.js `openStudio`(WebGL 하나, 친구만 교체). 선택지 · 코드는 looks.js 전역 `LOOKS`(`PARTS` 첫 값이 기본, `LOOKS.parse`로 읽어 `FRIEND_LOOKS[id].av`에 합친다). 항목을 늘리면 looks.js · chibi3d.js · look.js의 `CATS`/`ASK`를 같이 고친다. 시험 `node --test tests/looks/*.test.mjs` · `node tests/looks/page.mjs`, 전원 그림 `node tools/lineup.js out.png [id,id]`.
 
 ## 작업 방법
 - 작업 폴더 /home/user/yangil 에서 고치고, 배포할 때 /home/user/yangil-repo(이 저장소)로 복사해 커밋 · push한다. (새 세션에서는 저장소에서 바로 작업해도 된다.)

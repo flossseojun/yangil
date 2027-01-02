@@ -23,7 +23,7 @@ const ASK = {
 };
 const COLOR = { frameColor: { black: '#2a2420', brown: '#7a4b2a', silver: '#9aa2aa', gold: '#c9a227', red: '#c23b3b' } };
 const friends = ROSTER.filter(f => f.id !== 'seojun').sort((a, b) => a.name.localeCompare(b.name, 'ko'));   // 만든 사람 모습은 여기서 안 바꾼다
-const PER = 30;
+const PER = 30, TALL = matchMedia('(orientation: portrait)');   // 세로 화면이면 칸을 덜 나눠 크게
 let id = '', av = null, cat = 'face', sub = 'shape', page = 0, past = [], job = 0;
 const studio = openStudio($('#view')), thumbs = new Map();
 const fx = n => { try { KS.fx(n); } catch (e) {} };
@@ -81,7 +81,7 @@ function showEdit() {
 }
 function drawOpts() {
   const items = itemsOf(sub), now = valOf(sub), n = items.length, color = COLOR[sub] || (/^#/.test(items[1][0]) ? Object.fromEntries(items.map(i => [i[0], i[0] === 'auto' ? outfitOf(id, Object.assign({}, av, { outfitColor: '' })).c : i[0]])) : null);
-  const cols = color || n > 8 ? 5 : n > 6 || n === 4 ? 4 : 3, rows = Math.ceil(n / cols), box = $('#opts');
+  const cols = color ? 5 : TALL.matches ? (n > 12 ? 5 : n > 9 ? 4 : n === 4 ? 2 : 3) : n > 8 ? 5 : n > 6 || n === 4 ? 4 : 3, rows = Math.ceil(n / cols), box = $('#opts');
   box.style.gridTemplate = `repeat(${rows}, minmax(0, ${color ? 84 : rows === 1 ? 170 : 130}px)) / repeat(${cols}, minmax(0, 1fr))`;
   box.innerHTML = items.map(([v, name]) => `<button data-opt="${v}" aria-pressed="${v === now}">${color ? `<i style="background:${color[v]}"></i>` : '<img alt="">'}${name}</button>`).join('');
   if (!color) paintThumbs(items);
@@ -141,6 +141,7 @@ function random() {
   return a;
 }
 
+TALL.addEventListener('change', () => { if ($('#opts')) drawOpts(); });   // 고르는 중에 폰을 돌려도 그대로 이어진다
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;

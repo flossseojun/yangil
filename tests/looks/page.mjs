@@ -35,17 +35,23 @@ await p.click('#next'); (await shown()).forEach(x => all.add(x));
 assert.equal(all.size, 58); assert.ok(!all.has('seojun'));
 const fits = () => p.evaluate(() => document.documentElement.scrollHeight <= innerHeight && [...document.querySelectorAll('button, textarea, input')].every(e => { const r = e.getBoundingClientRect(); return !r.height || (r.bottom <= innerHeight + .5 && r.right <= innerWidth + .5 && r.left >= 0 && r.top >= 0); }));
 assert.ok(await fits(), '이름 화면');
+// 세로로 들어도 「가로로 돌려 주세요」 없이 이름부터 고를 수 있다
+const TALLS = [{ width: 360, height: 560 }, { width: 375, height: 667 }, { width: 390, height: 844 }];
+assert.equal(await p.locator('#rotate').count(), 0);
+for (const size of TALLS) { await p.setViewportSize(size); assert.ok(await fits(), `세로 이름 ${size.width}`); }
+if (process.argv[2]) await p.screenshot({ path: process.argv[2].replace('.png', '-tall-names.png') });
 await p.goto('http://yangil.local/kingdom/look.html?id=ryun');
 await p.waitForSelector('#view canvas');
 const on = () => p.evaluate(() => { const e = document.querySelector('[data-opt][aria-pressed=true]'); return e && e.dataset.opt; });
-// 2) 모든 칸이 두 가지 휴대폰 크기에서 한 화면, 그림도 다 나온다
-for (const size of [{ width: 667, height: 375 }, { width: 844, height: 390 }]) {
+// 2) 모든 칸이 가로 · 세로 휴대폰 크기에서 한 화면, 그림도 다 나온다
+for (const size of [...TALLS, { width: 667, height: 375 }, { width: 844, height: 390 }]) {
   await p.setViewportSize(size);
   for (const c of await p.$$eval('[data-cat]', l => l.map(e => e.dataset.cat))) {
     await p.click(`[data-cat=${c}]`);
     for (const k of await p.$$eval('[data-sub]', l => l.map(e => e.dataset.sub))) {
       await p.click(`[data-sub=${k}]`);
       assert.ok(await fits(), `${size.width} ${c} ${k}`);
+      assert.ok(size.width > size.height || await p.$$eval('#cats button, #subs button, #opts button', l => l.every(e => e.scrollWidth <= e.clientWidth + 1 && e.clientHeight >= 30)), `${size.width} ${c} ${k} 글씨가 안 잘림`);
       assert.ok(await on() || k === 'hairL', `${k} 지금 값이 표시됨`);
     }
   }
@@ -60,13 +66,15 @@ await p.click('[data-sub=hairL]'); await p.click('[data-opt=wolf]');
 await p.click('[data-cat=wear]'); await p.click('[data-sub=outfitColor]'); await p.click('[data-opt="#8e6fd6"]');
 await p.click('[data-sub=hobby]'); await p.click('[data-opt=racer]'); await p.click('[data-sub=outfitColor]'); assert.equal(await on(), 'auto', '옷을 바꾸면 색은 그 옷 색');
 await p.click('[data-sub=item]'); await p.click('[data-opt=scarf]'); await p.click('[data-sub=hobby]');
-if (process.argv[2]) { await p.waitForTimeout(1500); await p.screenshot({ path: process.argv[2] }); }
+if (process.argv[2]) { await p.waitForTimeout(1500); await p.screenshot({ path: process.argv[2] }); await p.setViewportSize({ width: 375, height: 667 }); await p.waitForTimeout(2500); await p.screenshot({ path: process.argv[2].replace('.png', '-tall.png') }); await p.setViewportSize({ width: 844, height: 390 }); }
 await p.click('[data-cat=glasses]'); await p.click('[data-opt=none]'); assert.equal(await p.locator('[data-sub=frameColor]').count(), 0);
 await p.click('[data-opt=half]');
 // 4) 새로 고쳐도 고르던 모습이 남는다
 await p.reload(); await p.waitForSelector('#view canvas');
 await p.evaluate(() => { window.DOWN = true; });
 await p.click('#done'); assert.ok(await fits(), '저장 화면');
+for (const size of TALLS) { await p.setViewportSize(size); assert.ok(await fits(), `세로 저장 ${size.width}`); }
+await p.setViewportSize({ width: 375, height: 667 });
 // 서버가 안 되면 코드로 보낼 수 있다
 await p.click('#save'); await p.waitForSelector('#copy'); await p.click('#copy'); assert.ok(await fits(), '저장 실패 화면');
 const r = await p.evaluate(c => LOOKS.parse(c), await p.inputValue('#code'));
@@ -90,6 +98,15 @@ await p.click('#names-back'); await p.waitForSelector('#names');
 await p.goto('http://yangil.local/index.html');
 await p.click('[data-act=looks]');
 await p.waitForURL('**/kingdom/look.html');
+// 인스타그램 안에서 세로로 열면 바깥 브라우저로 여는 법이 나온다 (외모 고르기는 그대로 된다)
+for (const [ua, want] of [['Mozilla/5.0 (iPhone) Instagram 400.0', true], ['Mozilla/5.0 (iPhone) Safari', false]]) {
+  const q = await b.newPage({ userAgent: ua, viewport: { width: 375, height: 667 } });
+  await q.route('**/*', r => { const f = root + new URL(r.request().url()).pathname; return r.request().url().startsWith('http://yangil.local/') && fs.existsSync(f) ? r.fulfill({ contentType: TYPE[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : r.abort(); });
+  await q.goto('http://yangil.local/kingdom/team.html'); await q.waitForSelector('#rotate', { state: 'visible' });
+  assert.equal((await q.innerText('#rotate')).includes('외부 브라우저에서 열기'), want);
+  if (want && process.argv[2]) await q.screenshot({ path: process.argv[2].replace('.png', '-insta.png') });
+  await q.close();
+}
 assert.deepEqual(errors, []);
 console.log('OK');
 await b.close();
