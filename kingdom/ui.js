@@ -176,13 +176,19 @@ function paginate(box, key) {
   const nav = document.createElement('div'); nav.className = 'pager'; box.after(nav);
   if (!kids.length || !box.clientHeight) { nav.hidden = true; return; }
   if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
-  const H = box.clientHeight, pages = []; let s = 0;
+  let H, pages, s;
+  // 먼저 쪽 버튼 없이 재 보고, 한 쪽에 안 들어갈 때만 버튼 자리를 빼고 다시 나눈다
+  for (const bare of [true, false]) {
+  nav.hidden = bare; H = box.clientHeight; pages = []; s = 0;
   while (s < kids.length) {
     kids.forEach((k, i) => { k.style.display = i < s ? 'none' : ''; });
     const top = kids[s].offsetTop; let e = s + 1;
     while (e < kids.length && kids[e].offsetTop + kids[e].offsetHeight - top <= H + 1) e++;
     pages.push([s, e]); s = e;
   }
+  if (pages.length < 2) break;
+  }
+  nav.hidden = false;
   let p = Math.min(PAGE_AT[key] || 0, pages.length - 1);
   const show = () => {
     PAGE_AT[key] = p; kids.forEach((k, i) => { k.style.display = i >= pages[p][0] && i < pages[p][1] ? '' : 'none'; });
