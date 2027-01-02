@@ -3,13 +3,13 @@
 // 시설 id · 생산 · 비용은 예전 그대로 (저장이 이어지게). room 이 있으면 그 건물 안 방이라 땅을 차지하지 않는다
 // at [x, z], size [가로, 세로], prod [자원, 레벨당 양, 초], w 비용 비중 [지식, 간식, 체력]
 const FAC = {
-  main:    { name: '본관', at: [13, 4], size: [8, 3], prod: ['know', 6, 20], w: [1.2, .6, .4], wall: '#f3ead6', roof: '#2b4a3c', desc: '고등학교 본관. 교실이 모인 학교의 중심이에요. 다른 시설은 본관 레벨까지만 올릴 수 있어요' },
-  lab:     { name: '별관', at: [21, 3], size: [3, 10], prod: ['know', 5, 25], w: [1, .6, .2], wall: '#dff1f7', roof: '#3f7fb8', desc: '오른쪽에 세로로 긴 별관. 위쪽은 2 · 3학년 교실, 아래쪽은 과학실이에요' },
+  main:    { name: '본관', at: [13, 4], size: [8, 3], prod: ['know', 6, 20], w: [1.2, .6, .4], wall: '#fbfaf5', roof: '#eceae2', style: 'hs', tower: true, desc: '고등학교 본관. 교실이 모인 학교의 중심이에요. 다른 시설은 본관 레벨까지만 올릴 수 있어요' },
+  lab:     { name: '별관', at: [21, 3], size: [3, 10], prod: ['know', 5, 25], w: [1, .6, .2], wall: '#fbfaf5', roof: '#eceae2', style: 'hs', desc: '오른쪽에 세로로 긴 별관. 위쪽은 2 · 3학년 교실, 아래쪽은 과학실이에요' },
   library: { name: '정경관', at: [12, 0], size: [3, 3], prod: ['know', 9, 40], w: [1.1, .3, .5], wall: '#f5e9dc', roof: '#8a5a34', recruit: true, desc: '1층 카페 · 2층 도서관 · 3층 자습실. 카페에서 새 친구를 모을 수 있어요. 레벨이 오를수록 더 많이 모여요' },
   store:   { name: '매점', at: [3, 9], size: [2, 2], prod: ['snack', 4, 15], w: [.8, .3, 0], wall: '#ffe2b8', roof: '#e0573b', desc: '학생식당 옆 작은 매점. 쉬는 시간마다 붐벼요' },
   cafe:    { name: '학생식당', at: [0, 3], size: [5, 6], prod: ['snack', 7, 30], w: [.9, .5, .3], wall: '#fde6d8', roof: '#c9643c', desc: 'ㄱ자로 꺾인 학생식당. 오늘 메뉴는 뭘까' },
   field:   { name: '운동장', at: [8, 12], size: [12, 10], prod: ['power', 4, 20], w: [.6, .6, .3], ground: true, desc: '위 · 왼쪽에 스탠드가 있는 운동장. 체육 시간과 점심시간엔 늘 북적여요' },
-  gym:     { name: '다목적관', at: [21, 0], size: [3, 3], prod: ['power', 6, 25], w: [1, .7, .5], wall: '#e8e2f5', roof: '#6c4fd1', arch: true, desc: '오른쪽 위 모서리의 다목적관. 큰 LED 스크린이 있어요' },
+  gym:     { name: '다목적관', at: [21, 0], size: [3, 3], prod: ['power', 6, 25], w: [1, .7, .5], wall: '#d98a52', roof: '#4c525b', arch: true, desc: '오른쪽 위 모서리의 다목적관. 큰 LED 스크린이 있어요' },
   // 건물 안 방 (주인 건물에 보인다. at · size 는 카메라와 친구가 설 자리)
   comp:       { room: 'main', name: '컴퓨터실', at: [16, 7], size: [2, 1], prod: ['know', 8, 30], w: [1.1, .5, .3], wall: '#e3ecf7', roof: '#3a4a6a', desc: '본관 지하 컴퓨터실. 소나 부원들이 코딩하고 게임을 만드는 곳' },
   broadcast:  { room: 'main', name: '방송실', at: [19, 4], size: [2, 3], prod: ['power', 5, 20], w: [.8, .6, .4], wall: '#fbe9e9', roof: '#b8323a', desc: '본관 4층 방송실. 아침마다 방송이 흘러나와요' },
@@ -33,10 +33,10 @@ const campusPath = (x, z) => (x === 20 && z >= 7 && z <= 23) || (z === 7 && x >=
 const CAMPUS_TREES = ['16,10', '18,10'];
 // 누를 수 없는 배경 건물 (레벨 없음)
 const CAMPUS_SCENERY = [
-  { id: 'msTop', name: '양일중학교', at: [5, 0], size: [5, 3], h: 3, wall: '#e9e4da', roof: '#5a6a7a' },
-  { id: 'office', name: '교무실 · 음악실', at: [16, 0], size: [5, 2], h: 3, wall: '#efe9de', roof: '#5a6a7a' },
-  { id: 'msMain', name: '양일중학교 본관', at: [6, 8], size: [10, 2], h: 3, wall: '#e9e4da', roof: '#5a6a7a' },
-  { id: 'msAnnex', name: '양일중학교 별관', at: [4, 11], size: [2, 4], h: 2, wall: '#e9e4da', roof: '#5a6a7a' },
+  { id: 'msTop', name: '양일중학교', at: [5, 0], size: [5, 3], h: 3, wall: '#fbf9f3', roof: '#a5463a', style: 'ms' },
+  { id: 'office', name: '교무실 · 음악실', at: [16, 0], size: [5, 2], h: 3, wall: '#fbfaf5', roof: '#eceae2', style: 'hs' },
+  { id: 'msMain', name: '양일중학교 본관', at: [6, 8], size: [10, 2], h: 3, wall: '#fbf9f3', roof: '#a5463a', style: 'ms' },
+  { id: 'msAnnex', name: '양일중학교 별관', at: [4, 11], size: [2, 4], h: 2, wall: '#fbf9f3', roof: '#a5463a', style: 'ms' },
   { id: 'standTop', name: '스탠드', at: [8, 11], size: [12, 1], stand: true },
   { id: 'standLeft', name: '스탠드', at: [7, 12], size: [1, 10], stand: true },
 ];

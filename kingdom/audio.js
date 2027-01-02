@@ -175,18 +175,37 @@ const KS = (() => {
     tip: t => { tone(hz(84), t, .08, 'sine', .06); tone(hz(91), t + .07, .14, 'sine', .06); },
     fanfare: t => { [[72, 0], [72, .12], [72, .24], [79, .36]].forEach(([m, d]) => tone(hz(m), t + d, .14, 'square', .05)); [72, 76, 79, 84].forEach(m => tone(hz(m), t + .5, .7, 'triangle', .045)); },
   };
+  // ── 지도 소리: 화면이 가까울수록 크게 (v = 0~1) ──
+  FX.bell = (t, v = 1) => [76, 72, 74, 67, 67, 74, 76, 72].forEach((m, k) => { const d = t + k * .52 + (k > 3 ? .45 : 0), L = k % 4 === 3 ? 1.9 : 1.2; tone(hz(m), d, L, 'sine', .085 * v, sfxBus, { attack: .01 }); tone(hz(m + 12), d, L * .55, 'sine', .022 * v, sfxBus, { attack: .01 }); });
+  FX.trainIn = (t, v = 1) => { for (let k = 0; k < 7; k++) { const d = t + k * (.2 + k * .035); noise(d, .09, 'lowpass', 420, .17 * v); noise(d + .08, .07, 'lowpass', 340, .11 * v); } noise(t + 1.3, 1.2, 'bandpass', 2500, .018 * v, sfxBus, { q: 6, to: 1500, attack: .3 }); [[76, 2.5], [79, 2.75], [84, 3]].forEach(([m, d]) => tone(hz(m), t + d, .55, 'sine', .06 * v)); };
+  FX.trainOut = (t, v = 1) => { [330, 415].forEach(f => tone(f, t, .75, 'triangle', .05 * v, sfxBus, { attack: .08 })); for (let k = 0; k < 9; k++) { const d = t + .9 + k * (.42 - k * .024); noise(d, .09, 'lowpass', 420, .15 * v); noise(d + .08, .07, 'lowpass', 340, .1 * v); } };
+  // 강물: 낮은 물소리 + 잔물결을 끊김 없이 돌린다
+  let river = null, riverV = 0;
+  function setRiver(v) {
+    riverV = v; if (!ctx || (!river && v < .01)) return;
+    if (!river) {
+      const n = ctx.sampleRate * 6, x = ctx.sampleRate, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), raw = new Float32Array(n + x); let q = 0;
+      for (let i = 0; i < n + x; i++) { q = (q + .03 * (Math.random() * 2 - 1)) / 1.03; raw[i] = q * 3.2; }
+      for (let i = 0; i < n; i++) { const e = i < x ? i / x : 1; d[i] = raw[i] * Math.sqrt(e) + (i < x ? raw[n + i] * Math.sqrt(1 - e) : 0); }   // 이음매가 안 들리게 겹친다
+      const g = ctx.createGain(); g.gain.value = 0; g.connect(sfxBus);
+      [[1, 'lowpass', 700, .9, .5, .13], [1.37, 'bandpass', 1500, 1.6, 1.1, .31]].forEach(([r, ty, f, k, q2, lfo]) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), m = ctx.createGain(), o = ctx.createOscillator(), og = ctx.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = r; fl.type = ty; fl.frequency.value = f; fl.Q.value = q2; m.gain.value = k; o.frequency.value = lfo; og.gain.value = k * .35; o.connect(og).connect(m.gain); s.connect(fl).connect(m).connect(g); s.start(); o.start(); });
+      river = g;
+    }
+    river.gain.setTargetAtTime(v * .32, ctx.currentTime, .8);
+  }
   const GAP = { hit: .06, swing: .07, throw: .08, ouch: .1, crit: .08, coin: .05, click: .03 };
 
   return {
     get on() { return on; },
     setVol(m, sv) { VOL = { m, s: sv }; if (ctx) { music.gain.setTargetAtTime(Math.max(.0001, .5 * m), ctx.currentTime, .05); sfxBus.gain.setTargetAtTime(.75 * sv, ctx.currentTime, .05); } },
-    get debug() { return { state: ctx && ctx.state, track: S.track, step: S.step }; },
+    get debug() { return { state: ctx && ctx.state, track: S.track, step: S.step, river: riverV, last: { ...S.last } }; },
+    river: setRiver,
     play(track) { S.want = track; if (!ctx) return; if (S.track !== track) start(track); },
     stop() { S.want = null; S.track = null; },
-    fx(name) {
+    fx(name, v) {
       if (!on || !ctx || ctx.state !== 'running' || !FX[name]) return;
       const now = ctx.currentTime; if (GAP[name] && now - (S.last[name] || -9) < GAP[name]) return; S.last[name] = now;
-      FX[name](now + .005);
+      FX[name](now + .005, v);
     },
     jingle(win) {
       if (!ctx) return; S.track = null; S.want = null; const t = ctx.currentTime + .1;

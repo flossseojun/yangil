@@ -469,11 +469,13 @@ $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.f
     const railAt = s => { const { line, cum } = rail; let k = 1; while (k < cum.length - 1 && cum[k] < s) k++; const t = (s - cum[k - 1]) / (cum[k] - cum[k - 1] || 1), a = line[k - 1], b = line[k]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
     const sAt = (() => { let b = 0, d = 1e9; rail.line.forEach((p, k) => { const q = Math.hypot(p[0] - ST[2], p[1] - ST[3]); if (q < d) { d = q; b = rail.cum[k]; } }); return b; })();
     let ts = Math.max((CARN + 1) * GAP, sAt - 50), tdir = 1, stop = 0, stopped = false;   // 역 조금 앞에서 출발
+    let rang = false; const trainSnd = n => { const v = hear(ST[2], ST[3], 14); if (v > .05) KS.fx(n, v); };
     function runTrain(dt) {
-      if (!train.visible) return; if (stop > 0) { stop -= dt; return; }
+      if (!train.visible) return; if (stop > 0) { stop -= dt; if (stop <= 0 && stopped) trainSnd('trainOut'); return; }
       const mid = ts - CARN * GAP / 2, away = Math.abs(mid - sAt), v = Math.max(1, Math.min(13, stopped ? 3 + away * .5 : away * .5 + .8)); ts += tdir * v * dt;
+      if (!stopped && !rang && away < 9) { rang = true; trainSnd('trainIn'); }
       if (!stopped && away < .6) { stop = 4; stopped = true; }
-      if (ts > rail.len - 1 || ts < CARN * GAP + 1) { tdir *= -1; stopped = false; ts = Math.max(CARN * GAP + 1, Math.min(rail.len - 1, ts)); stop = 2; }
+      if (ts > rail.len - 1 || ts < CARN * GAP + 1) { tdir *= -1; stopped = rang = false; ts = Math.max(CARN * GAP + 1, Math.min(rail.len - 1, ts)); stop = 2; }
       train.children.forEach((g, k) => { const a = railAt(ts - k * GAP), b = railAt(ts - k * GAP - 3.6); g.position.set((a[0] + b[0]) / 2, -.35, (a[1] + b[1]) / 2); g.rotation.y = Math.atan2(-(a[1] - b[1]), a[0] - b[0]); });
     }
     window.__train = { rail, train };
@@ -482,11 +484,31 @@ $('lv').style.cursor = 'pointer'; $('lv').addEventListener('click', () => { KS.f
       if ((rt -= dt) <= 0) { rt = 2; rebuild(); }
       if (!cars.length && !train.visible) return;
       tt += dt; if (tt < 1 / 30) return; const d = tt; tt = 0;   // 30fps로만 움직인다 (폰 배터리)
-      cars.forEach((a, i) => { const q = walk(a, d); dm.position.set(q.x, -.18, q.z); dm.rotation.set(0, q.ang, 0); dm.updateMatrix(); carBody.setMatrixAt(i, dm.matrix); dm.position.y = .1; dm.translateX(-.08); dm.updateMatrix(); carTop.setMatrixAt(i, dm.matrix); });
+      cars.forEach((a, i) => { const q = walk(a, d); const by = K.bridgeY(q.x, q.z); dm.position.set(q.x, -.18 + by, q.z); dm.rotation.set(0, q.ang, 0); dm.updateMatrix(); carBody.setMatrixAt(i, dm.matrix); dm.position.y = .1 + by; dm.translateX(-.08); dm.updateMatrix(); carTop.setMatrixAt(i, dm.matrix); });
       runTrain(d);
       [carBody, carTop].forEach(m => { m.instanceMatrix.needsUpdate = true; });
     });
   }
+}
+/* ───────── 지도 소리: 강가 물소리 · 학교 종 · 역 기차 (화면에 보이고 가까울수록 크게) ───────── */
+// 그 자리가 화면 가운데서 얼마나 가까운지 0~1. r = 그 곳의 크기
+function hear(x, z, r) {
+  const c = K.controls.target, zm = K.camera.zoom, d = Math.max(0, Math.hypot(c.x - x, c.z - z) - r), R = 16 / zm;
+  return Math.max(0, 1 - d / R) * Math.max(0, Math.min(1, (zm - .1) / .45));
+}
+{
+  const W = YP_MAP.W;
+  let st = 0, bellAt = 8, inSchool = 0;   // 학교를 보고 8초 뒤 첫 종, 그다음은 4분마다
+  K.HOOK.tick.push(dt => {
+    if ((st += dt) < .4) return; const e = st; st = 0; const c = K.controls.target, zm = K.camera.zoom; let v = 0;
+    if (c.z > 60 || c.x < -100) {
+      if (K.inRiver(c.x, c.z)) v = hear(c.x, c.z, 0);
+      else { let b = 1e9, bx = 0, bz = 0; W.forEach(f => { for (let k = 0, j = f.length - 2; k < f.length; j = k, k += 2) { const ax = f[j], az = f[j + 1], dx = f[k] - ax, dz = f[k + 1] - az, t = Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / (dx * dx + dz * dz || 1))), q = Math.hypot(ax + dx * t - c.x, az + dz * t - c.z); if (q < b) { b = q; bx = ax + dx * t; bz = az + dz * t; } } }); v = hear(bx, bz, 0); }
+    }
+    KS.river(v);
+    const s = hear(13, 8, 12); inSchool = s > .55 && zm > .45 && K.lvOfFac('main') ? inSchool + e : 0; bellAt -= e;
+    if (inSchool > 8 && bellAt <= 0) { bellAt = 240; KS.fx('bell', s * .8); }
+  });
 }
 /* ───────── 6½. 자원 설명 · 모자랄 때 길 안내 ───────── */
 const SRC_FAC = { know: ['main', 'lab', 'library', 'comp', 'greenhouse'], snack: ['store', 'cafe', 'health', 'farm'], power: ['field', 'gym', 'broadcast'] };
